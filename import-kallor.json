@@ -1,0 +1,28 @@
+{
+  "_kommentar": "Källor för robotens import. rss: nyheter/info om Hampetorp med omnejd (nyckelord filtrerar). ics: evenemangskalendrar (VARBEGYNNANDE:VEVENT). Lägg till egna källor här.",
+  "rss": [
+    {
+      "namn": "Nerikes Allehanda",
+      "url": "https://na.se/feeds/feed.xml",
+      "nyckelord": [
+        "Hampetorp",
+        "Hjälmen",
+        "Hjälmaren",
+        "Lännäs",
+        "Vinön",
+        "Vinöleden",
+        "Odensbacken",
+        "Kvismaren",
+        "Brevens",
+        "Kilsmo",
+        "Läppe",
+        "Dimbo",
+        "Vingåker",
+        "Asker",
+        "Stora Mellösa"
+      ],
+      "max": 40
+    }
+  ],
+  "ics": []
+}
