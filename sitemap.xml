@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Genereras av build_site.py. ERSÄTT hampetorp.example med er riktiga domän. -->
+<!-- Genereras av build_site.py. Primär publicerad adress: https://tokke2.github.io/Hampetorp/ -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://hampetorp.example/index.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://hampetorp.example/aktiviteter.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://hampetorp.example/evenemang.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://hampetorp.example/foretag.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://hampetorp.example/forfragan.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://hampetorp.example/kopsalj.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://hampetorp.example/annonser.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-  <url><loc>https://hampetorp.example/tjanster.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://hampetorp.example/faq.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://hampetorp.example/kontakt.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://hampetorp.example/upprop.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://hampetorp.example/annons-s-ljer-begagnad-kajak-ex-kajak-2026.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/index.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/aktiviteter.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/evenemang.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/foretag.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/forfragan.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/kopsalj.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/annonser.html</loc><lastmod>2026-12-13</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/tjanster.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/faq.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/kontakt.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/upprop.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://tokke2.github.io/Hampetorp/annons-s-ljer-begagnad-kajak-ex-kajak-2026.html</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
 </urlset>

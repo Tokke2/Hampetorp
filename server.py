@@ -6,10 +6,11 @@
 
   Publika (ingen kod):
     POST /api/antal              – {antal, endpoint} till uppropsräknaren
-    POST /api/underskrift        – {namn, epost, ort} → global räknare + auto-NA vid1000
+    POST /api/underskrift        – {namn, epost, ort} → global räknare
     POST /api/krav               – {namn, till:ks|kf} → kravbrevet till KS+KF+ledamöterna (Bcc)
 
-  Admin (kräver {"kod":"bw-admin", ...}):
+  Admin (lokal drift kräver en hemlig HAMPETORP_ADMIN_TOKEN-miljövariabel och
+  {"token":"...", ...}; oskyddad standardtoken finns inte):
     POST /api/hamta              – SMTP-inställningar (lösenordet skickas ej)
     POST /api/installningar      – spara SMTP + underskrifts-URL
     POST /api/testmail           – testmail till {till} med sajtens layout
@@ -23,6 +24,7 @@
 import json
 import os
 import time
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,13 +35,15 @@ import logg
 import mejl
 
 BASE = Path(__file__).resolve().parent
-KODER = {"bw-admin", "hampetorp2026"}
+ADMIN_TOKEN = os.environ.get("HAMPETORP_ADMIN_TOKEN", "")
 UNDS_FILE = BASE / "underskrifter.json"
 POLITIKER = BASE / "politiker.json"
-NA_MEJL = "nyhet@na.se"
 KS_MEJL = "kommunstyrelsen@orebro.se"
 KF_MEJL = "kommun@orebro.se"
-MAX1000 = 1000
+NA_MEJL = "nyhet@na.se"
+NA_START = 1000
+NA_STEP = 500
+UNDERSKRIFT_LOCK = threading.Lock()
 
 # Enkelt skydd mot spam: nyckel -> lista med tidsstämplar
 RATE: dict = {}
@@ -80,7 +84,7 @@ def _las_underskrifter() -> dict:
             return json.loads(UNDS_FILE.read_text(encoding="utf-8"))
         except Exception:
             pass
-    return {"signaturer": [], "na_skickat": False}
+    return {"signaturer": []}
 
 
 def _spara_underskrifter(d: dict) -> None:
@@ -246,7 +250,7 @@ class Handlare(SimpleHTTPRequestHandler):
         return json.loads(raw.decode("utf-8"))
 
     def _godkand(self, data):
-        return isinstance(data, dict) and data.get("kod") in KODER
+        return bool(ADMIN_TOKEN) and isinstance(data, dict) and data.get("token") == ADMIN_TOKEN
 
     def _ip(self):
         return self.client_address[0]
@@ -278,25 +282,32 @@ class Handlare(SimpleHTTPRequestHandler):
             ort = str(data.get("ort") or "").strip()
             if not namn or "@" not in epost or "." not in epost.split("@")[-1]:
                 return self._json({"ok": False, "fel": "namn och giltig e-post krävs"})
-            d = _las_underskrifter()
-            sign = d.get("signaturer", [])
-            if any(s.get("epost") == epost for s in sign):
-                return self._json({"ok": True, "finns": True, "antal": len(sign)})
-            sign.append({"namn": namn, "epost": epost, "ort": ort,
-                         "datum": time.strftime("%Y-%m-%d")})
-            d["signaturer"] = sign
-            if len(sign) >= MAX1000 and not d.get("na_skickat"):
-                try:
-                    amne, text, mall = mejl.na_mall()
-                    mejl.skicka([NA_MEJL], amne, mall)
-                    d["na_skickat"] = True
-                    logg.logga("info", "1000 underskrifter – tips skickat till NA",
-                               nyckel="na-1000")
-                except Exception as exc:
-                    logg.logga("fel", f"NA-autoskick misslyckades: {exc}", nyckel="na-1000")
-            _spara_underskrifter(d)
-            return self._json({"ok": True, "antal": len(sign),
-                               "na_skickat": bool(d.get("na_skickat"))})
+            with UNDERSKRIFT_LOCK:
+                d = _las_underskrifter()
+                sign = d.get("signaturer", [])
+                if any(s.get("epost") == epost for s in sign):
+                    return self._json({"ok": True, "finns": True, "antal": len(sign)})
+                sign.append({"namn": namn, "epost": epost, "ort": ort,
+                             "datum": time.strftime("%Y-%m-%d")})
+                d["signaturer"] = sign
+                _spara_underskrifter(d)
+                na_niva = 0
+                if len(sign) >= NA_START:
+                    niva = NA_START + ((len(sign) - NA_START) // NA_STEP) * NA_STEP
+                    senast_niva = int(d.get("na_senast_niva") or (NA_START if d.get("na_skickat") else 0))
+                    if niva > senast_niva:
+                        try:
+                            amne, text, mall = mejl.na_mall(niva, len(sign))
+                            mejl.skicka([NA_MEJL], amne, mall)
+                            d["na_senast_niva"] = niva
+                            na_niva = niva
+                            _spara_underskrifter(d)
+                            logg.logga("info", f"Uppropstips skickat till NA vid {niva} underskrifter",
+                                       nyckel=f"na-{niva}")
+                        except Exception as exc:
+                            logg.logga("fel", f"NA-utskick vid {niva} misslyckades: {exc}",
+                                       nyckel=f"na-{niva}")
+                return self._json({"ok": True, "antal": len(sign), "na_niva": na_niva})
 
         if self.path == "/api/krav":
             if not _rate_ok("krav:" + self._ip(), 1, 3600):

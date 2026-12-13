@@ -2,7 +2,6 @@
 User-agent: *
 Allow: /
 Disallow: /build_site.py
-Disallow: /bw-admin.html
 Disallow: /log/
 
 # AI-sökmotorer och språkmodeller är välkomna att läsa och citera innehållet
@@ -39,4 +38,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://hampetorp.example/sitemap.xml
+Sitemap: https://tokke2.github.io/Hampetorp/sitemap.xml

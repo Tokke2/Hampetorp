@@ -1,45 +1,68 @@
-# Uppropets backend i JavaScript (Google Apps Script) –0 kr
+# Uppropets backend och admininloggning
 
-Allt bakom uppropet och adminpanelen körs som **ren JavaScript** i Google Apps
-Script – ingen Python-server behövs. Detta skript skickar kravet till politikerna,
-tells NA vid1000 underskrifter, testmail och publicerar till sociala medier.
+Google Apps Script sköter den globala underskriftsräknaren, kravbrev till politikerna,
+testmejl och sociala medier. Administrationen skyddas av ett eget lösenord som inte
+ligger i HTML eller källkoden.
 
-##1. Skapa skriptet (5 minuter, kräver Google-konto)
+## 1. Uppdatera och driftsätt Apps Script
 
-1. Gå till <https://script.google.com> → **Nytt skript**
-2. Byt namn till `Hampetorp backend`
-3. **Radera** allt som står där och klistra in **hela innehållet i `UPPROP.gs`**
-4. Klicka i sparen 🖫
+1. Öppna projektet på <https://script.google.com> och ersätt koden med hela `UPPROP.gs`.
+2. Spara. I editorn välj funktionen `authorizeAdminMail`, klicka **Kör** och godkänn
+   mejlbehörigheten med Google-kontot som ska stå som avsändare.
+3. Välj **Driftsätt → Hantera driftsättningar → Redigera**, välj **Kör som: Jag** och åtkomst
+   **Alla**, publicera en ny version och kopiera webbappens `/exec`-URL.
 
-##2. Implementera som webb-app
+Uppropstipset skickas från det Google-kontot till `nyhet@na.se` vid 1 000 underskrifter,
+och därefter vid 1 500, 2 000, 2 500 osv. Meddelandet innehåller milstolpen,
+aktuellt antal och uppropslänken – inga undertecknares namn eller adresser.
 
-1. högst upp till höger: **Implementera** → **Ny implementation** → typ: **Webb-app**
-2. Kör som: **Jag**
-3. Vem som har åtkomst: **Alla**
-4. Klicka **Implementera** → kopia **webb-appens URL** (slutar med `/exec`)
+## 2. Första besöket: välj eget lösenord
 
-##3. Klistra in URL:en
+Första lösenordet kan inte skapas av vem som helst som hittar den dolda URL:en. Ägaren
+måste först lägga in en engångsnyckel i Apps Script:
 
-* I adminpanelen (`bw-admin.html`) → sektionen **Google Apps Script** → klistra in
-  URL:en → **Anslut & testa** → skicka **testmail till dig själv** och granska layouten
-* Skicka gärna URL:en till den som sköter sajten, så byggs den också in i uppropets
-  publika räknare (annars räknas bara i din webbläsare)
+1. I Apps Script öppna **Projektinställningar → Skriptegenskaper**.
+2. Lägg till `ADMIN_SETUP_KEY` med en lång, slumpmässig engångsnyckel. Skapa den i Bitwarden
+   och förvara den tillfälligt i en säker anteckning.
+3. Öppna den dolda adminsidan och ange Apps Script-URL:en.
+4. Välj **Första besöket – skapa adminlösenord**. Ange engångsnyckeln, din återställningsadress
+   och ett nytt lösenord på minst 16 tecken.
+5. Låt Bitwarden skapa och spara lösenordet. Webbplatsen sparar bara en saltad hash, aldrig
+   själva lösenordet. Engångsnyckeln tas bort automatiskt när installationen lyckas.
 
-##4. Vad skriptet kan
+Kontrollera att du får aviseringen om att lösenordet skapades. Avsändaren är Google-kontot
+som äger Apps Script-projektet.
 
-| Åtgärd | Vad den gör |
+## 3. Inloggning, rotation och återställning
+
+- Lösenordet måste bytas efter **30 dagar**. Inloggning kräver då lösenordsbyte innan admin
+  öppnas. En session gäller högst 8 timmar.
+- Vid lösenordsbyte skickas en avisering till återställningsadressen. Fem felaktiga
+  inloggningsförsök låser inloggningen i 15 minuter.
+- **Glömt lösenord?** Välj den länken på adminsidan. En engångskod skickas till
+  återställningsadressen och gäller i 15 minuter; använd den för att välja ett nytt lösenord.
+- Den här chatten kan inte komma åt ditt Google-konto, se lösenord eller återställa det åt dig.
+  Jag kan däremot guida dig genom återställningen här; koden ska bara komma till din egen
+  återställningsadress och ska aldrig klistras in i chatten.
+
+## 4. Anslut den publika uppropsräknaren
+
+För att besökares underskrifter ska sparas globalt:
+
+1. Lägg webbappens URL i `UPPROP_ENDPOINT` högst upp i `build_site.py`.
+2. Kör `python3 build_site.py` och publicera den uppdaterade sajten.
+
+Utan detta sparas underskrifter bara lokalt i respektive besökares webbläsare.
+
+## Funktioner
+
+| Åtgärd | Funktion |
 |---|---|
-| `underskrift` | Global räknare (dubbletter stoppas), auto-tips till NA vid1000 |
-| `krav` | Kravbrevet till KS + KF **med alla65 ledamöter i bcc** (1 gång/dag – Gmils kvot) |
-| `testmail` | Testmail med sajtens layout till dig själv |
-| `social-*` | Koppla/testa/publicera: Bluesky, Mastodon, Facebook, Instagram, X |
-| `spara-ledamoter` | `{kod, epost:[...]}` – roboten kan uppdatera ledamöterlistan |
+| `underskrift` | Global räknare; stoppar dubbletter och skickar NA-tips vid 1 000, därefter var 500:e underskrift. |
+| `krav` | Skickar kravbrev till kommunstyrelsen och kommunfullmäktige samt ledamöterna i Bcc. |
+| `testmail` | Skickar ett testmejl med sajtens layout till vald mottagare. |
+| `social-*` | Ansluter, testar och publicerar till Bluesky, Mastodon, Facebook, Instagram och X. |
 
-## Bra att veta
-
-* **Kvoter (gratisnivån):** MailApp100 mejl/dag – kravet (67 mottagare) räcker1 gång/dag,
-  det skyddas automatiskt. Underskrifter lagras i skriptets egenskaper (inga kalkylark).
-* **Ingen annan installning krävs** – inga API-nycklar, inga databaser,0 kr.
-* Sociala konton kopplas i adminpanelen; tokens sparas **hos Google** (PropertiesService),
-  aldrig i sajtens källkod.
-* Den gamla `server.py`/`mejl.py` är nu **valfrit** – de kan tas bort när du vill.
+Google Apps Script har sändningskvoter. Kontrollera aktuella gränser i Google-kontot innan
+regelbundna utskick. Sociala kontouppgifter sparas i Apps Script och ska inte läggas i
+källkoden.

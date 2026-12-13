@@ -300,11 +300,11 @@ TEMPLATE = """<!DOCTYPE html>
 <meta property="og:locale" content="sv_SE">
 <meta property="og:site_name" content="Hampetorp – översiktssida">
 <meta property="og:url" content="{{CANONICAL}}">
-<meta property="og:image" content="https://hampetorp.example/images/hero.jpg">
+<meta property="og:image" content="https://tokke2.github.io/Hampetorp/images/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{{CANONICAL}}">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"Hampetorp – översiktssida","url":"https://hampetorp.example/","inLanguage":"sv","description":"Bad, natur och fritid vid Hjälmen i Örebro kommun – evenemang, affär & bolag, köp & sälj och tjänstetips."}
+{"@context":"https://schema.org","@type":"WebSite","name":"Hampetorp – översiktssida","url":"https://tokke2.github.io/Hampetorp/","inLanguage":"sv","description":"Bad, natur och fritid vid Hjälmen i Örebro kommun – evenemang, affär & bolag, köp & sälj och tjänstetips."}
 </script>
 {{EXTRA_LD}}
 <script type="application/ld+json">
@@ -1023,14 +1023,54 @@ ADMIN = """
 <section>
   <div class="wrap" style="max-width:860px">
     <div class="form-card" id="larm">
-      <h2 style="margin-top:0">🔐 Kod krävs</h2>
-      <p style="color:#5b7180;font-size:.95rem;margin-top:4px">Den här sidan är inte länkad någonstans och är stängd för sökmotorer. Ange den hemliga koden.</p>
-      <div class="field"><label for="larm-kod">Hemlig kod</label><input id="larm-kod" type="password" placeholder="••••••••" autocomplete="off"></div>
-      <button class="btn-sub" id="larm-knapp" type="button">Öppna administration</button>
-      <div class="ok" id="larm-fel" style="display:none;background:#fde8e8;border-color:#f5c2c2;color:#8a1f1f">Fel kod – försök igen.</div>
+      <h2 style="margin-top:0">🔐 Administratörsinloggning</h2>
+      <p style="color:#5b7180;font-size:.95rem;margin-top:4px">Sidan är inte länkad från webbplatsen. Använd ett unikt lösenord på minst 16 tecken och spara det i Bitwarden.</p>
+      <div class="field"><label for="admin-url">Apps Script-webbappens URL</label><input id="admin-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="url"></div>
+      <details style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#f7fafb">
+        <summary style="cursor:pointer;font-weight:700;color:var(--deep)">Guide: konfigurera Google Apps Script</summary>
+        <ol style="padding-left:22px">
+          <li>Öppna <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, skapa ett projekt och ersätt koden med hela <code>upprop-backend/UPPROP.gs</code>. Spara.</li>
+          <li>I editorn väljer du <code>authorizeAdminMail</code> och klickar <strong>Kör</strong>. Godkänn mejlbehörighet med Google-kontot som ska vara avsändare.</li>
+          <li>Öppna <strong>Projektinställningar → Skriptegenskaper</strong>. Lägg till <code>ADMIN_SETUP_KEY</code> med en lång, slumpmässig engångsnyckel. Förvara den tillfälligt i Bitwarden; den tas bort när första lösenordet skapats.</li>
+          <li>Välj <strong>Driftsätt → Ny driftsättning → Webbapp</strong>. Välj <strong>Kör som: Jag</strong> och åtkomst <strong>Alla</strong>. Driftsätt och kopiera URL:en som slutar på <code>/exec</code>.</li>
+          <li>Klistra in URL:en ovan. Under <strong>Första besöket</strong> anger du engångsnyckeln, återställningsadressen och ditt eget lösenord (minst 16 tecken). Låt Bitwarden skapa och spara lösenordet.</li>
+          <li>För global räknare och NA-tips: lägg samma URL i <code>UPPROP_ENDPOINT</code> i <code>build_site.py</code>, bygg om med <code>python3 build_site.py</code> och publicera sajten.</li>
+        </ol>
+        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Mejl går från Google-kontot du valde. NA får totalantal och länk vid 1&nbsp;000 underskrifter och sedan vid varje 500 nya. Ändrar du <code>UPPROP.gs</code> senare behöver du driftsätta en ny version av webbappen.</p>
+      </details>
+      <div class="field"><label for="larm-kod">Lösenord</label><input id="larm-kod" type="password" autocomplete="current-password"></div>
+      <button class="btn-sub" id="larm-knapp" type="button">Logga in</button>
+      <button class="btn-sub" id="setup-toggle" type="button" style="background:#5b7180">Första besöket – skapa adminlösenord</button>
+      <button class="btn-sub" id="reset-toggle" type="button" style="background:#5b7180">Glömt lösenord?</button>
+      <div id="setup-fields" class="notice" style="display:none;margin-top:16px">
+        <p>Första installationen kräver engångsnyckeln som webbplatsens ägare lägger in i Apps Script → Projektinställningar → Script Properties (`ADMIN_SETUP_KEY`).</p>
+        <div class="field"><label for="setup-key">Engångsnyckel</label><input id="setup-key" type="password" autocomplete="off"></div>
+        <div class="field"><label for="setup-email">Återställnings- och aviseringse-post</label><input id="setup-email" type="email" autocomplete="email"></div>
+        <div class="field"><label for="setup-password">Nytt lösenord (minst 16 tecken)</label><input id="setup-password" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="setup-confirm">Bekräfta lösenordet</label><input id="setup-confirm" type="password" autocomplete="new-password"></div>
+        <button class="btn-sub" id="setup-submit" type="button">Skapa lösenord</button>
+      </div>
+      <div id="reset-fields" class="notice" style="display:none;margin-top:16px">
+        <p>En återställningskod skickas till den registrerade e-postadressen och gäller i 15 minuter.</p>
+        <button class="btn-sub" id="reset-request" type="button">Skicka återställningskod</button>
+        <div class="field" style="margin-top:12px"><label for="reset-code">Återställningskod</label><input id="reset-code" autocomplete="one-time-code"></div>
+        <div class="field"><label for="reset-password">Nytt lösenord (minst 16 tecken)</label><input id="reset-password" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="reset-confirm">Bekräfta lösenordet</label><input id="reset-confirm" type="password" autocomplete="new-password"></div>
+        <button class="btn-sub" id="reset-submit" type="button">Återställ lösenord</button>
+      </div>
+      <div id="rotate-fields" class="notice" style="display:none;margin-top:16px">
+        <strong>Lösenordet måste bytas</strong>
+        <p>Av säkerhetsskäl krävs lösenordsbyte var 30:e dag innan du kan fortsätta.</p>
+        <div class="field"><label for="current-password">Nuvarande lösenord</label><input id="current-password" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="new-password">Nytt lösenord (minst 16 tecken)</label><input id="new-password" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="new-confirm">Bekräfta lösenordet</label><input id="new-confirm" type="password" autocomplete="new-password"></div>
+        <button class="btn-sub" id="rotate-submit" type="button">Byt lösenord</button>
+      </div>
+      <div class="ok" id="larm-fel" role="status" aria-live="polite" style="display:none"></div>
     </div>
 
     <div id="admin-innehall" style="display:none">
+      <p><button class="btn-sub" id="admin-logout" type="button" style="background:#5b7180">Logga ut</button></p>
       <div class="sec-head"><span class="kicker">Besöksstatistik</span><h2>Besök på sidan</h2></div>
       <div class="facts">
         <div class="fact"><b id="bs-totalt">–</b><span>Totala visningar</span></div>
@@ -1081,9 +1121,9 @@ ADMIN = """
         </div>
         <div class="ok" id="server-status" style="display:none"></div>
       </form>
-      <p style="font-size:.85rem;color:#8aa0ad">Testmailt skickas med sajtens layout via ditt
-      Google-konto. Samma server hanterar uppropsräknaren, det automatiska NA-tipset vid1000,
-      kravet till politikerna och de sociala kanalerna nedan.</p>
+      <p style="font-size:.85rem;color:#5b7180">Testmejl skickas via Google-kontot som äger
+      Apps Script-projektet. Servern hanterar uppropsräknaren, kravbrev till politikerna och
+      sociala kanaler. NA får ett tips vid 1 000 underskrifter och sedan vid varje 500 nya.</p>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Nå ut</span><h2>Sociala medier</h2></div>
       <div class="notice">Koppla dina konton en gång – sedan skriver du ett inlägg här och det
@@ -1115,8 +1155,30 @@ ADMIN = """
 
 <script>
 (function(){
-  var KODER=['bw-admin','hampetorp2026'];
+  var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
+  var adminUrl=document.getElementById('admin-url');
+  adminUrl.value=localStorage.getItem('htp_server_url')||'';
+  function message(text,error){
+    var box=document.getElementById('larm-fel');box.style.display='block';box.textContent=text;
+    box.style.background=error?'#fde8e8':'#e8f2f7';
+    box.style.borderColor=error?'#f5c2c2':'#b8d9e8';
+    box.style.color=error?'#8a1f1f':'#063046';
+  }
+  function endpoint(){
+    var url=(adminUrl.value||localStorage.getItem('htp_server_url')||'').trim();
+    while(url.slice(-1)==='/')url=url.slice(0,-1);
+    if(url.indexOf('https://script.google.com/macros/s/')!==0||url.slice(-5)!=='/exec')
+      throw new Error('Ange en giltig Apps Script-URL som slutar med /exec.');
+    localStorage.setItem('htp_server_url',url);
+    var serverUrlField=document.getElementById('server-url');if(serverUrlField)serverUrlField.value=url;
+    return url;
+  }
+  function publicCall(action,data){
+    var payload=Object.assign({action:action},data||{});
+    return fetch(endpoint(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(payload)}).then(function(r){return r.json();});
+  }
   function render(){
     var s={totalt:0,sidor:{},dagar:[]};
     try{var r=localStorage.getItem('hampetorp_besok');if(r)s=JSON.parse(r)||s;}catch(e){}
@@ -1133,16 +1195,91 @@ ADMIN = """
     entries.forEach(function(e){var li=document.createElement('li');li.textContent=e[0]+' – '+e[1]+' visningar';ul.appendChild(li);});
     box.appendChild(ul);
   }
-  function oppna(){wrap.style.display='none';inl.style.display='block';render();hamtaServer();hamtaSocial();}
-  try{if(sessionStorage.getItem('htp_admin')==='1'){oppna();}}catch(e){}
-  document.getElementById('larm-knapp').addEventListener('click',function(){
-    if(KODER.indexOf(document.getElementById('larm-kod').value)>=0){try{sessionStorage.setItem('htp_admin','1');}catch(e){}oppna();}
-    else{document.getElementById('larm-fel').style.display='block';}
-  });
-  document.getElementById('larm-kod').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('larm-knapp').click();});
+  function showAdmin(){
+    wrap.style.display='none';inl.style.display='block';
+    render();hamtaServer();hamtaSocial();
+  }
+  function clearSession(){
+    ADMIN_TOKEN='';sessionStorage.removeItem('htp_admin_token');
+    inl.style.display='none';wrap.style.display='block';
+    document.getElementById('rotate-fields').style.display='none';
+    document.getElementById('current-password').value='';document.getElementById('new-password').value='';
+  }
+  document.getElementById('setup-toggle').onclick=function(){
+    document.getElementById('setup-fields').style.display='block';
+    document.getElementById('reset-fields').style.display='none';
+  };
+  document.getElementById('reset-toggle').onclick=function(){
+    document.getElementById('reset-fields').style.display='block';
+    document.getElementById('setup-fields').style.display='none';
+  };
+  document.getElementById('larm-knapp').onclick=function(){
+    var password=document.getElementById('larm-kod').value;
+    try{publicCall('admin-login',{password:password}).then(function(d){
+      if(!d.ok){message(d.fel||'Inloggningen misslyckades.',true);return;}
+      ADMIN_TOKEN=d.token;sessionStorage.setItem('htp_admin_token',ADMIN_TOKEN);
+      document.getElementById('larm-kod').value='';
+      if(d.rotationRequired){
+        document.getElementById('rotate-fields').style.display='block';
+        document.getElementById('setup-fields').style.display='none';
+        document.getElementById('reset-fields').style.display='none';
+        message('Lösenordet är 30 dagar gammalt – byt det för att fortsätta.',false);return;
+      }
+      showAdmin();
+    }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
+    catch(e){message(e.message,true);}
+  };
+  document.getElementById('larm-kod').onkeydown=function(e){if(e.key==='Enter')document.getElementById('larm-knapp').click();};
+  document.getElementById('setup-submit').onclick=function(){
+    if(document.getElementById('setup-password').value!==document.getElementById('setup-confirm').value){message('Lösenorden matchar inte.',true);return;}
+    var d={setupKey:document.getElementById('setup-key').value,
+      email:document.getElementById('setup-email').value.trim(),
+      password:document.getElementById('setup-password').value};
+    try{publicCall('admin-setup',d).then(function(r){
+      if(r.ok){document.getElementById('setup-key').value='';document.getElementById('setup-password').value='';
+        document.getElementById('setup-fields').style.display='none';message(r.noticeSent?'Adminlösenord skapat. Spara det i Bitwarden och logga sedan in. Avisering skickades.':'Adminlösenord skapat, men mejlaviseringen misslyckades. Kontrollera Apps Script-mejlbehörigheten.',!r.noticeSent);}
+      else message(r.fel||'Kunde inte skapa lösenord.',true);
+    }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
+    catch(e){message(e.message,true);}
+  };
+  document.getElementById('reset-request').onclick=function(){
+    try{publicCall('admin-reset-request',{}).then(function(r){
+      if(r.sent)message('Återställningskod skickad till den registrerade adressen. Koden gäller i 15 minuter.',false);
+      else message('Ingen kod skickades. Vänta tio minuter om du nyss begärt en kod, eller kontrollera Apps Script-mejlbehörighet.',true);
+    }).catch(function(e){message(e.message||'Kunde inte skicka återställningsmejl.',true);});}
+    catch(e){message(e.message,true);}
+  };
+  document.getElementById('reset-submit').onclick=function(){
+    if(document.getElementById('reset-password').value!==document.getElementById('reset-confirm').value){message('Lösenorden matchar inte.',true);return;}
+    try{publicCall('admin-reset-confirm',{code:document.getElementById('reset-code').value.trim(),
+      newPassword:document.getElementById('reset-password').value}).then(function(r){
+      if(r.ok){document.getElementById('reset-code').value='';document.getElementById('reset-password').value='';
+        message(r.noticeSent?'Lösenordet är återställt och mejlaviseringen skickades. Logga in igen.':'Lösenordet är återställt, men aviseringen misslyckades. Kontrollera Apps Script-behörigheten.',!r.noticeSent);}
+      else message(r.fel||'Återställningen misslyckades.',true);
+    }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
+    catch(e){message(e.message,true);}
+  };
+  document.getElementById('rotate-submit').onclick=function(){
+    if(document.getElementById('new-password').value!==document.getElementById('new-confirm').value){message('Lösenorden matchar inte.',true);return;}
+    try{api('/api/admin-change-password',{currentPassword:document.getElementById('current-password').value,
+      newPassword:document.getElementById('new-password').value}).then(function(r){
+      if(r.ok){document.getElementById('current-password').value='';document.getElementById('new-password').value='';
+        clearSession();message(r.noticeSent?'Lösenordet är bytt och mejlaviseringen skickades. Logga in igen.':'Lösenordet är bytt, men mejlaviseringen misslyckades. Kontrollera Apps Script-behörigheten.',!r.noticeSent);}
+      else message(r.fel||'Kunde inte byta lösenord.',true);
+    }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
+    catch(e){message(e.message,true);}
+  };
+  document.getElementById('admin-logout').onclick=function(){
+    try{api('/api/admin-logout',{}).catch(function(){});}catch(e){}
+    clearSession();
+  };
+  if(ADMIN_TOKEN){
+    try{api('/api/hamta',{}).then(function(d){
+      if(d.ok)showAdmin();else clearSession();
+    }).catch(clearSession);}catch(e){clearSession();}
+  }
 
   /* ---- Serveranslutning (Google Apps Script) & testmail ---- */
-  var KOD=KODER[0];
   function serverStatus(txt,fel){
     var d=document.getElementById('server-status');
     d.style.display='block'; d.textContent=txt;
@@ -1150,18 +1287,26 @@ ADMIN = """
     else{d.style.background='';d.style.borderColor='';d.style.color='';}
   }
   function api(vag,data){
-    var payload=Object.assign({kod:KOD},data||{});
+    var payload=Object.assign({token:ADMIN_TOKEN},data||{});
     var url=localStorage.getItem('htp_server_url')||'';
+    var req;
     if(url){
       payload.action=vag.replace('/api/','');
-      return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      req=fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify(payload)}).then(function(r){return r.json();});
+    }else{
+      req=fetch(vag,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)}).then(function(r){
+          if(!r.ok)throw new Error('ej tillgänglig');
+          return r.json();
+        });
     }
-    return fetch(vag,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(payload)}).then(function(r){
-        if(!r.ok)throw new Error('ej tillgänglig');
-        return r.json();
-      });
+    return req.then(function(d){
+      if(!d.ok&&d.fel==='fel kod'&&vag!='/api/admin-change-password'){
+        clearSession();message('Sessionen har gått ut eller lösenordsbyte krävs. Logga in igen.',true);
+      }
+      return d;
+    });
   }
   function hamtaServer(){
     var url=localStorage.getItem('htp_server_url')||'';
@@ -1292,7 +1437,9 @@ ADMIN = """
 </script>
 """
 
-DOMÄN = "https://hampetorp.example"
+DOMÄN = "https://tokke2.github.io/Hampetorp"
+# Google Apps Script-webbappens /exec-URL. Lämna tom om backend inte är driftsatt.
+UPPROP_ENDPOINT = ""
 
 
 def build(slug: str, title: str, desc: str, body: str, hero_uri: str,
@@ -2059,6 +2206,20 @@ UPPROP = """
     <div class="notice">📌 Principen är enkel: <strong>först det som används, sedan det som
     imponerar.</strong> Skattemedel ska synas i vardagen – inte bara på pressbilder.</div>
 
+    <h2>Det här ber vi kommunen att göra</h2>
+    <ol>
+      <li><strong>Redovisa läget öppet.</strong> Visa vilka behov och underhållsbrister som finns
+      i landsbygden, vad åtgärderna kostar och vilka som ansvarar för dem.</li>
+      <li><strong>Fråga dem som berörs.</strong> Ta in synpunkter från boende och föreningar innan
+      nya större satsningar beslutas – även när det gäller konst och gestaltning.</li>
+      <li><strong>Prioritera efter nytta och skick.</strong> Beskriv hur kommunen väger säkerhet,
+      tillgänglighet, användning och underhåll mot nya investeringar.</li>
+      <li><strong>Återkom med en plan.</strong> Publicera vad som ska göras, när det ska ske och
+      hur invånarna kan följa upp resultatet.</li>
+    </ol>
+    <p>Det här är en uppmaning till dialog och tydliga prioriteringar – inte ett krav på att
+    kommunen ska avstå från all konst eller kultur.</p>
+
     <h2 style="margin-top:30px">Skriv på uppropet</h2>
     <p>Var och en räknas. Det tar tio sekunder och kostar ingenting – ingen avgift, ingen
     prenumeration, inget krångel.</p>
@@ -2080,6 +2241,7 @@ UPPROP = """
       <button class="btn-sub" type="submit">✍️ Skriv på uppropet</button>
       <div class="ok" id="up-ok" style="display:none"></div>
     </form>
+    <p style="font-size:.85rem;color:#5b7180">När den globala räknaren är ansluten skickas ett tips till Nerikes Allehanda vid 1&nbsp;000 underskrifter och därefter vid varje 500 nya. Tipset innehåller bara totalantalet och länken till uppropet – inte namn eller e-postadresser.</p>
 
     <h2 style="margin-top:34px">Kräv svar av politikerna</h2>
     <p>Politikerna i Örebro kommun ska svara – särskilt när besluten inte gynnar dem som bor
@@ -2091,19 +2253,15 @@ UPPROP = """
     <p style="font-size:.9rem;color:#5b7180">Vill du nå en enskild politiker? Se
     <a href="https://www.orebro.se/kommun--politik/politik--beslut/kommunfullmaktige.html" rel="noopener" target="_blank">ledamöterna på orebro.se</a>.</p>
 
-    <div class="notice" style="margin-top:18px">📬 <strong>Vid 1&nbsp;000 underskrifter</strong>
-    skickas uppropet automatiskt vidare till Nerikes Allehanda (<strong>nyhet@na.se</strong>)
-    med antalet och en länk till uppropet.</div>
-
     <p style="margin-top:18px"><a class="more" href="index.html">← Tillbaka till startsidan</a></p>
   </div>
 </section>
 <script>
 (function(){
-  var MAX=1000, KEY='hampetorp_upprop', SKICKAT='hampetorp_upprop_na';
+  var MAX=1000, KEY='hampetorp_upprop';
   /* Global räknare: först egen server om den körs, annars Google (ENDPOINT – klistra in
      webb-appens URL här, se upprop-backend/LÄS-MIG.md), annars lokal räknare. */
-  var ENDPOINT='', BACKEND=false;
+  var ENDPOINT={{UPPROP_ENDPOINT}}, BACKEND=false;
   function api(vag,data){
     return fetch(vag,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(data||{})}).then(function(r){
@@ -2111,7 +2269,7 @@ UPPROP = """
         return r.json();
       });
   }
-  var NA='nyhet@na.se', KS='kommunstyrelsen@orebro.se', KF='kommun@orebro.se';
+  var KS='kommunstyrelsen@orebro.se', KF='kommun@orebro.se';
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function las(){ try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];} }
   function spara(a){ try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){} }
@@ -2120,23 +2278,6 @@ UPPROP = """
     var proc=Math.min(Math.round(100*n/MAX),100);
     document.getElementById('up-procent').textContent=proc+' %';
     document.getElementById('up-stapel').style.width=proc+'%';
-    if(n>=MAX) traffaNA();
-  }
-  function traffaNA(){
-    if(BACKEND||ENDPOINT) return; /* servern (server.py eller Google) skickar NA */
-    if(localStorage.getItem(SKICKAT)) return;
-    localStorage.setItem(SKICKAT,'1');
-    var text='Nerikes Allehanda,\\n\\n'+
-      'Härmed ett tips: 1 000 underskrifter har samlats in till uppropet '+
-      '"Satsa på landsorten – inte på konst ingen frågar efter" från Hampetorp i Örebro kommun.\\n\\n'+
-      'Invånarna kräver att kommunen satsar på stränder, stigar, tillgänglighet, service och '+
-      'föreningsliv – och att invånarna tillfrågas innan skattemedel läggs på projekt ingen bett om.\\n\\n'+
-      'Läs uppropet och skriv på: https://hampetorp.example/upprop.html\\n\\n'+
-      'Kontakt via sajten (kontakt.html).\\n\\nMed vänlig hälsning,\\nUnderskrivarna i Hampetorp';
-    var ok=document.getElementById('up-ok');
-    ok.style.display='block';
-    ok.innerHTML='🎉 <strong>1 000 nådd!</strong> Uppropet skickas nu vidare till NA:s nyhetsredaktion.';
-    location.href='mailto:'+NA+'?subject='+encodeURIComponent('Upprop: 1 000 underskrifter – satsa på landsorten (Hampetorp)')+'&body='+encodeURIComponent(text);
   }
   function kravbrev(mottagare, namn){
     return 'Ämne: Krav på svar – uppropet "Satsa på landsorten"\\n\\n'+
@@ -2146,7 +2287,7 @@ UPPROP = """
       'stränder, stigar, tillgänglighet, belysning, buss, vägar, service och föreningsliv.\\n'+
       '2. Hur invånarna tillfrågas innan skattemedel läggs på projekt som ingen i byn har bett om.\\n'+
       '3. Vem som svarar när beslut fattas som drabbar landsorten, och hur svaret kommer.\\n\\n'+
-      'Läs uppropet: https://hampetorp.example/upprop.html\\n\\n'+
+      'Läs uppropet: https://tokke2.github.io/Hampetorp/upprop.html\\n\\n'+
       'Namn: '+(namn||'(ej angivet)')+'\\n';
   }
   var form=document.getElementById('up-form');
@@ -2184,11 +2325,6 @@ UPPROP = """
           return;
         }
         tack(d.antal);
-        if(d.na_skickat){
-          setTimeout(function(){
-            ok.innerHTML='✅ <strong>Tack – du har skrivit på!</strong> 1000 har nådd – tipset är skickat till Nerikes Allehanda.';
-          },1500);
-        }
       }).catch(function(){ tack(); });
     } else {
       if(ENDPOINT){
@@ -2449,7 +2585,7 @@ def skriv_sitemap_llms(pages, ads_lista):
     )
     (BASE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        "<!-- Genereras av build_site.py. ERSÄTT hampetorp.example med er riktiga domän. -->\n"
+        "<!-- Genereras av build_site.py. Primär publicerad adress: https://tokke2.github.io/Hampetorp/ -->\n"
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urlar + "\n</urlset>\n",
         encoding="utf-8",
     )
@@ -2537,7 +2673,7 @@ def main() -> None:
         ("upprop.html",
          "Upprop till kommunen – satsa på landsorten | Hampetorp",
          "Öppet upprop från Hampetorp till Örebro kommun: satsa på stränder, stigar, tillgänglighet och föreningsliv – fråga invånarna innan pengar läggs på konst ingen frågar efter.",
-         UPPROP, HERO),
+         UPPROP.replace("{{UPPROP_ENDPOINT}}", json.dumps(UPPROP_ENDPOINT)), HERO),
         ("annons.html",
          "Annons | Köp & sälj i Hampetorp",
          "Enskild annons på Köp & sälj i Hampetorp – bilder, pris, ägare och information om annonsens livscykel.",
@@ -2579,9 +2715,34 @@ def main() -> None:
                   .replace("{{DAGENS_LOGGAR}}", st["dagens"])
                   .replace("{{SENASTE_INFO}}", st["senaste"]))
     build("bw-admin.html",
-          "🔐 Administration – Hampetorp (hemlig)",
-          "Hemlig administrativ sida med besöksstatistik, systemstatus och fellogg.",
+          "🔐 Administration – Hampetorp",
+          "Administrativ sida för Hampetorp.",
           admin_body, HERO, robots="noindex, nofollow")
+    # Stöd den korta URL:en utan .html; aliaset indexeras inte och exponeras inte i någon länklista.
+    admin_alias = BASE / "bw-admin" / "index.html"
+    admin_alias.parent.mkdir(parents=True, exist_ok=True)
+    admin_alias.write_text('''<!doctype html><html lang="sv"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta http-equiv="refresh" content="0;url=../bw-admin.html">
+<title>Administration – Hampetorp</title></head><body><p>Öppnar administrationssidan…</p>
+<script>location.replace('../bw-admin.html');</script></body></html>''', encoding="utf-8")
+    # GitHub Pages serves this custom 404 for /index.html/bw-admin; redirect that legacy path.
+    (BASE / "404.html").write_text(r'''<!doctype html><html lang="sv"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sidan hittades inte – Hampetorp</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:12vh auto;padding:24px;color:#20303a">
+<h1>Sidan hittades inte</h1><p id="not-found">Vi hittar inte sidan du söker.</p><p><a id="home-link">Till startsidan</a></p>
+<script>
+(function(){
+  var path=location.pathname.replace(/\/+$/,'');
+  var suffix='/index.html/bw-admin';
+  var at=path.lastIndexOf(suffix);
+  if(at>=0 && at+suffix.length===path.length){
+    location.replace(path.slice(0,at)+'/bw-admin.html');
+    return;
+  }
+  var prefix=path.split('/').filter(Boolean)[0]==='Hampetorp'?'/Hampetorp/':'';
+  document.getElementById('home-link').href=prefix+'index.html';
+})();
+</script></body></html>''', encoding="utf-8")
     skriv_sitemap_llms(pages, ads_lista)
     print("klart!")
 
