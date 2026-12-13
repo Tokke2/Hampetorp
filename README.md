@@ -17,11 +17,11 @@ tjänstetips, FAQ – plus en hemlig admin-sida med besöksstatistik.
 | `annonser.html` | Annonstavla – erbjudan & eftersökan |
 | `tjanster.html` | Tjänster & tips – privattips (snickare, VVS, el …) |
 | `faq.html` | Vanliga frågor (FAQPage-strukturerad data) |
-| `upprop.html` | 📣 Öppet upprop till Örebro kommun – skriv på (mål 1 000), kräv svar av politikerna, NA-tipset |
+| `upprop.html` | 📣 Öppet upprop till Örebro kommun – skriv på (mål 1 000) och kräv svar av politikerna |
 | `kontakt.html` | Hitta hit, kontakter, länkar |
 | `annons.html` | Enskild annons (lokala annonser via `?id=`) |
 | `annons-*.html` | Egen sida per annons i `kopsalj.json` (byggs automatiskt) |
-| `bw-admin.html` | 🔐 Hemlig admin (besöksstatistik, systemstatus, fellogg) – kod: `bw-admin` |
+| `bw-admin.html` | 🔐 Adminsida – inte länkad i navigering eller sitemap, lösenord skyddas av Apps Script |
 
 ## Bygg & kör
 
@@ -60,10 +60,11 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 
 * `upprop.html`: skriv på (mål 1 000, räknare + stapel), kräv-svar-knappar till
   `kommunstyrelsen@orebro.se` och `kommun@orebro.se` (färdigt kravbrev via e-post-appen)
-* Vid 1 000: automatiskt tips till NA på `nyhet@na.se`
+* Vid 1 000 och därefter vid varje 500 nya underskrifter skickas ett tips till NA med totalantal och uppropslänk (inga namn eller e-postadresser).
 * **`upprop-backend/`** (valfritt, gratis): `UPPROP.gs` = Google Apps Script-backend som
-  sparar underskrifter globalt och skickar NA-tipset + veckovisa krav till politikerna.
-  Klistra in webb-appens URL som `ENDPOINT` i upprop-skriptet i `build_site.py` – se
+  sparar underskrifter globalt, skickar NA-tips vid 1 000 och sedan var 500:e underskrift,
+  samt kan skicka kravbrev via administratörens Google-konto. Lägg webbappens URL i
+  `UPPROP_ENDPOINT` i `build_site.py`, bygg om och publicera – se
   `upprop-backend/LÄS-MIG.md`. **Inga kostnader någonstans.**
 
 ## SEO & AI
@@ -83,9 +84,9 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 
 ## Backend – allt i JavaScript (Google Apps Script,0 kr)
 
-* `upprop-backend/UPPROP.gs` – hela bakänden: global uppropsräknare, auto-tips till NA
-  vid1000, kravbrev till KS+KF+**alla ledamöter i bcc**, testmail och sociala medier
-  (Bluesky, Mastodon, Facebook, Instagram, X). Deploy-anvisning: `upprop-backend/LÄS-MIG.md`
+* `upprop-backend/UPPROP.gs` – global uppropsräknare, kravbrev till KS+KF+**alla ledamöter i bcc**,
+  testmejl och sociala medier (Bluesky, Mastodon, Facebook, Instagram, X). Adminlösenordet
+  skapas och återställs säkert via Google Apps Script. Se `upprop-backend/LÄS-MIG.md`.
 * I `bw-admin.html` → **Google Apps Script**: klistra in webb-appens URL, anslut och
   skicka **testmail till dig själv** för att granska layouten innan skarpt skick
 * Sociala konton kopplas i adminpanelen – tokens sparas hos Google, aldrig i källkoden
@@ -106,13 +107,14 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 3. I repot: **Settings → Pages → Source: GitHub Actions**
 4. Vänta på workflow:n **"Build och deploy till GitHub Pages"** – sedan är sajten live på
    `https://DITT-NAMN.github.io/hampetorp/`
-5. Byt ut `hampetorp.example` mot din riktiga domän (säg till – alla länkar, sitemap och
-   robots uppdateras) och lägg till domänen via **Settings → Pages → Custom domain**
+5. Den publicerade sajten ligger på `https://tokke2.github.io/Hampetorp/`. Vid egen domän, ändra
+   `DOMÄN` i `build_site.py` och konfigurera **Settings → Pages → Custom domain**
 
 ## Anmärkningar
 
 * Sidorna är helt statiska med **inbäddade bilder/styles** (fungerar offline och på Pages).
 * Uppropet har riktig backend i JavaScript (`upprop-backend/UPPROP.gs`, se `LÄS-MIG.md`);
   K&S-annonser och evenemang hanteras lokalt via adminpanelen.
-* **Byt admin-koden** i `build_site.py` (ADMIN-skriptet) innan du publicerar.
+* Adminlösenord finns inte i HTML eller källkod. Första installationen och återställning
+  kräver ägarens engångsnyckel/e-post i Google Apps Script; se `upprop-backend/LÄS-MIG.md`.
 * Loggar och körsdata (`log/`) är ignorerade av git via `.gitignore`.

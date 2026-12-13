@@ -1,21 +1,21 @@
 /**
  * HAMPETORP – allt backend i ren JavaScript (Google Apps Script).0 kr.
- * Innehåller: global uppropsräknare, auto-tips till NA vid1000, kravbrev till
- * politikerna (KS+KF+ledamöterna i bcc), testmail och sociala medier.
+ * Innehåller: global uppropsräknare, kravbrev till politikerna
+ * (KS+KF+ledamöterna i bcc), testmail och sociala medier.
  *
  * Deploy: se LÄS-MIG.md – klistra in webb-appens URL i adminpanelen efteråt.
  *
  * Publikt:   GET  ?action=antal
  *            POST {action:'underskrift', namn, epost, ort}
  *            POST {action:'krav', namn, till:'ks'|'kf', amne, text}
- * Admin:     POST {kod:'bw-admin', action:'hamta'|'testmail'|'social-status'|
- *            'social-koppla'|'social-testa'|'social-publicera'|'spara-ledamoter'}
+ * Admin setup/login/change/reset are backed by Script Properties; no shared password
+ * or credential is embedded in this public source file.
  */
-var KODER = {'bw-admin': true, 'hampetorp2026': true};
 var NA = 'nyhet@na.se';
+var NA_FIRST_THRESHOLD = 1000;
+var NA_REPEAT_INTERVAL = 500;
 var KS = 'kommunstyrelsen@orebro.se';
 var KF = 'kommun@orebro.se';
-var MAX = 1000;
 var LEDAMOTER = 'abdulrahman.ibrahim.muhammed@orebro.se,alexandra.royal@orebro.se,alva.axewill@orebro.se,anders.hagstrom@orebro.se,anders.ahrlin@orebro.se,anna.lundberg@orebro.se,anton.johansson@orebro.se,bo.ammer@orebro.se,carola.sunesson@orebro.se,christian.douhan@orebro.se,christopher.hedbom.rydaeus@orebro.se,daniel.ekblad@orebro.se,daniel.spiik@orebro.se,denise.ljunggren@orebro.se,elias.hallman@orebro.se,elin.terenius@orebro.se,elisabeth.malmqvist@orebro.se,elisabeth.nilesol@orebro.se,ellen.leijen@orebro.se,emelie.jaxell@orebro.se,eva.e.eriksson@orebro.se,florencia.aroca.lopez@orebro.se,glenn.roswall@orebro.se,helena.stahl@orebro.se,jan.zetterqvist@orebro.se,jesper.levin@orebro.se,jessica.ekerbring@orebro.se,jimmy.nordengren@orebro.se,johan.kumlin@orebro.se,john.johansson@orebro.se,jonas.haard@orebro.se,karolina.wallstrom@orebro.se,kemal.hoso@orebro.se,lars.skoghall@orebro.se,lea.strandberg@orebro.se,leo.magnusson@orebro.se,linn.josefsson@orebro.se,lisa.andersson.allarud@orebro.se,lucas.holmberg@orebro.se,lukas.ostlundh@orebro.se,madelene.spinord.semenets@orebro.se,madelene.vikstrom@orebro.se,marcus.willen.ode@orebro.se,maria.haglund@orebro.se,marie.e.brorson@orebro.se,markus.allard@orebro.se,markus.c.andersson@orebro.se,martha.wicklund@orebro.se,matilda.a.jansson@orebro.se,mats-olof.liljegren@orebro.se,mattias.ottosson@orebro.se,milian.olavssonn.snekkerbakken@orebro.se,mohammed.ahmad.barkhad@orebro.se,patrik.jamtvall@orebro.se,per.lilja@orebro.se,peter.springare@orebro.se,robin.moller@orebro.se,roger.lindahl@orebro.se,sandra.frojdenstam@orebro.se,sara.dicksen@orebro.se,susanne.lindholm@orebro.se,unnur.tryggvadottir.nordell@orebro.se,william.borin@orebro.se,zai.lennbom@orebro.se,zezo.alnaji@orebro.se'.split(',');
 
 var KANALER = {
@@ -42,7 +42,153 @@ function lasData(e) {
 
 function props() { return PropertiesService.getScriptProperties(); }
 
-function godkand(d) { return !!(d && KODER[d.kod]); }
+function hashSecret(value, salt) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    String(salt) + '|' + String(value), Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(bytes);
+}
+
+function validPassword(p) {
+  return typeof p === 'string' && p.length >= 16 && p.length <= 256;
+}
+
+function passwordDue() {
+  var changed = Number(props().getProperty('admin_password_changed') || 0);
+  return !changed || new Date().getTime() - changed >= 30 * 24 * 60 * 60 * 1000;
+}
+
+function sessionValid(d, allowRotation) {
+  if (!d || !d.token) return false;
+  var p = props();
+  var expected = p.getProperty('admin_session_hash') || '';
+  var expiry = Number(p.getProperty('admin_session_expiry') || 0);
+  if (!expected || !expiry || expiry < new Date().getTime() ||
+      hashSecret(d.token, 'session') !== expected) return false;
+  return allowRotation || !passwordDue();
+}
+
+function notifyAdmin(subject, text) {
+  var to = props().getProperty('admin_email') || '';
+  if (!to) return false;
+  MailApp.sendEmail({to: to, subject: subject, body: text});
+  return true;
+}
+
+// Körs manuellt av skriptägaren en gång i Apps Script-editorn för att godkänna mejlbehörighet.
+function authorizeAdminMail() {
+  return MailApp.getRemainingDailyQuota();
+}
+
+function adminSetup(d) {
+  var p = props();
+  var setupKey = p.getProperty('ADMIN_SETUP_KEY') || '';
+  var email = String(d.email || '').trim();
+  var password = String(d.password || '');
+  if (p.getProperty('admin_password_hash')) return {ok: false, fel: 'admin är redan initierad'};
+  if (!setupKey || !d.setupKey || hashSecret(d.setupKey, 'setup') !== hashSecret(setupKey, 'setup')) {
+    return {ok: false, fel: 'fel eller saknad installationsnyckel'};
+  }
+  if (!validPassword(password)) return {ok: false, fel: 'lösenordet måste vara minst 16 tecken'};
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return {ok: false, fel: 'ange en giltig e-postadress'};
+  var salt = Utilities.getUuid() + Utilities.getUuid();
+  p.setProperties({admin_password_salt: salt, admin_password_hash: hashSecret(password, salt),
+    admin_email: email, admin_password_changed: String(new Date().getTime())});
+  p.deleteProperty('ADMIN_SETUP_KEY');
+  var noticeSent = false;
+  try { noticeSent = notifyAdmin('Adminlösenord har skapats | Hampetorp', 'Adminlösenordet skapades. Om det inte var du, öppna Apps Script och återställ åtkomsten omedelbart.'); } catch (err) {}
+  return {ok: true, noticeSent: noticeSent};
+}
+
+function adminLogin(d) {
+  var p = props();
+  var expected = p.getProperty('admin_password_hash') || '';
+  var lockUntil = Number(p.getProperty('admin_login_lock_until') || 0);
+  if (!expected) return {ok: false, setupRequired: true, fel: 'admin har inte konfigurerats'};
+  if (lockUntil > new Date().getTime()) return {ok: false, fel: 'för många försök; försök igen om 15 minuter'};
+  var salt = p.getProperty('admin_password_salt') || '';
+  if (hashSecret(String(d.password || ''), salt) !== expected) {
+    var failures = Number(p.getProperty('admin_login_failures') || 0) + 1;
+    p.setProperty('admin_login_failures', String(failures));
+    if (failures >= 5) {
+      p.setProperty('admin_login_lock_until', String(new Date().getTime() + 15 * 60 * 1000));
+      p.deleteProperty('admin_login_failures');
+    }
+    return {ok: false, fel: 'fel lösenord'};
+  }
+  p.deleteProperty('admin_login_failures');
+  p.deleteProperty('admin_login_lock_until');
+  var token = Utilities.getUuid() + Utilities.getUuid();
+  var now = new Date().getTime();
+  var expires = now + 8 * 60 * 60 * 1000;
+  var changed = Number(p.getProperty('admin_password_changed') || now);
+  expires = Math.min(expires, changed + 30 * 24 * 60 * 60 * 1000);
+  p.setProperties({admin_session_hash: hashSecret(token, 'session'), admin_session_expiry: String(expires)});
+  return {ok: true, token: token, rotationRequired: passwordDue(), email: p.getProperty('admin_email') || ''};
+}
+
+function adminChangePassword(d) {
+  if (!sessionValid(d, true)) return {ok: false, fel: 'sessionen har gått ut; logga in igen'};
+  var p = props();
+  var salt = p.getProperty('admin_password_salt') || '';
+  if (hashSecret(String(d.currentPassword || ''), salt) !== p.getProperty('admin_password_hash')) {
+    return {ok: false, fel: 'nuvarande lösenord stämmer inte'};
+  }
+  var password = String(d.newPassword || '');
+  if (!validPassword(password)) return {ok: false, fel: 'välj minst 16 tecken (gärna genererat i Bitwarden)'};
+  if (password === String(d.currentPassword || '')) return {ok: false, fel: 'välj ett nytt lösenord'};
+  var newSalt = Utilities.getUuid() + Utilities.getUuid();
+  p.setProperties({admin_password_salt: newSalt, admin_password_hash: hashSecret(password, newSalt),
+    admin_password_changed: String(new Date().getTime())});
+  p.deleteProperty('admin_session_hash');
+  p.deleteProperty('admin_session_expiry');
+  var noticeSent = false;
+  try { noticeSent = notifyAdmin('Adminlösenord ändrat | Hampetorp', 'Adminlösenordet ändrades. Om det inte var du, kontakta Google-kontots ägare och återställ administratörsåtkomsten.'); } catch (err) {}
+  return {ok: true, noticeSent: noticeSent};
+}
+
+function adminResetRequest() {
+  var p = props();
+  var now = new Date().getTime();
+  var last = Number(p.getProperty('admin_reset_last_request') || 0);
+  if (now - last < 10 * 60 * 1000) return {ok: true, sent: false, throttled: true};
+  p.setProperty('admin_reset_last_request', String(now));
+  var code = Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+  var salt = Utilities.getUuid();
+  p.setProperties({admin_reset_hash: hashSecret(code, salt), admin_reset_salt: salt,
+    admin_reset_expiry: String(now + 15 * 60 * 1000), admin_reset_attempts: '0'});
+  var sent = false;
+  try { sent = notifyAdmin('Återställningskod för Hampetorp-admin', 'En återställning begärdes. Koden gäller i 15 minuter:\n\n' + code + '\n\nOm du inte begärde detta, ignorera mejlet.'); } catch (err) {}
+  return {ok: true, sent: sent};
+}
+
+function adminResetConfirm(d) {
+  var p = props();
+  var now = new Date().getTime();
+  var expiry = Number(p.getProperty('admin_reset_expiry') || 0);
+  var attempts = Number(p.getProperty('admin_reset_attempts') || 0) + 1;
+  p.setProperty('admin_reset_attempts', String(attempts));
+  if (attempts > 5 || !expiry || expiry < now ||
+      hashSecret(String(d.code || '').toUpperCase(), p.getProperty('admin_reset_salt') || '') !== p.getProperty('admin_reset_hash')) {
+    return {ok: false, fel: 'koden är felaktig eller har gått ut'};
+  }
+  var password = String(d.newPassword || '');
+  if (!validPassword(password)) return {ok: false, fel: 'välj minst 16 tecken (gärna genererat i Bitwarden)'};
+  var salt = Utilities.getUuid() + Utilities.getUuid();
+  p.setProperties({admin_password_salt: salt, admin_password_hash: hashSecret(password, salt),
+    admin_password_changed: String(now)});
+  ['admin_reset_hash','admin_reset_salt','admin_reset_expiry','admin_reset_attempts',
+   'admin_session_hash','admin_session_expiry'].forEach(function (k) { p.deleteProperty(k); });
+  var noticeSent = false;
+  try { noticeSent = notifyAdmin('Adminlösenord återställt | Hampetorp', 'Adminlösenordet återställdes via mejlkod. Om det inte var du, kontrollera Google-kontot och Apps Script.'); } catch (err) {}
+  return {ok: true, noticeSent: noticeSent};
+}
+
+function adminLogout(d) {
+  if (!sessionValid(d, true)) return {ok: false};
+  props().deleteProperty('admin_session_hash');
+  props().deleteProperty('admin_session_expiry');
+  return {ok: true};
+}
 
 function htmlEscape(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -114,6 +260,31 @@ function antal() {
   return {ok: true, antal: lasSignaturer().length};
 }
 
+function skickaUppdateringNA(total) {
+  if (total < NA_FIRST_THRESHOLD) return 0;
+  var niva = NA_FIRST_THRESHOLD + Math.floor((total - NA_FIRST_THRESHOLD) / NA_REPEAT_INTERVAL) * NA_REPEAT_INTERVAL;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return 0;
+  try {
+    var p = props();
+    var senast = Number(p.getProperty('na_senast_niva') || (p.getProperty('na_skickat') === '1' ? NA_FIRST_THRESHOLD : 0));
+    if (niva <= senast) return 0;
+    var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
+    var text = 'Nerikes Allehanda,\\n\\nUppropet "Satsa på landsorten – inte på konst ingen frågar efter" ' +
+      'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + ').\\n\\n' +
+      'Läs uppropet och se den aktuella räknaren: ' + url;
+    MailApp.sendEmail({
+      to: NA,
+      subject: 'Uppropet har nått ' + niva + ' underskrifter – Hampetorp',
+      htmlBody: byggMall('Uppropet har nått ' + niva + ' underskrifter', text, url, 'Läs uppropet')
+    });
+    p.setProperty('na_senast_niva', String(niva));
+    return niva;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function signera(d) {
   var namn = String(d.namn || '').trim();
   var epost = String(d.epost || '').trim().toLowerCase();
@@ -135,26 +306,10 @@ function signera(d) {
   sign.push({namn: namn, epost: epost, ort: ort,
              datum: Utilities.formatDate(new Date(), 'Europe/Stockholm', 'yyyy-MM-dd')});
   sparaSignaturer(sign);
+  var naNiva = 0;
+  try { naNiva = skickaUppdateringNA(sign.length); } catch (err) {}
 
-  var naSkickat = p.getProperty('na_skickat') === '1';
-  if (sign.length >= MAX && !naSkickat) {
-    try {
-      MailApp.sendEmail({
-        to: NA,
-        subject: 'Upprop:1000 underskrifter – satsa på landsorten (Hampetorp)',
-        htmlBody: byggMall('1000 underskrifter nådda',
-          'Nerikes Allehanda,\n\nHärmed ett tips:1000 underskrifter har samlats in till ' +
-          'uppropet "Satsa på landsorten – inte på konst ingen frågar efter" från Hampetorp ' +
-          'i Örebro kommun.\n\nInvånarna kräver att kommunen satsar på stränder, stigar, ' +
-          'tillgänglighet, service och föreningsliv – och att invånarna tillfrågas innan ' +
-          'skattemedel läggs på projekt ingen bett om.\n\nLäs uppropet och skriv på: ' +
-          'https://hampetorp.example/upprop.html',
-          'https://hampetorp.example/upprop.html', 'Läs uppropet')
-      });
-      p.setProperty('na_skickat', '1');
-    } catch (err) {}
-  }
-  return {ok: true, antal: sign.length, na_skickat: p.getProperty('na_skickat') === '1'};
+  return {ok: true, antal: sign.length, na_niva: naNiva};
 }
 
 function skickaKrav(d) {
@@ -177,7 +332,7 @@ function skickaKrav(d) {
       to: primar,
       bcc: bcc.join(','),
       subject: amne,
-      htmlBody: byggMall(amne, text, 'https://hampetorp.example/upprop.html', 'Läs uppropet')
+      htmlBody: byggMall(amne, text, 'https://tokke2.github.io/Hampetorp/upprop.html', 'Läs uppropet')
     });
   } catch (err) {
     return {ok: false, fel: String(err)};
@@ -188,14 +343,14 @@ function skickaKrav(d) {
 
 /* ------------------------------------------------------------ admin väg */
 function hamta(d) {
-  if (!godkand(d)) return {ok: false, fel: 'fel kod'};
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var anv = '';
   try { anv = Session.getActiveUser().getEmail() || 'okänd'; } catch (err) {}
   return {ok: true, info: anv + ', ' + lasSignaturer().length + ' underskrifter'};
 }
 
 function testmail(d) {
-  if (!godkand(d)) return {ok: false, fel: 'fel kod'};
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var till = String(d.till || '').trim();
   if (till.indexOf('@') < 1) return {ok: false, fel: 'mottagare krävs (din e-post)'};
   try {
@@ -214,7 +369,7 @@ function testmail(d) {
 }
 
 function socialStatus(d) {
-  if (!godkand(d)) return {ok: false, fel: 'fel kod'};
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var soc = social();
   var ut = {};
   Object.keys(KANALER).forEach(function (k) {
@@ -241,7 +396,7 @@ var FALT_ETIKETTER = {
 };
 
 function socialKoppla(d) {
-  if (!godkand(d)) return {ok: false, fel: 'fel kod'};
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var k = String(d.kanal || '');
   if (!KANALER[k]) return {ok: false, fel: 'okänd kanal'};
   var soc = social();
@@ -358,7 +513,7 @@ function publiceraI(k, upg, text, bild) {
 }
 
 function socialTesta(d) {
-  if (!godkand(d)) return {ok: false, fel: 'fel kod'};
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var soc = social();
   var resultat = [];
   Object.keys(soc).forEach(function (k) {
@@ -374,7 +529,7 @@ function socialTesta(d) {
 }
 
 function socialPublicera(d) {
-  if (!godkand(d)) return {ok: false, fel: 'fel kod'};
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var text = String(d.text || '').trim();
   var bild = String(d.bild || '').trim();
   if (!text) return {ok: false, fel: 'inlägget är tomt'};
@@ -404,6 +559,12 @@ function doPost(e) {
   var d = lasData(e);
   try {
     var action = d.action || '';
+    if (action === 'admin-setup') return svar(adminSetup(d));
+    if (action === 'admin-login') return svar(adminLogin(d));
+    if (action === 'admin-change-password') return svar(adminChangePassword(d));
+    if (action === 'admin-logout') return svar(adminLogout(d));
+    if (action === 'admin-reset-request') return svar(adminResetRequest());
+    if (action === 'admin-reset-confirm') return svar(adminResetConfirm(d));
     if (!action && d.epost) action = 'underskrift';
     if (!action && d.namn && d.till) action = 'krav';
 
@@ -417,7 +578,7 @@ function doPost(e) {
     if (action === 'social-testa') return svar(socialTesta(d));
     if (action === 'social-publicera') return svar(socialPublicera(d));
     if (action === 'spara-ledamoter') {
-      if (!godkand(d)) return svar({ok: false, fel: 'fel kod'});
+      if (!sessionValid(d, false)) return svar({ok: false, fel: 'fel kod'});
       if (d.eposter && Object.prototype.toString.call(d.eposter) === '[object Array]') {
         props().setProperty('ledamoter_extra', d.eposter.join(','));
         return svar({ok: true});

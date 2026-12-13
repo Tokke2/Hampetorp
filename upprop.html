@@ -13,12 +13,12 @@
 <meta property="og:description" content="Öppet upprop från Hampetorp till Örebro kommun: satsa på stränder, stigar, tillgänglighet och föreningsliv – fråga invånarna innan pengar läggs på konst ingen frågar efter.">
 <meta property="og:locale" content="sv_SE">
 <meta property="og:site_name" content="Hampetorp – översiktssida">
-<meta property="og:url" content="https://hampetorp.example/upprop.html">
-<meta property="og:image" content="https://hampetorp.example/images/hero.jpg">
+<meta property="og:url" content="https://tokke2.github.io/Hampetorp/upprop.html">
+<meta property="og:image" content="https://tokke2.github.io/Hampetorp/images/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://hampetorp.example/upprop.html">
+<link rel="canonical" href="https://tokke2.github.io/Hampetorp/upprop.html">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"Hampetorp – översiktssida","url":"https://hampetorp.example/","inLanguage":"sv","description":"Bad, natur och fritid vid Hjälmen i Örebro kommun – evenemang, affär & bolag, köp & sälj och tjänstetips."}
+{"@context":"https://schema.org","@type":"WebSite","name":"Hampetorp – översiktssida","url":"https://tokke2.github.io/Hampetorp/","inLanguage":"sv","description":"Bad, natur och fritid vid Hjälmen i Örebro kommun – evenemang, affär & bolag, köp & sälj och tjänstetips."}
 </script>
 
 <script type="application/ld+json">
@@ -255,6 +255,20 @@ footer a:hover{color:#fff;text-decoration:underline}
     <div class="notice">📌 Principen är enkel: <strong>först det som används, sedan det som
     imponerar.</strong> Skattemedel ska synas i vardagen – inte bara på pressbilder.</div>
 
+    <h2>Det här ber vi kommunen att göra</h2>
+    <ol>
+      <li><strong>Redovisa läget öppet.</strong> Visa vilka behov och underhållsbrister som finns
+      i landsbygden, vad åtgärderna kostar och vilka som ansvarar för dem.</li>
+      <li><strong>Fråga dem som berörs.</strong> Ta in synpunkter från boende och föreningar innan
+      nya större satsningar beslutas – även när det gäller konst och gestaltning.</li>
+      <li><strong>Prioritera efter nytta och skick.</strong> Beskriv hur kommunen väger säkerhet,
+      tillgänglighet, användning och underhåll mot nya investeringar.</li>
+      <li><strong>Återkom med en plan.</strong> Publicera vad som ska göras, när det ska ske och
+      hur invånarna kan följa upp resultatet.</li>
+    </ol>
+    <p>Det här är en uppmaning till dialog och tydliga prioriteringar – inte ett krav på att
+    kommunen ska avstå från all konst eller kultur.</p>
+
     <h2 style="margin-top:30px">Skriv på uppropet</h2>
     <p>Var och en räknas. Det tar tio sekunder och kostar ingenting – ingen avgift, ingen
     prenumeration, inget krångel.</p>
@@ -276,6 +290,7 @@ footer a:hover{color:#fff;text-decoration:underline}
       <button class="btn-sub" type="submit">✍️ Skriv på uppropet</button>
       <div class="ok" id="up-ok" style="display:none"></div>
     </form>
+    <p style="font-size:.85rem;color:#5b7180">När den globala räknaren är ansluten skickas ett tips till Nerikes Allehanda vid 1&nbsp;000 underskrifter och därefter vid varje 500 nya. Tipset innehåller bara totalantalet och länken till uppropet – inte namn eller e-postadresser.</p>
 
     <h2 style="margin-top:34px">Kräv svar av politikerna</h2>
     <p>Politikerna i Örebro kommun ska svara – särskilt när besluten inte gynnar dem som bor
@@ -287,19 +302,15 @@ footer a:hover{color:#fff;text-decoration:underline}
     <p style="font-size:.9rem;color:#5b7180">Vill du nå en enskild politiker? Se
     <a href="https://www.orebro.se/kommun--politik/politik--beslut/kommunfullmaktige.html" rel="noopener" target="_blank">ledamöterna på orebro.se</a>.</p>
 
-    <div class="notice" style="margin-top:18px">📬 <strong>Vid 1&nbsp;000 underskrifter</strong>
-    skickas uppropet automatiskt vidare till Nerikes Allehanda (<strong>nyhet@na.se</strong>)
-    med antalet och en länk till uppropet.</div>
-
     <p style="margin-top:18px"><a class="more" href="index.html">← Tillbaka till startsidan</a></p>
   </div>
 </section>
 <script>
 (function(){
-  var MAX=1000, KEY='hampetorp_upprop', SKICKAT='hampetorp_upprop_na';
+  var MAX=1000, KEY='hampetorp_upprop';
   /* Global räknare: först egen server om den körs, annars Google (ENDPOINT – klistra in
      webb-appens URL här, se upprop-backend/LÄS-MIG.md), annars lokal räknare. */
-  var ENDPOINT='', BACKEND=false;
+  var ENDPOINT="", BACKEND=false;
   function api(vag,data){
     return fetch(vag,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(data||{})}).then(function(r){
@@ -307,7 +318,7 @@ footer a:hover{color:#fff;text-decoration:underline}
         return r.json();
       });
   }
-  var NA='nyhet@na.se', KS='kommunstyrelsen@orebro.se', KF='kommun@orebro.se';
+  var KS='kommunstyrelsen@orebro.se', KF='kommun@orebro.se';
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function las(){ try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];} }
   function spara(a){ try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){} }
@@ -316,23 +327,6 @@ footer a:hover{color:#fff;text-decoration:underline}
     var proc=Math.min(Math.round(100*n/MAX),100);
     document.getElementById('up-procent').textContent=proc+' %';
     document.getElementById('up-stapel').style.width=proc+'%';
-    if(n>=MAX) traffaNA();
-  }
-  function traffaNA(){
-    if(BACKEND||ENDPOINT) return; /* servern (server.py eller Google) skickar NA */
-    if(localStorage.getItem(SKICKAT)) return;
-    localStorage.setItem(SKICKAT,'1');
-    var text='Nerikes Allehanda,\n\n'+
-      'Härmed ett tips: 1 000 underskrifter har samlats in till uppropet '+
-      '"Satsa på landsorten – inte på konst ingen frågar efter" från Hampetorp i Örebro kommun.\n\n'+
-      'Invånarna kräver att kommunen satsar på stränder, stigar, tillgänglighet, service och '+
-      'föreningsliv – och att invånarna tillfrågas innan skattemedel läggs på projekt ingen bett om.\n\n'+
-      'Läs uppropet och skriv på: https://hampetorp.example/upprop.html\n\n'+
-      'Kontakt via sajten (kontakt.html).\n\nMed vänlig hälsning,\nUnderskrivarna i Hampetorp';
-    var ok=document.getElementById('up-ok');
-    ok.style.display='block';
-    ok.innerHTML='🎉 <strong>1 000 nådd!</strong> Uppropet skickas nu vidare till NA:s nyhetsredaktion.';
-    location.href='mailto:'+NA+'?subject='+encodeURIComponent('Upprop: 1 000 underskrifter – satsa på landsorten (Hampetorp)')+'&body='+encodeURIComponent(text);
   }
   function kravbrev(mottagare, namn){
     return 'Ämne: Krav på svar – uppropet "Satsa på landsorten"\n\n'+
@@ -342,7 +336,7 @@ footer a:hover{color:#fff;text-decoration:underline}
       'stränder, stigar, tillgänglighet, belysning, buss, vägar, service och föreningsliv.\n'+
       '2. Hur invånarna tillfrågas innan skattemedel läggs på projekt som ingen i byn har bett om.\n'+
       '3. Vem som svarar när beslut fattas som drabbar landsorten, och hur svaret kommer.\n\n'+
-      'Läs uppropet: https://hampetorp.example/upprop.html\n\n'+
+      'Läs uppropet: https://tokke2.github.io/Hampetorp/upprop.html\n\n'+
       'Namn: '+(namn||'(ej angivet)')+'\n';
   }
   var form=document.getElementById('up-form');
@@ -380,11 +374,6 @@ footer a:hover{color:#fff;text-decoration:underline}
           return;
         }
         tack(d.antal);
-        if(d.na_skickat){
-          setTimeout(function(){
-            ok.innerHTML='✅ <strong>Tack – du har skrivit på!</strong> 1000 har nådd – tipset är skickat till Nerikes Allehanda.';
-          },1500);
-        }
       }).catch(function(){ tack(); });
     } else {
       if(ENDPOINT){

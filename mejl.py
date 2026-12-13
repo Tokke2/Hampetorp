@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""E-post via SMTP för Hampetorp-sidan.
+"""Valfri SMTP-modul för lokala robotutskick.
 
-Inställningarna sparas i smtp.json (ej i git – se .gitignore) och fylls i via
-adminpanelen (bw-admin.html → SMTP & testmail). Allt körs lokalt och kostar 0 kr.
+Inställningarna sparas i smtp.json (ej i git – se .gitignore). Den publicerade
+adminpanelen använder Google Apps Script, inte den här SMTP-modulen.
 """
 import html
 import json
@@ -15,6 +15,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 SMTP_FILE = BASE / "smtp.json"
+SITE_URL = "https://tokke2.github.io/Hampetorp/upprop.html"
 
 
 def las_installningar():
@@ -32,7 +33,7 @@ def spara_installningar(cfg: dict) -> None:
 
 
 def bygg_mall(rubrik: str, text: str, knapp_url: str = "", knapp_text: str = "") -> str:
-    """Bygger ett HTML-mejl med sajtens layout (ren, tabellbaserad, inline styles)."""
+    """Bygger ett HTML-mejl med sajtens layout (tabellbaserad och responsiv)."""
     rubrik_h = html.escape(rubrik)
     text_h = html.escape(text).replace("\n", "<br>")
     knapp = ""
@@ -67,11 +68,10 @@ Svara på mejlet för att kontakta avsändaren.
 
 
 def skicka(mottagare, amne: str, html_text: str, svar: str = "") -> bool:
-    """Skickar ett HTML-mejl via den sparade SMTP-konfigurationen.
-    mottagare: str eller lista – första blir To, övriga Bcc."""
+    """Skickar ett HTML-mejl via SMTP-inställningarna i smtp.json."""
     cfg = las_installningar()
     if not cfg or not cfg.get("varad"):
-        raise RuntimeError("SMTP är inte inställt – fyll i fälten i adminpanelen och spara.")
+        raise RuntimeError("SMTP är inte inställt – fyll i smtp.json först.")
     if isinstance(mottagare, str):
         mottagare = [mottagare]
     mottagare = [m.strip() for m in mottagare if m and "@" in m]
@@ -115,7 +115,16 @@ def skicka(mottagare, amne: str, html_text: str, svar: str = "") -> bool:
     return True
 
 
-# ============================================================ Krav & NA (återanvänds av server och robot)
+def na_mall(niva: int, antal: int):
+    amne = f"Uppropet har nått {niva} underskrifter – Hampetorp"
+    text = ("Nerikes Allehanda,\n\n"
+            f'Uppropet "Satsa på landsorten – inte på konst ingen frågar efter" har nått '
+            f"{niva} underskrifter (aktuellt antal: {antal}).\n\n"
+            f"Läs uppropet och se räknaren: {SITE_URL}")
+    return amne, text, bygg_mall(amne, text, knapp_url=SITE_URL, knapp_text="Läs uppropet")
+
+
+# ============================================================ Krav (återanvänds av server och robot)
 def krav_amne() -> str:
     return "Krav på svar – uppropet: Satsa på landsorten"
 
@@ -132,39 +141,11 @@ def krav_text(namn: str = "") -> str:
         "har bett om.\n"
         "3. Vem som svarar när beslut fattas som drabbar landsorten, och hur svaret "
         "kommer.\n\n"
-        "Läs uppropet: https://hampetorp.example/upprop.html\n\n"
+        f"Läs uppropet: {SITE_URL}\n\n"
         f"Namn: {namn or '(ej angivet)'}\n")
 
 
 def krav_mall(namn: str = ""):
     text = krav_text(namn)
     return krav_amne(), text, bygg_mall(
-        krav_amne(), text,
-        knapp_url="https://hampetorp.example/upprop.html",
-        knapp_text="Läs uppropet")
-
-
-def na_amne() -> str:
-    return "Upprop:1000 underskrifter – satsa på landsorten (Hampetorp)"
-
-
-def na_text() -> str:
-    return (
-        "Nerikes Allehanda,\n\n"
-        "Härmed ett tips:1000 underskrifter har samlats in till uppropet "
-        "\"Satsa på landsorten – inte på konst ingen frågar efter\" från Hampetorp "
-        "i Örebro kommun.\n\n"
-        "Invånarna kräver att kommunen satsar på stränder, stigar, tillgänglighet, "
-        "service och föreningsliv – och att invånarna tillfrågas innan skattemedel "
-        "läggs på projekt ingen bett om.\n\n"
-        "Läs uppropet och skriv på: https://hampetorp.example/upprop.html\n\n"
-        "Kontakt via sajten (kontakt.html).\n\nMed vänlig hälsning,\n"
-        "Underskrivarna i Hampetorp")
-
-
-def na_mall():
-    text = na_text()
-    return na_amne(), text, bygg_mall(
-        "1000 underskrifter nådda", text,
-        knapp_url="https://hampetorp.example/upprop.html",
-        knapp_text="Läs uppropet")
+        krav_amne(), text, knapp_url=SITE_URL, knapp_text="Läs uppropet")
