@@ -55,6 +55,7 @@ python3 robot.py --loop    # roboten: kör var 30:e minut (ange --interval)
 
 Alla bilder på sajten öppnas i en lightbox vid klick (pil, Esc eller klick för att stänga).
 Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st per annons).
+Redigerbara vektororiginal för Hampetorps logotyp och ikon finns i `images/hampetorp-logo.svg` och `images/hampetorp-icon.svg`; trycknoteringar finns i `images/LOGOTYP.md`.
 
 ### Upprop & underskrifter (0 kr)
 
@@ -110,7 +111,7 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 
 ## Anmärkningar
 
-* Sidorna är helt statiska med **inbäddade bilder/styles** (fungerar offline och på Pages).
+* Sidorna är statiska med **inbäddade foton/styles** och lokala SVG-filer för logotyp/ikon (fungerar offline när alla lokala filer följer med och på Pages).
 * Uppropet har riktig backend i JavaScript (`upprop-backend/UPPROP.gs`, se `LÄS-MIG.md`);
   K&S-annonser och evenemang hanteras lokalt via adminpanelen.
 * Adminlösenord finns inte i HTML eller källkod. Första installationen och återställning
