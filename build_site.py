@@ -1036,7 +1036,7 @@ ADMIN = """
           <li>Klistra in URL:en ovan. Under <strong>Första besöket</strong> anger du engångsnyckeln, återställningsadressen och ditt eget lösenord (minst 16 tecken). Låt Bitwarden skapa och spara lösenordet.</li>
           <li>För global räknare och NA-tips: lägg samma URL i <code>UPPROP_ENDPOINT</code> i <code>build_site.py</code>, bygg om med <code>python3 build_site.py</code> och publicera sajten.</li>
         </ol>
-        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Mejl går från Google-kontot du valde. NA får totalantal och länk vid 1&nbsp;000 underskrifter och sedan vid varje 500 nya. Ändrar du <code>UPPROP.gs</code> senare behöver du driftsätta en ny version av webbappen.</p>
+        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Utskick till andra är avstängda som standard. Testmejl tillåts bara till administratörens registrerade adress. När du är nöjd kan du själv aktivera alla mejlutskick genom att lägga till skriptegenskapen <code>EXTERNAL_EMAILS_ENABLED</code> med värdet <code>true</code>; ta bort den eller sätt <code>false</code> för att pausa. Ändrar du <code>UPPROP.gs</code> senare behöver du driftsätta en ny version av webbappen.</p>
       </details>
       <div class="field"><label for="larm-kod">Lösenord</label><input id="larm-kod" type="password" autocomplete="current-password"></div>
       <button class="btn-sub" id="larm-knapp" type="button">Logga in</button>
@@ -1122,8 +1122,10 @@ ADMIN = """
         <div class="ok" id="server-status" style="display:none"></div>
       </form>
       <p style="font-size:.85rem;color:#5b7180">Testmejl skickas via Google-kontot som äger
-      Apps Script-projektet. Servern hanterar uppropsräknaren, kravbrev till politikerna och
-      sociala kanaler. NA får ett tips vid 1 000 underskrifter och sedan vid varje 500 nya.</p>
+      Apps Script-projektet och får bara gå till din registrerade administratörsadress. Övriga mejl,
+      inklusive kravbrev, NA-tips och adminaviseringar, är pausade som standard. Aktivera dem först
+      när du är nöjd genom att sätta skriptegenskapen <code>EXTERNAL_EMAILS_ENABLED</code> till
+      <code>true</code>. Ta bort egenskapen eller sätt den till <code>false</code> för att pausa igen.</p>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Nå ut</span><h2>Sociala medier</h2></div>
       <div class="notice">Koppla dina konton en gång – sedan skriver du ett inlägg här och det
@@ -1237,7 +1239,7 @@ ADMIN = """
       password:document.getElementById('setup-password').value};
     try{publicCall('admin-setup',d).then(function(r){
       if(r.ok){document.getElementById('setup-key').value='';document.getElementById('setup-password').value='';
-        document.getElementById('setup-fields').style.display='none';message(r.noticeSent?'Adminlösenord skapat. Spara det i Bitwarden och logga sedan in. Avisering skickades.':'Adminlösenord skapat, men mejlaviseringen misslyckades. Kontrollera Apps Script-mejlbehörigheten.',!r.noticeSent);}
+        document.getElementById('setup-fields').style.display='none';message(r.noticeSent?'Adminlösenord skapat. Spara det i Bitwarden och logga sedan in. Avisering skickades.':(r.mailPaused?'Adminlösenord skapat och sparat. Inga mejl skickades eftersom utskick är pausade.':'Adminlösenord skapat, men mejlaviseringen misslyckades. Kontrollera Apps Script-mejlbehörigheten.'),!r.noticeSent&&!r.mailPaused);}
       else message(r.fel||'Kunde inte skapa lösenord.',true);
     }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
     catch(e){message(e.message,true);}
@@ -1245,6 +1247,7 @@ ADMIN = """
   document.getElementById('reset-request').onclick=function(){
     try{publicCall('admin-reset-request',{}).then(function(r){
       if(r.sent)message('Återställningskod skickad till den registrerade adressen. Koden gäller i 15 minuter.',false);
+      else if(r.paused)message('Återställningsmejl är pausade. Aktivera utskick i Apps Script först om du behöver återställa lösenordet.',true);
       else message('Ingen kod skickades. Vänta tio minuter om du nyss begärt en kod, eller kontrollera Apps Script-mejlbehörighet.',true);
     }).catch(function(e){message(e.message||'Kunde inte skicka återställningsmejl.',true);});}
     catch(e){message(e.message,true);}
@@ -1254,7 +1257,7 @@ ADMIN = """
     try{publicCall('admin-reset-confirm',{code:document.getElementById('reset-code').value.trim(),
       newPassword:document.getElementById('reset-password').value}).then(function(r){
       if(r.ok){document.getElementById('reset-code').value='';document.getElementById('reset-password').value='';
-        message(r.noticeSent?'Lösenordet är återställt och mejlaviseringen skickades. Logga in igen.':'Lösenordet är återställt, men aviseringen misslyckades. Kontrollera Apps Script-behörigheten.',!r.noticeSent);}
+        message(r.noticeSent?'Lösenordet är återställt och mejlaviseringen skickades. Logga in igen.':(r.mailPaused?'Lösenordet är återställt. Inga mejl skickades eftersom utskick är pausade. Logga in igen.':'Lösenordet är återställt, men aviseringen misslyckades. Kontrollera Apps Script-behörigheten.'),!r.noticeSent&&!r.mailPaused);}
       else message(r.fel||'Återställningen misslyckades.',true);
     }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
     catch(e){message(e.message,true);}
@@ -1264,7 +1267,7 @@ ADMIN = """
     try{api('/api/admin-change-password',{currentPassword:document.getElementById('current-password').value,
       newPassword:document.getElementById('new-password').value}).then(function(r){
       if(r.ok){document.getElementById('current-password').value='';document.getElementById('new-password').value='';
-        clearSession();message(r.noticeSent?'Lösenordet är bytt och mejlaviseringen skickades. Logga in igen.':'Lösenordet är bytt, men mejlaviseringen misslyckades. Kontrollera Apps Script-behörigheten.',!r.noticeSent);}
+        clearSession();message(r.noticeSent?'Lösenordet är bytt och mejlaviseringen skickades. Logga in igen.':(r.mailPaused?'Lösenordet är bytt. Inga mejl skickades eftersom utskick är pausade. Logga in igen.':'Lösenordet är bytt, men mejlaviseringen misslyckades. Kontrollera Apps Script-behörigheten.'),!r.noticeSent&&!r.mailPaused);}
       else message(r.fel||'Kunde inte byta lösenord.',true);
     }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
     catch(e){message(e.message,true);}
