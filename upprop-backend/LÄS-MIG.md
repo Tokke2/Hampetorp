@@ -17,12 +17,12 @@ ligger i HTML eller källkoden.
 aviseringar och återställningsmejl är också pausade. Testmejl kan fortfarande skickas,
 men endast till den administratörsadress som angavs vid första lösenordsinställningen.
 
-När du har granskat testmejlet och själv vill aktivera utskick, lägg till
-`EXTERNAL_EMAILS_ENABLED` med värdet `true` under **Projektinställningar → Skriptegenskaper**.
-Då aktiveras även NA-tips vid 1 000 underskrifter och därefter vid 1 500, 2 000, 2 500 osv.,
-kravbrev och adminmejl. För att pausa igen: ta bort egenskapen eller ändra värdet till
-`false`. Ändringen gäller Apps Script direkt; ingen ny driftsättning krävs för att ändra
-just den här egenskapen.
+När du har granskat testmejlet och själv vill aktivera utskick, logga in i adminpanelen och
+klicka **Aktivera skarpa mejl**. Då aktiveras även NA-tips vid 1 000 underskrifter och därefter
+vid 1 500, 2 000, 2 500 osv., kravbrev och adminmejl. Klicka **Pausa utskick (testläge)** för
+att stänga av dem igen. Detta styr skriptegenskapen `EXTERNAL_EMAILS_ENABLED` bakom kulisserna.
+Om panelen inte är tillgänglig kan ägaren ändra egenskapen manuellt under
+**Projektinställningar → Skriptegenskaper**; värdet måste vara exakt `true` för skarpt läge.
 
 ## 2. Första besöket: välj eget lösenord
 
