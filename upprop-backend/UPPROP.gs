@@ -67,7 +67,13 @@ function sessionValid(d, allowRotation) {
   return allowRotation || !passwordDue();
 }
 
+function externalEmailsEnabled() {
+  return props().getProperty('EXTERNAL_EMAILS_ENABLED') === 'true';
+}
+
 function notifyAdmin(subject, text) {
+  // All non-test email is fail-closed until the owner explicitly enables it.
+  if (!externalEmailsEnabled()) return false;
   var to = props().getProperty('admin_email') || '';
   if (!to) return false;
   MailApp.sendEmail({to: to, subject: subject, body: text});
@@ -96,7 +102,7 @@ function adminSetup(d) {
   p.deleteProperty('ADMIN_SETUP_KEY');
   var noticeSent = false;
   try { noticeSent = notifyAdmin('Adminlösenord har skapats | Hampetorp', 'Adminlösenordet skapades. Om det inte var du, öppna Apps Script och återställ åtkomsten omedelbart.'); } catch (err) {}
-  return {ok: true, noticeSent: noticeSent};
+  return {ok: true, noticeSent: noticeSent, mailPaused: !externalEmailsEnabled()};
 }
 
 function adminLogin(d) {
@@ -143,10 +149,11 @@ function adminChangePassword(d) {
   p.deleteProperty('admin_session_expiry');
   var noticeSent = false;
   try { noticeSent = notifyAdmin('Adminlösenord ändrat | Hampetorp', 'Adminlösenordet ändrades. Om det inte var du, kontakta Google-kontots ägare och återställ administratörsåtkomsten.'); } catch (err) {}
-  return {ok: true, noticeSent: noticeSent};
+  return {ok: true, noticeSent: noticeSent, mailPaused: !externalEmailsEnabled()};
 }
 
 function adminResetRequest() {
+  if (!externalEmailsEnabled()) return {ok: true, sent: false, paused: true};
   var p = props();
   var now = new Date().getTime();
   var last = Number(p.getProperty('admin_reset_last_request') || 0);
@@ -180,7 +187,7 @@ function adminResetConfirm(d) {
    'admin_session_hash','admin_session_expiry'].forEach(function (k) { p.deleteProperty(k); });
   var noticeSent = false;
   try { noticeSent = notifyAdmin('Adminlösenord återställt | Hampetorp', 'Adminlösenordet återställdes via mejlkod. Om det inte var du, kontrollera Google-kontot och Apps Script.'); } catch (err) {}
-  return {ok: true, noticeSent: noticeSent};
+  return {ok: true, noticeSent: noticeSent, mailPaused: !externalEmailsEnabled()};
 }
 
 function adminLogout(d) {
@@ -261,7 +268,7 @@ function antal() {
 }
 
 function skickaUppdateringNA(total) {
-  if (total < NA_FIRST_THRESHOLD) return 0;
+  if (!externalEmailsEnabled() || total < NA_FIRST_THRESHOLD) return 0;
   var niva = NA_FIRST_THRESHOLD + Math.floor((total - NA_FIRST_THRESHOLD) / NA_REPEAT_INTERVAL) * NA_REPEAT_INTERVAL;
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return 0;
@@ -313,6 +320,9 @@ function signera(d) {
 }
 
 function skickaKrav(d) {
+  if (!externalEmailsEnabled()) {
+    return {ok: false, fel: 'Utskick till andra är pausade. Aktivera EXTERNAL_EMAILS_ENABLED först när du är nöjd med testet.'};
+  }
   var p = props();
   var nu = new Date().getTime();
   var senast = Number(p.getProperty('krav_senast') || 0);
@@ -352,7 +362,10 @@ function hamta(d) {
 function testmail(d) {
   if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var till = String(d.till || '').trim();
-  if (till.indexOf('@') < 1) return {ok: false, fel: 'mottagare krävs (din e-post)'};
+  var adminEmail = String(props().getProperty('admin_email') || '').trim();
+  if (!adminEmail || till.toLowerCase() !== adminEmail.toLowerCase()) {
+    return {ok: false, fel: 'testmejl får bara skickas till den registrerade administratörens e-postadress'};
+  }
   try {
     MailApp.sendEmail({
       to: till,

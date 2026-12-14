@@ -12,9 +12,17 @@ ligger i HTML eller källkoden.
 3. Välj **Driftsätt → Hantera driftsättningar → Redigera**, välj **Kör som: Jag** och åtkomst
    **Alla**, publicera en ny version och kopiera webbappens `/exec`-URL.
 
-Uppropstipset skickas från det Google-kontot till `nyhet@na.se` vid 1 000 underskrifter,
-och därefter vid 1 500, 2 000, 2 500 osv. Meddelandet innehåller milstolpen,
-aktuellt antal och uppropslänken – inga undertecknares namn eller adresser.
+**Utskick är avstängda som standard.** Medan `EXTERNAL_EMAILS_ENABLED` saknas eller inte
+är exakt `true` skickas inga mejl till andra: varken NA-tips eller kravbrev. Lösenords-
+aviseringar och återställningsmejl är också pausade. Testmejl kan fortfarande skickas,
+men endast till den administratörsadress som angavs vid första lösenordsinställningen.
+
+När du har granskat testmejlet och själv vill aktivera utskick, lägg till
+`EXTERNAL_EMAILS_ENABLED` med värdet `true` under **Projektinställningar → Skriptegenskaper**.
+Då aktiveras även NA-tips vid 1 000 underskrifter och därefter vid 1 500, 2 000, 2 500 osv.,
+kravbrev och adminmejl. För att pausa igen: ta bort egenskapen eller ändra värdet till
+`false`. Ändringen gäller Apps Script direkt; ingen ny driftsättning krävs för att ändra
+just den här egenskapen.
 
 ## 2. Första besöket: välj eget lösenord
 
@@ -60,7 +68,7 @@ Utan detta sparas underskrifter bara lokalt i respektive besökares webbläsare.
 |---|---|
 | `underskrift` | Global räknare; stoppar dubbletter och skickar NA-tips vid 1 000, därefter var 500:e underskrift. |
 | `krav` | Skickar kravbrev till kommunstyrelsen och kommunfullmäktige samt ledamöterna i Bcc. |
-| `testmail` | Skickar ett testmejl med sajtens layout till vald mottagare. |
+| `testmail` | Skickar ett testmejl med sajtens layout endast till adminens registrerade adress. |
 | `social-*` | Ansluter, testar och publicerar till Bluesky, Mastodon, Facebook, Instagram och X. |
 
 Google Apps Script har sändningskvoter. Kontrollera aktuella gränser i Google-kontot innan

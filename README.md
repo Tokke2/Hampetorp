@@ -60,10 +60,10 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 
 * `upprop.html`: skriv på (mål 1 000, räknare + stapel), kräv-svar-knappar till
   `kommunstyrelsen@orebro.se` och `kommun@orebro.se` (färdigt kravbrev via e-post-appen)
-* Vid 1 000 och därefter vid varje 500 nya underskrifter skickas ett tips till NA med totalantal och uppropslänk (inga namn eller e-postadresser).
+* När mejlutskick har aktiverats skickas vid 1 000 och därefter vid varje 500 nya underskrifter ett tips till NA med totalantal och uppropslänk (inga namn eller e-postadresser). Utskick är pausade som standard; se `upprop-backend/LÄS-MIG.md`.
 * **`upprop-backend/`** (valfritt, gratis): `UPPROP.gs` = Google Apps Script-backend som
-  sparar underskrifter globalt, skickar NA-tips vid 1 000 och sedan var 500:e underskrift,
-  samt kan skicka kravbrev via administratörens Google-konto. Lägg webbappens URL i
+  sparar underskrifter globalt och kan skicka NA-tips vid 1 000 och sedan var 500:e underskrift,
+  samt kravbrev via administratörens Google-konto när mejlutskick har aktiverats. Lägg webbappens URL i
   `UPPROP_ENDPOINT` i `build_site.py`, bygg om och publicera – se
   `upprop-backend/LÄS-MIG.md`. **Inga kostnader någonstans.**
 
@@ -85,8 +85,9 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 ## Backend – allt i JavaScript (Google Apps Script,0 kr)
 
 * `upprop-backend/UPPROP.gs` – global uppropsräknare, kravbrev till KS+KF+**alla ledamöter i bcc**,
-  testmejl och sociala medier (Bluesky, Mastodon, Facebook, Instagram, X). Adminlösenordet
-  skapas och återställs säkert via Google Apps Script. Se `upprop-backend/LÄS-MIG.md`.
+  testmejl och sociala medier (Bluesky, Mastodon, Facebook, Instagram, X). Mejlen är pausade
+  som standard; testmejl går endast till adminens registrerade adress. Adminlösenordet skapas
+  och återställs säkert via Google Apps Script. Se `upprop-backend/LÄS-MIG.md`.
 * I `bw-admin.html` → **Google Apps Script**: klistra in webb-appens URL, anslut och
   skicka **testmail till dig själv** för att granska layouten innan skarpt skick
 * Sociala konton kopplas i adminpanelen – tokens sparas hos Google, aldrig i källkoden
