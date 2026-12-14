@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v2';
+var BACKEND_VERSION = 'admin-mail-preview-v3';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -283,14 +283,23 @@ function antal() {
 
 function naMeddelande(niva, total) {
   var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
+  var amne = 'Uppropet når ' + niva + ' underskrifter – boende vill se satsningar i Hampetorp';
   var rubrik = 'Uppropet har nått ' + niva + ' underskrifter';
-  var amne = rubrik + ' – Hampetorp';
-  var text = 'Nerikes Allehanda,\n\nUppropet "Satsa på landsorten – inte på konst ingen frågar efter" ' +
-    'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + ').\n\n' +
-    'Läs uppropet och se den aktuella räknaren: ' + url;
+  var text = 'Hej Nerikes Allehanda,\n\n' +
+    'Det öppna uppropet "Satsa på landsorten – inte på konst ingen frågar efter" från Hampetorp vid Hjälmaren ' +
+    'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + '). Uppropet riktar sig till Örebro kommun.\n\n' +
+    'Det här vill de undertecknande se:\n' +
+    '• En öppen plan för landsbygden med konkreta åtgärder, ansvariga, tidsplan och kostnader.\n' +
+    '• Prioritet för sådant som används i vardagen: badplatser, stigar, tillgänglighet, belysning, vägar, ' +
+    'kollektivtrafik, service och föreningsliv.\n' +
+    '• Att boende och föreningar tillfrågas innan större satsningar beslutas, och att kommunen redovisar nyttan ' +
+    'och följer upp resultaten.\n\n' +
+    'Vi är inte emot konst eller kultur. Vi efterfrågar en rimlig balans och att skattemedel prioriteras efter ' +
+    'behov, nytta och invånarnas synpunkter.\n\n' +
+    'Vi hoppas att NA vill uppmärksamma uppropet och fråga kommunen hur den tänker möta dessa önskemål.\n\n' +
+    'Läs uppropet och se den aktuella räknaren: ' + url + '\n\nHampetorpsuppropet';
   return {amne: amne, rubrik: rubrik, text: text, url: url};
 }
-
 function skickaUppdateringNA(total) {
   if (!externalEmailsEnabled() || total < NA_FIRST_THRESHOLD) return 0;
   var niva = NA_FIRST_THRESHOLD + Math.floor((total - NA_FIRST_THRESHOLD) / NA_REPEAT_INTERVAL) * NA_REPEAT_INTERVAL;

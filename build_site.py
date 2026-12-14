@@ -1175,7 +1175,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v2';
+  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v3';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -2310,7 +2310,7 @@ UPPROP = """
       <button class="btn-sub" type="submit">✍️ Skriv på uppropet</button>
       <div class="ok" id="up-ok" style="display:none"></div>
     </form>
-    <p style="font-size:.85rem;color:#5b7180">När den globala räknaren är ansluten skickas ett tips till Nerikes Allehanda vid 1&nbsp;000 underskrifter och därefter vid varje 500 nya. Tipset innehåller bara totalantalet och länken till uppropet – inte namn eller e-postadresser.</p>
+    <p style="font-size:.85rem;color:#5b7180">När den globala räknaren är ansluten skickas ett tips till Nerikes Allehanda vid 1&nbsp;000 underskrifter och därefter vid varje 500 nya. Tipset sammanfattar uppropets viktigaste önskemål och länkar till uppropet och räknaren – inga namn eller e-postadresser skickas.</p>
 
     <h2 style="margin-top:34px">Kräv svar av politikerna</h2>
     <p>Politikerna i Örebro kommun ska svara – särskilt när besluten inte gynnar dem som bor
