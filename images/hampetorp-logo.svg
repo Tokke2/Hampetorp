@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 108" role="img" aria-labelledby="title desc">
+  <title id="title">Hampetorp vid Hjälmaren</title>
+  <desc id="desc">Hampetorps logotyp med sol och vågor i en mörkblå symbol.</desc>
+  <!-- Original, editable vector artwork. Colours: lake navy #0B4F6C, sun ochre #E29A2D. -->
+  <g id="symbol" transform="translate(4 4)">
+    <rect x="0" y="0" width="96" height="96" rx="27" fill="#0B4F6C"/>
+    <circle cx="67" cy="28" r="10" fill="#E29A2D"/>
+    <path d="M13 55c10-7 20-7 30 0s20 7 30 0 20-7 27 0" fill="none" stroke="#9FD0E8" stroke-width="5" stroke-linecap="round"/>
+    <path d="M9 70c11-7 22-7 33 0s22 7 33 0 17-6 23-2" fill="none" stroke="#F6EFE2" stroke-width="5" stroke-linecap="round"/>
+    <path d="M16 83c9-5 18-5 27 0s18 5 27 0 16-5 22-2" fill="none" stroke="#58A7C4" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g id="wordmark">
+    <text x="124" y="58" fill="#063046" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="700" letter-spacing="2.2">HAMPETORP</text>
+    <path d="M126 72h60" fill="none" stroke="#E29A2D" stroke-width="3" stroke-linecap="round"/>
+    <text x="198" y="79" fill="#526A78" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" letter-spacing="2.4">VID HJÄLMAREN</text>
+  </g>
+</svg>

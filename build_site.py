@@ -65,12 +65,12 @@ a{color:#0b4f6c}
 :root{--lake:#0b4f6c;--deep:#063046;--sky:#e8f2f7;--sand:#f6efe2;--sun:#e29a2d;--muted:#5b7180;--line:#dde7ec}
 .site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
 .header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;position:relative}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--deep);font-weight:800;font-size:1.12rem}
-.brand small{display:block;font-weight:500;font-size:.66rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
-.main-nav ul{display:flex;gap:3px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
-.main-nav a{display:block;padding:9px 10px;border-radius:999px;text-decoration:none;color:#20303a;font-size:.88rem;font-weight:600;white-space:nowrap}
-.main-nav a:hover{background:var(--sky);color:var(--lake)}
-.main-nav a.active{background:var(--lake);color:#fff}
+.brand{display:block;flex:0 1 auto;text-decoration:none;color:var(--deep)}
+.brand img{display:block;width:clamp(180px,17vw,236px);max-width:52vw;height:auto}
+.main-nav ul{display:flex;gap:5px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.main-nav a{display:block;padding:10px 13px;border:1px solid transparent;border-radius:12px;text-decoration:none;color:#20303a;font-size:.92rem;font-weight:700;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+.main-nav a:hover{background:var(--sky);border-color:#c8dce6;color:var(--lake)}
+.main-nav a.active{background:var(--lake);border-color:var(--deep);color:#fff;box-shadow:0 3px 10px rgba(6,48,70,.15)}
 .burger{display:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 11px;cursor:pointer;font-size:1.1rem}
 .hero{position:relative;color:#fff;background-size:cover;background-position:center;background-repeat:no-repeat}
 .hero .wrap{padding-top:74px;padding-bottom:74px}
@@ -83,7 +83,7 @@ a{color:#0b4f6c}
 .btn:hover{filter:brightness(1.06)}
 .btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.75)}
 .btn.dark{background:var(--lake);color:#fff}
-section{padding:56px 0}
+section{padding:clamp(44px,5vw,76px) 0}
 section.tint{background:#f2f7fa}
 section.sand{background:var(--sand)}
 h2{font-size:clamp(1.5rem,3vw,2.1rem);color:var(--deep);margin:.2em 0 .5em;line-height:1.2}
@@ -91,8 +91,8 @@ h3{color:var(--deep)}
 .sec-head{max-width:70ch}
 p{margin:.55em 0}
 .lead2{font-size:1.05rem;color:#3d5260}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;margin-top:26px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px;margin-top:32px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column}
 .card .ico{font-size:1.6rem}
 .card h3{margin:.45em 0 .3em;font-size:1.07rem}
 .card p{color:var(--muted);font-size:.94rem;margin:0}
@@ -117,14 +117,15 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;ove
 th{background:var(--lake);color:#fff;text-align:left;padding:12px 14px;font-size:.82rem;text-transform:uppercase;letter-spacing:.06em}
 td{padding:12px 14px;border-top:1px solid var(--line);font-size:.95rem;vertical-align:top}
 tr:nth-child(even) td{background:#f7fafb}
-.posts{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start;margin-top:24px}
+tr.tom-rad td{padding:36px 24px;text-align:center;color:var(--muted);font-size:1.02rem}
+.posts{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start;margin-top:30px}
 .post{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
 .post h4{margin:.55em 0 .3em;color:var(--deep);font-size:1.02rem}
 .post p{margin:.2em 0;font-size:.94rem;color:var(--muted)}
 .post .meta{font-size:.79rem;color:#8aa0ad;margin-top:9px}
 .col-title{display:flex;align-items:center;gap:10px;margin:0 0 6px}
 .col-title h3{margin:0;font-size:1.15rem}
-.form-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:0 10px 30px rgba(6,48,70,.07)}
+.form-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(22px,3vw,34px);box-shadow:0 12px 34px rgba(6,48,70,.075)}
 .field{margin-bottom:14px}
 label{display:block;font-weight:600;font-size:.9rem;margin-bottom:5px}
 input,select,textarea{width:100%;padding:11px 13px;border:1px solid #cfdde4;border-radius:10px;font:inherit;background:#fff;color:inherit}
@@ -185,14 +186,15 @@ details[open] summary::after{content:"\\2013"}
 details p{margin:10px 0 4px;font-size:.95rem;color:var(--muted)}
 footer.site-footer{background:var(--deep);color:#c9dbe6;margin-top:60px;padding:44px 0 26px}
 .foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:28px}
-footer h4{color:#fff;font-size:.82rem;text-transform:uppercase;letter-spacing:.11em;margin:0 0 12px}
+footer h4{display:flex;align-items:center;gap:10px;color:#fff;font-size:.82rem;text-transform:uppercase;letter-spacing:.11em;margin:0 0 12px}
+.foot-mark{width:34px;height:34px;display:block;flex:0 0 auto}
 footer ul{list-style:none;margin:0;padding:0}
 footer li{margin:7px 0}
 footer a{color:#c9dbe6;text-decoration:none;font-size:.93rem}
 footer a:hover{color:#fff;text-decoration:underline}
 .foot-blurb{font-size:.9rem;color:#9fc0d2;max-width:34ch}
 .foot-bottom{border-top:1px solid rgba(255,255,255,.15);margin-top:30px;padding-top:18px;font-size:.8rem;color:#8fb0c2;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media (max-width:1400px){
+@media (max-width:1500px){
   .main-nav{display:none;position:absolute;left:0;right:0;top:64px;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px 16px;box-shadow:0 14px 26px rgba(0,0,0,.1)}
   .main-nav.open{display:block}
   .main-nav ul{flex-direction:column;gap:2px}
@@ -315,15 +317,14 @@ TEMPLATE = """<!DOCTYPE html>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"TouristAttraction","name":"Hampetorp","description":"Tätort vid Hjälmarens södra strand i Örebro kommun med badplats, fritidsby, gästhamn, camping och avgiftsfri färja till Vinön.","address":{"@type":"PostalAddress","addressLocality":"Hampetorp","postalCode":"71593","addressRegion":"Örebro län","addressCountry":"SE"},"geo":{"@type":"GeoCoordinates","latitude":59.1449,"longitude":15.6641},"publicAccess":true,"isAccessibleForFree":true,"keywords":"Hampetorp, Hjälmen, badplats, fritidsby, camping, gästhamn, Vinön, Örebro, Närke"}
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%230b4f6c'/%3E%3Cpath d='M5 20c3-3 5-3 8 0s5 3 8 0 5-3 6-1' stroke='%23e29a2d' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="images/hampetorp-icon.svg">
 <style>{{CSS}}</style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="index.html">
-      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#0b4f6c"/><path d="M5 20c3-3 5-3 8 0s5 3 8 0 5-3 6-1" stroke="#e29a2d" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M5 14c3-3 5-3 8 0s5 3 8 0 5-3 6-1" stroke="#9fd0e8" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
-      <span>Hampetorp<small>vid Hjälmen</small></span>
+      <img src="images/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" width="480" height="108">
     </a>
     <button class="burger" aria-label="Meny">☰</button>
     <nav class="main-nav"><ul>{{NAV}}</ul></nav>
@@ -334,7 +335,7 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <h4>Hampetorp</h4>
+        <h4><img class="foot-mark" src="images/hampetorp-icon.svg" alt="">Hampetorp</h4>
         <p class="foot-blurb">Tätort vid Hjälmarens södra strand i Örebro kommun – bad, fritidsby, båthamn, färja till Vinön och ett aktivt föreningsliv.</p>
       </div>
       <div>
@@ -2758,7 +2759,9 @@ def main() -> None:
     # GitHub Pages serves this custom 404 for /index.html/bw-admin; redirect that legacy path.
     (BASE / "404.html").write_text(r'''<!doctype html><html lang="sv"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link id="site-icon" rel="icon" type="image/svg+xml" href="images/hampetorp-icon.svg">
 <title>Sidan hittades inte – Hampetorp</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:12vh auto;padding:24px;color:#20303a">
+<a id="brand-link" href="index.html" aria-label="Hampetorp – startsidan"><img id="site-logo" src="images/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" style="display:block;width:min(240px,70vw);height:auto;margin-bottom:32px"></a>
 <h1>Sidan hittades inte</h1><p id="not-found">Vi hittar inte sidan du söker.</p><p><a id="home-link">Till startsidan</a></p>
 <script>
 (function(){
@@ -2771,6 +2774,9 @@ def main() -> None:
   }
   var prefix=path.split('/').filter(Boolean)[0]==='Hampetorp'?'/Hampetorp/':'';
   document.getElementById('home-link').href=prefix+'index.html';
+  document.getElementById('brand-link').href=prefix+'index.html';
+  document.getElementById('site-logo').src=prefix+'images/hampetorp-logo.svg';
+  document.getElementById('site-icon').href=prefix+'images/hampetorp-icon.svg';
 })();
 </script></body></html>''', encoding="utf-8")
     skriv_sitemap_llms(pages, ads_lista)

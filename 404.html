@@ -1,6 +1,8 @@
 <!doctype html><html lang="sv"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link id="site-icon" rel="icon" type="image/svg+xml" href="images/hampetorp-icon.svg">
 <title>Sidan hittades inte – Hampetorp</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:12vh auto;padding:24px;color:#20303a">
+<a id="brand-link" href="index.html" aria-label="Hampetorp – startsidan"><img id="site-logo" src="images/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" style="display:block;width:min(240px,70vw);height:auto;margin-bottom:32px"></a>
 <h1>Sidan hittades inte</h1><p id="not-found">Vi hittar inte sidan du söker.</p><p><a id="home-link">Till startsidan</a></p>
 <script>
 (function(){
@@ -13,5 +15,8 @@
   }
   var prefix=path.split('/').filter(Boolean)[0]==='Hampetorp'?'/Hampetorp/':'';
   document.getElementById('home-link').href=prefix+'index.html';
+  document.getElementById('brand-link').href=prefix+'index.html';
+  document.getElementById('site-logo').src=prefix+'images/hampetorp-logo.svg';
+  document.getElementById('site-icon').href=prefix+'images/hampetorp-icon.svg';
 })();
 </script></body></html>
