@@ -1110,7 +1110,7 @@ ADMIN = """
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
         <strong>Mejlläget: <span id="mail-mode-status">hämtar status…</span></strong>
-        <p style="margin:8px 0">I testläge går endast testmejl till din registrerade adminadress. Skarpt läge aktiverar press-tips till NA (1&nbsp;000 och varje 500), Aftonbladet (2&nbsp;500), Expressen (3&nbsp;500), P4 Örebro (5&nbsp;000), TV4 och SVT (10&nbsp;000), samt kravbrev och adminmejl.</p>
+        <p style="margin:8px 0">I testläge går endast testmejl till din registrerade adminadress. Skarpt läge aktiverar uppdateringar till politikerna vid 500 underskrifter och därefter var 500:e, press-tips till NA (1&nbsp;000 och varje 500), Aftonbladet (2&nbsp;500), Expressen (3&nbsp;500), P4 Örebro (5&nbsp;000), TV4 och SVT (10&nbsp;000), samt kravbrev och adminmejl.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn-sub" type="button" id="mail-mode-test" style="background:#5b7180">Pausa utskick (testläge)</button>
           <button class="btn-sub" type="button" id="mail-mode-live" style="background:#b34b2d">Aktivera skarpa mejl</button>
@@ -1131,6 +1131,7 @@ ADMIN = """
           <input id="server-testmail-till" placeholder="din@adress.se" autocomplete="off"></div>
           <div class="field"><label for="server-testmail-typ">Förhandsvisa det här mejlet</label>
           <select id="server-testmail-typ"><option value="krav">Kravbrev till politikerna</option>
+          <option value="politiker">Politikeruppdatering vid 500</option>
           <option value="na">NA-tipset vid 1 000 underskrifter</option>
           <option value="aftonbladet">Aftonbladet-tipset vid 2 500</option>
           <option value="expressen">Expressen-tipset vid 3 500</option>
@@ -1147,7 +1148,7 @@ ADMIN = """
       </form>
       <p style="font-size:.85rem;color:#5b7180">Testmejl skickas via Google-kontot som äger
       Apps Script-projektet och får bara gå till din registrerade administratörsadress. Övriga mejl,
-      inklusive kravbrev, NA-, Aftonbladet- och Expressen-tips samt adminaviseringar, är pausade som standard. Växla till skarpt
+      inklusive politikeruppdateringar, kravbrev, alla press-tips och adminaviseringar, är pausade som standard. Växla till skarpt
       läge här först när du är nöjd; knappen går också att använda för att pausa igen.</p>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Nå ut</span><h2>Sociala medier</h2></div>
@@ -1180,7 +1181,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v6';
+  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v7';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -1403,7 +1404,7 @@ ADMIN = """
     }).catch(function(e){mailModeMessage(e.message||'Kunde inte ändra mejlläget.',true);});
   });
   document.getElementById('mail-mode-live').addEventListener('click',function(){
-    if(!confirm('Aktivera skarpa mejl? Då kan press-tips skickas till NA, Aftonbladet, Expressen, P4 Örebro, TV4 och SVT vid respektive milstolpe, samt kravbrev och adminmejl.'))return;
+    if(!confirm('Aktivera skarpa mejl? Då skickas politikeruppdateringar vid 500 underskrifter och därefter var 500:e, press-tips till NA, Aftonbladet, Expressen, P4 Örebro, TV4 och SVT vid respektive milstolpe, samt kravbrev och adminmejl.'))return;
     api('/api/admin-set-mail-mode',{enabled:true}).then(function(d){
       if(!d.ok)throw new Error(d.fel||'kunde inte aktivera');
       showMailMode(true);mailModeMessage('Skarpt läge aktiverat. Utskick kan nu gå till externa mottagare.',false);
@@ -2315,7 +2316,7 @@ UPPROP = """
       <button class="btn-sub" type="submit">✍️ Skriv på uppropet</button>
       <div class="ok" id="up-ok" style="display:none"></div>
     </form>
-    <p style="font-size:.85rem;color:#5b7180">När den globala räknaren är ansluten och utskick är aktiverade skickas press-tips till NA vid 1&nbsp;000 och därefter var 500:e, Aftonbladet vid 2&nbsp;500, Expressen vid 3&nbsp;500, P4 Örebro vid 5&nbsp;000 samt TV4 och SVT vid 10&nbsp;000 underskrifter. Tipsen sammanfattar uppropets önskemål och länkar till sidan – inga namn eller e-postadresser skickas.</p>
+    <p style="font-size:.85rem;color:#5b7180">När den globala räknaren är ansluten och utskick är aktiverade skickas en uppdatering till politikerna vid 500 och därefter var 500:e underskrift. Inga namn eller e-postadresser skickas. Dessutom skickas press-tips till NA vid 1&nbsp;000 och därefter var 500:e, Aftonbladet vid 2&nbsp;500, Expressen vid 3&nbsp;500, P4 Örebro vid 5&nbsp;000 samt TV4 och SVT vid 10&nbsp;000 underskrifter. Tipsen sammanfattar uppropets önskemål och länkar till sidan – inga namn eller e-postadresser skickas.</p>
 
     <h2 style="margin-top:34px">Kräv svar av politikerna</h2>
     <p>Politikerna i Örebro kommun ska svara – särskilt när besluten inte gynnar dem som bor

@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v6';
+var BACKEND_VERSION = 'admin-mail-preview-v7';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -80,8 +80,15 @@ function adminMailMode(d) {
 function adminSetMailMode(d) {
   if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   if (typeof d.enabled !== 'boolean') return {ok: false, fel: 'ogiltigt mejlläge'};
-  if (d.enabled) props().setProperty('EXTERNAL_EMAILS_ENABLED', 'true');
-  else props().deleteProperty('EXTERNAL_EMAILS_ENABLED');
+  var wasEnabled = externalEmailsEnabled();
+  if (d.enabled) {
+    props().setProperty('EXTERNAL_EMAILS_ENABLED', 'true');
+    // Start from the current count when enabling; never send a backlog of old milestones.
+    if (!wasEnabled) {
+      var current = lasSignaturer().length;
+      props().setProperty('politiker_senast_niva', String(Math.floor(current / 500) * 500));
+    }
+  } else props().deleteProperty('EXTERNAL_EMAILS_ENABLED');
   return {ok: true, externalEnabled: externalEmailsEnabled()};
 }
 
@@ -358,6 +365,48 @@ function skickaUppdateringNA(total) {
   }
 }
 
+function politikerMeddelande(niva, total) {
+  var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
+  var amne = 'Hampetorpsuppropet: ' + niva + ' underskrifter – önskemål om besked från kommunen';
+  var rubrik = 'Uppropet har nått ' + niva + ' underskrifter';
+  var text = 'Till Örebro kommuns politiska företrädare,\n\n' +
+    'Hampetorpsuppropet har nått milstolpen ' + niva + ' underskrifter (aktuellt antal: ' + total + '). ' +
+    'Vi ber er att ta del av uppropet och återkomma med kommunens besked om hur behoven i Hampetorp och ' +
+    'övriga landsbygden ska hanteras.\n\n' +
+    'Uppropet efterfrågar en öppen plan med konkreta åtgärder, ansvariga, tidsplan och kostnader, samt att ' +
+    'boende och föreningar får möjlighet att påverka innan större satsningar beslutas. Det gäller bland annat ' +
+    'badplatser, stigar, tillgänglighet, belysning, vägar, kollektivtrafik, service och föreningsliv.\n\n' +
+    'Vi önskar ett samlat skriftligt svar på hur kommunen avser att följa upp dessa önskemål. ' +
+    'Uppropet och den aktuella räknaren finns här: ' + url + '\n\nHampetorpsuppropet';
+  return {amne: amne, rubrik: rubrik, text: text, url: url};
+}
+
+function skickaPolitikerUppdatering(total) {
+  if (!externalEmailsEnabled()) return 0;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return 0;
+  try {
+    var p = props();
+    var sparadNiva = p.getProperty('politiker_senast_niva');
+    if (sparadNiva === null) {
+      // If this feature is deployed while already live, begin prospectively, not with old milestones.
+      p.setProperty('politiker_senast_niva', String(Math.floor((total - 1) / 500) * 500));
+      sparadNiva = p.getProperty('politiker_senast_niva');
+    }
+    var senast = Number(sparadNiva || 0);
+    var niva = senast + 500;
+    if (total < niva) return 0;
+    var mail = politikerMeddelande(niva, total);
+    var bcc = [KF].concat(ledamoter().filter(function (m) { return m !== KF && m !== KS; }));
+    MailApp.sendEmail({to: KS, bcc: bcc.join(','), subject: mail.amne,
+      htmlBody: byggMall(mail.rubrik, mail.text, mail.url, 'Läs uppropet')});
+    p.setProperty('politiker_senast_niva', String(niva));
+    return niva;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function signera(d) {
   var namn = String(d.namn || '').trim();
   var epost = String(d.epost || '').trim().toLowerCase();
@@ -382,6 +431,7 @@ function signera(d) {
   var naNiva = 0;
   try { naNiva = skickaUppdateringNA(sign.length); } catch (err) {}
   try { skickaPressTips(sign.length); } catch (err) {}
+  try { skickaPolitikerUppdatering(sign.length); } catch (err) {}
 
   return {ok: true, antal: sign.length, na_niva: naNiva};
 }
@@ -435,7 +485,10 @@ function testmail(d) {
   }
   var typ = String(d.typ || 'krav');
   var amne, rubrik, text, url = 'https://tokke2.github.io/Hampetorp/upprop.html';
-  if (typ === 'na') {
+  if (typ === 'politiker') {
+    var pol = politikerMeddelande(500, 500);
+    amne = pol.amne; rubrik = pol.rubrik; text = pol.text; url = pol.url;
+  } else if (typ === 'na') {
     var na = naMeddelande(NA_FIRST_THRESHOLD, NA_FIRST_THRESHOLD);
     amne = na.amne; rubrik = na.rubrik; text = na.text; url = na.url;
   } else if (typ === 'aftonbladet') {
