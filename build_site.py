@@ -91,7 +91,7 @@ h3{color:var(--deep)}
 .sec-head{max-width:70ch}
 p{margin:.55em 0}
 .lead2{font-size:1.05rem;color:#3d5260}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:18px;margin-top:26px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:18px;margin-top:26px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column}
 .card .ico{font-size:1.6rem}
 .card h3{margin:.45em 0 .3em;font-size:1.07rem}
@@ -153,7 +153,7 @@ figcaption{font-size:.8rem;color:var(--muted);padding:9px 14px}
 .ext a{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 16px;text-decoration:none;font-weight:600;font-size:.95rem}
 .ext a span{display:block;font-weight:400;font-size:.83rem;color:var(--muted);margin-top:2px}
 .ext a:hover{border-color:var(--lake)}
-.actors{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:26px}
+.actors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px;margin-top:26px}
 .actor{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
 .actor h3{margin:.3em 0 .35em;font-size:1.05rem}
 .actor p{margin:.25em 0;font-size:.93rem;color:var(--muted)}
@@ -192,17 +192,22 @@ footer a{color:#c9dbe6;text-decoration:none;font-size:.93rem}
 footer a:hover{color:#fff;text-decoration:underline}
 .foot-blurb{font-size:.9rem;color:#9fc0d2;max-width:34ch}
 .foot-bottom{border-top:1px solid rgba(255,255,255,.15);margin-top:30px;padding-top:18px;font-size:.8rem;color:#8fb0c2;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media (max-width:960px){
+@media (max-width:1120px){
   .main-nav{display:none;position:absolute;left:0;right:0;top:64px;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px 16px;box-shadow:0 14px 26px rgba(0,0,0,.1)}
   .main-nav.open{display:block}
   .main-nav ul{flex-direction:column;gap:2px}
   .main-nav a{padding:12px 14px;font-size:1rem}
   .burger{display:block}
+}
+@media (max-width:960px){
   .grid2,.grid2.wide-left,.posts,.form-row{grid-template-columns:1fr}
   .foot-grid{grid-template-columns:1fr 1fr}
   .hero .wrap{padding-top:52px;padding-bottom:52px}
 }
-@media (max-width:560px){ .foot-grid{grid-template-columns:1fr} }
+@media (max-width:560px){
+  .wrap{padding-left:16px;padding-right:16px}
+  .foot-grid{grid-template-columns:1fr}
+}
 .nytt-lista{list-style:none;padding:0;margin:14px 0 0}
 .nytt-lista li{border-left:3px solid var(--sun,#e29a2d);padding-left:12px}
 .nytt-lista a{color:var(--lake,#0b4f6c);font-weight:600}
