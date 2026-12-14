@@ -65,7 +65,7 @@ Utan detta sparas underskrifter bara lokalt i respektive besökares webbläsare.
 
 | Åtgärd | Funktion |
 |---|---|
-| `underskrift` | Global räknare; stoppar dubbletter. Skickar NA-tips vid 1 000 och därefter var 500:e, Aftonbladet vid 2 500 och Expressen vid 3 500. Press-tipsen innehåller uppropets huvudönskemål och länk, men inga namn eller e-postadresser. |
+| `underskrift` | Global räknare; stoppar dubbletter. Skickar NA-tips vid 1 000 och därefter var 500:e, Aftonbladet vid 2 500 och Expressen vid 3 500. Press-tipsen sammanfattar uppropets huvudönskemål, förklarar att vi menar att behoven delas av de flesta landsbygdsorter och innehåller en länk, men inga namn eller e-postadresser. |
 | `krav` | Skickar kravbrev till kommunstyrelsen och kommunfullmäktige samt ledamöterna i Bcc. |
 | `testmail` | Förhandsvisar kravbrev eller tips till NA, Aftonbladet och Expressen med samma HTML-mall och meddelandetext som skarpa utskick, endast till adminens registrerade adress. Ämnet får prefixet `TEST`. |
 | `social-*` | Ansluter, testar och publicerar till Bluesky, Mastodon, Facebook, Instagram och X. |
