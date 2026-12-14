@@ -66,7 +66,7 @@ Utan detta sparas underskrifter bara lokalt i respektive besökares webbläsare.
 
 | Åtgärd | Funktion |
 |---|---|
-| `underskrift` | Global räknare; stoppar dubbletter och skickar NA-tips vid 1 000, därefter var 500:e underskrift. |
+| `underskrift` | Global räknare; stoppar dubbletter och skickar NA-tips vid 1 000, därefter var 500:e underskrift. Tipset sammanfattar uppropets viktigaste önskemål och innehåller länk, men inga namn eller e-postadresser. |
 | `krav` | Skickar kravbrev till kommunstyrelsen och kommunfullmäktige samt ledamöterna i Bcc. |
 | `testmail` | Förhandsvisar kravbrev eller NA-tips med samma HTML-mall och meddelandetext som skarpa utskick, endast till adminens registrerade adress. Ämnet får prefixet `TEST`. |
 | `social-*` | Ansluter, testar och publicerar till Bluesky, Mastodon, Facebook, Instagram och X. |

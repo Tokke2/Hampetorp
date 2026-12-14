@@ -116,13 +116,25 @@ def skicka(mottagare, amne: str, html_text: str, svar: str = "") -> bool:
 
 
 def na_mall(niva: int, antal: int):
-    amne = f"Uppropet har nått {niva} underskrifter – Hampetorp"
-    text = ("Nerikes Allehanda,\n\n"
-            f'Uppropet "Satsa på landsorten – inte på konst ingen frågar efter" har nått '
-            f"{niva} underskrifter (aktuellt antal: {antal}).\n\n"
-            f"Läs uppropet och se räknaren: {SITE_URL}")
+    amne = (f"Uppropet når {niva} underskrifter – "
+            "boende vill se satsningar i Hampetorp")
+    text = (
+        "Hej Nerikes Allehanda,\n\n"
+        'Det öppna uppropet "Satsa på landsorten – inte på konst ingen frågar efter" '
+        f"från Hampetorp vid Hjälmaren har nått {niva} underskrifter "
+        f"(aktuellt antal: {antal}). Uppropet riktar sig till Örebro kommun.\n\n"
+        "Det här vill de undertecknande se:\n"
+        "• En öppen plan för landsbygden med konkreta åtgärder, ansvariga, tidsplan och kostnader.\n"
+        "• Prioritet för sådant som används i vardagen: badplatser, stigar, tillgänglighet, "
+        "belysning, vägar, kollektivtrafik, service och föreningsliv.\n"
+        "• Att boende och föreningar tillfrågas innan större satsningar beslutas, och att kommunen "
+        "redovisar nyttan och följer upp resultaten.\n\n"
+        "Vi är inte emot konst eller kultur. Vi efterfrågar en rimlig balans och att skattemedel "
+        "prioriteras efter behov, nytta och invånarnas synpunkter.\n\n"
+        "Vi hoppas att NA vill uppmärksamma uppropet och fråga kommunen hur den tänker möta dessa önskemål.\n\n"
+        f"Läs uppropet och se den aktuella räknaren: {SITE_URL}\n\n"
+        "Hampetorpsuppropet")
     return amne, text, bygg_mall(amne, text, knapp_url=SITE_URL, knapp_text="Läs uppropet")
-
 
 # ============================================================ Krav (återanvänds av server och robot)
 def krav_amne() -> str:
