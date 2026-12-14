@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v11';
+var BACKEND_VERSION = 'admin-mail-preview-v12';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -374,6 +374,17 @@ var FORSKNINGSKALLOR = [
   {namn: 'Sveriges Radio P4 Örebro', host: 'www.sverigesradio.se', robots: 'https://www.sverigesradio.se/robots.txt', sitemap: 'https://www.sverigesradio.se/sitemap.xml'}
 ];
 var FORSKNINGSORD = /citylinjen|kollektivtrafik|landsbygd|landsorten|investering|budget|beslut|protokoll|buss|trafik|service|kostnad|upphandling|underhåll|väg|skola|kultur|konst/i;
+var FORSKNINGSLOKALT = /hampetorp|hjälmaren|hjalmaren|vinön|vinon|örebro|orebro|närke|narke|citylinjen|länstrafiken|lanstrafiken/i;
+var FORSKNINGSUTESLUTET = /\baskersund\w*/i;
+
+function forskningsRelevans(source, title, summary, url) {
+  var text = String(title || '') + ' ' + String(summary || '') + ' ' + String(url || '');
+  if (FORSKNINGSUTESLUTET.test(text) || !FORSKNINGSORD.test(text)) return false;
+  var arLokalMedia = source.host === 'na.se' || source.host === 'www.svt.se' ||
+    source.host === 'www.sverigesradio.se';
+  return !arLokalMedia || FORSKNINGSLOKALT.test(text);
+}
+
 
 function forskningsHost(url) {
   var m = String(url || '').match(/^https:\/\/([^/?#]+)/i);
@@ -455,8 +466,9 @@ function forskningsFranSitemap(source) {
         if (forskningsHostTillaten(nestedUrl, source.host) && /news|post|page|article|content|sitemap/i.test(nestedUrl)) nested.push(nestedUrl);
       }
     } else {
-      var rows = /<url\b[^>]*>([\s\S]*?)<\/url>/gi, row;
-      while ((row = rows.exec(xml)) && output.length < 12) {
+      var rows = /<url\b[^>]*>([\s\S]*?)<\/url>/gi, row, scanned = 0;
+      while ((row = rows.exec(xml)) && scanned < 400) {
+        scanned++;
         var loc = forskningsTag(row[1], 'loc');
         var date = forskningsDatum(forskningsTag(row[1], 'lastmod'));
         if (forskningsHostTillaten(loc, source.host) && FORSKNINGSORD.test(loc) && date && forskningsDatumAktuellt(date)) {
@@ -466,8 +478,9 @@ function forskningsFranSitemap(source) {
     }
     nested.forEach(function (nestedUrl) {
       var sub = forskningsHamta(nestedUrl, source.host);
-      var subRows = /<url\b[^>]*>([\s\S]*?)<\/url>/gi, row;
-      while ((row = subRows.exec(sub)) && output.length < 12) {
+      var subRows = /<url\b[^>]*>([\s\S]*?)<\/url>/gi, row, scanned = 0;
+      while ((row = subRows.exec(sub)) && scanned < 400) {
+        scanned++;
         var loc = forskningsTag(row[1], 'loc');
         var date = forskningsDatum(forskningsTag(row[1], 'lastmod'));
         if (forskningsHostTillaten(loc, source.host) && FORSKNINGSORD.test(loc) && date && forskningsDatumAktuellt(date)) {
@@ -476,7 +489,14 @@ function forskningsFranSitemap(source) {
       }
     });
   });
-  return output;
+  var seen = {};
+  output = output.filter(function (row) {
+    if (seen[row.url]) return false;
+    seen[row.url] = true;
+    return true;
+  });
+  output.sort(function (a, b) { return b.datum.localeCompare(a.datum); });
+  return output.slice(0, 12);
 }
 function dagarSedan(iso) {
   var d = new Date(String(iso) + 'T00:00:00Z');
@@ -494,27 +514,48 @@ function forskningsSida(source, row) {
   var date = forskningsDatum(forskningsMeta(page, 'property', 'article:published_time') ||
     forskningsMeta(page, 'name', 'date') || row.datum);
   if (!title || !date || !forskningsDatumAktuellt(date) ||
-      !FORSKNINGSORD.test(title + ' ' + summary + ' ' + row.url)) return null;
+      !forskningsRelevans(source, title, summary, row.url)) return null;
   return {kalla: source.namn, rubrik: title.slice(0, 160), datum: date,
     sammanfattning: summary.slice(0, 260), url: row.url};
+}
+function forskningsPost(source, title, summary, url, dateValue) {
+  dateValue = forskningsDatum(dateValue);
+  if (!forskningsHostTillaten(url, source.host) || !dateValue ||
+      !forskningsDatumAktuellt(dateValue) || !forskningsRelevans(source, title, summary, url)) return null;
+  return {kalla: source.namn, rubrik: String(title).slice(0, 160), datum: dateValue,
+    sammanfattning: String(summary || '').slice(0, 260), url: url};
 }
 function forskningsFranRss(source) {
   var xml = forskningsHamta(source.rss, source.host), out = [];
   var re = /<item\b[^>]*>([\s\S]*?)<\/item>/gi, m;
   while ((m = re.exec(xml)) && out.length < 5) {
-    var item = m[1], title = forskningsTag(item, 'title'), url = forskningsTag(item, 'link');
-    var date = forskningsDatum(forskningsTag(item, 'pubDate'));
-    var summary = forskningsTag(item, 'description');
-    if (!forskningsHostTillaten(url, source.host) || !date || !forskningsDatumAktuellt(date) ||
-        !FORSKNINGSORD.test(title + ' ' + summary)) continue;
-    out.push({kalla: source.namn, rubrik: title.slice(0, 160), datum: date,
-      sammanfattning: summary.slice(0, 260), url: url});
+    var item = m[1], url = forskningsTag(item, 'link');
+    var post = forskningsPost(source, forskningsTag(item, 'title'), forskningsTag(item, 'description'),
+      url, forskningsTag(item, 'pubDate') || forskningsTag(item, 'published') || forskningsTag(item, 'updated'));
+    if (post) out.push(post);
+  }
+  if (out.length) return out;
+  var entries = /<entry\b[^>]*>([\s\S]*?)<\/entry>/gi, entry;
+  while ((entry = entries.exec(xml)) && out.length < 5) {
+    var body = entry[1], links = body.match(/<link\b[^>]*>/gi) || [], url = '';
+    for (var i = 0; i < links.length; i++) {
+      var link = links[i], rel = (link.match(/\brel\s*=\s*["']([^"']+)/i) || [])[1] || 'alternate';
+      if (rel === 'alternate' || rel === 'http://www.iana.org/assignments/relation/alternate') {
+        url = (link.match(/\bhref\s*=\s*["']([^"']+)/i) || [])[1] || '';
+        if (url) break;
+      }
+    }
+    var summary = forskningsTag(body, 'summary') || forskningsTag(body, 'content');
+    var date = forskningsTag(body, 'published') || forskningsTag(body, 'updated');
+    var post = forskningsPost(source, forskningsTag(body, 'title'), summary, url, date);
+    if (post) out.push(post);
   }
   return out;
 }
 function hamtaNyaKallor() {
-  var cache = props().getProperty('politiker_research_cache');
-  var cacheTime = Number(props().getProperty('politiker_research_cache_time') || 0);
+  // Versioned cache avoids reusing results gathered before the Askersund/locality filters.
+  var cache = props().getProperty('politiker_research_cache_v12');
+  var cacheTime = Number(props().getProperty('politiker_research_cache_time_v12') || 0);
   if (cache && new Date().getTime() - cacheTime < 6 * 3600 * 1000) {
     try { return JSON.parse(cache); } catch (err) {}
   }
@@ -522,7 +563,7 @@ function hamtaNyaKallor() {
   FORSKNINGSKALLOR.forEach(function (source) {
     try {
       if (source.rss) found = found.concat(forskningsFranRss(source));
-      else forskningsFranSitemap(source).slice(0, 2).forEach(function (row) {
+      else forskningsFranSitemap(source).slice(0, 3).forEach(function (row) {
         var item = forskningsSida(source, row);
         if (item) found.push(item);
       });
@@ -536,8 +577,8 @@ function hamtaNyaKallor() {
   });
   found.sort(function (a, b) { return b.datum.localeCompare(a.datum); });
   found = found.slice(0, 4);
-  props().setProperties({politiker_research_cache: JSON.stringify(found),
-    politiker_research_cache_time: String(new Date().getTime())});
+  props().setProperties({politiker_research_cache_v12: JSON.stringify(found),
+    politiker_research_cache_time_v12: String(new Date().getTime())});
   return found;
 }
 
