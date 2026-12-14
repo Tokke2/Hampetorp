@@ -215,7 +215,9 @@ footer a:hover{color:#fff;text-decoration:underline}
     <div class="form-card" id="larm">
       <h2 style="margin-top:0">🔐 Administratörsinloggning</h2>
       <p style="color:#5b7180;font-size:.95rem;margin-top:4px">Sidan är inte länkad från webbplatsen. Använd ett unikt lösenord på minst 16 tecken och spara det i Bitwarden.</p>
-      <div class="field"><label for="admin-url">Apps Script-webbappens URL</label><input id="admin-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="url"></div>
+      <div class="field" id="admin-url-row"><label for="admin-url">Apps Script-webbappens URL</label><input id="admin-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="url"></div>
+      <button class="btn-sub" id="admin-url-change" type="button" style="display:none;background:#5b7180">Ändra Apps Script-URL</button>
+      <p style="font-size:.85rem;color:#5b7180">Adressen sparas i den här webbläsaren. Nästa gång loggar du normalt in med bara lösenordet.</p>
       <details style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#f7fafb">
         <summary style="cursor:pointer;font-weight:700;color:var(--deep)">Guide: konfigurera Google Apps Script</summary>
         <ol style="padding-left:22px">
@@ -260,6 +262,11 @@ footer a:hover{color:#fff;text-decoration:underline}
     </div>
 
     <div id="admin-innehall" style="display:none">
+      <div id="apps-script-update-warning" class="notice" role="status" style="display:none;border-left:4px solid #c0392b;background:#fff4e5">
+        <strong>Apps Script behöver uppdateras</strong>
+        <p>Adminpanelen använder en äldre eller okänd backend-version. Öppna den senaste koden via länken, ersätt innehållet i Apps Script-redigeraren, spara och uppdatera befintlig driftsättning till en ny version.</p>
+        <p><a href="https://github.com/Tokke2/Hampetorp/blob/main/upprop-backend/UPPROP.gs" target="_blank" rel="noopener">Öppna aktuell UPPROP.gs-kod på GitHub</a></p>
+      </div>
       <p><button class="btn-sub" id="admin-logout" type="button" style="background:#5b7180">⎋ Logga ut från adminpanelen</button></p>
       <div class="sec-head"><span class="kicker">Besöksstatistik</span><h2>Besök på sidan</h2></div>
       <div class="facts">
@@ -358,10 +365,17 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 <script>
 (function(){
+  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v1';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
-  adminUrl.value=localStorage.getItem('htp_server_url')||'';
+  var adminUrlRow=document.getElementById('admin-url-row');
+  var savedAdminUrl=localStorage.getItem('htp_server_url')||'';
+  adminUrl.value=savedAdminUrl;
+  if(savedAdminUrl){adminUrlRow.style.display='none';document.getElementById('admin-url-change').style.display='inline-block';}
+  document.getElementById('admin-url-change').onclick=function(){
+    adminUrlRow.style.display='block';this.style.display='none';adminUrl.focus();
+  };
   function message(text,error){
     var box=document.getElementById('larm-fel');box.style.display='block';box.textContent=text;
     box.style.background=error?'#fde8e8':'#e8f2f7';
@@ -374,6 +388,7 @@ footer a:hover{color:#fff;text-decoration:underline}
     if(url.indexOf('https://script.google.com/macros/s/')!==0||url.slice(-5)!=='/exec')
       throw new Error('Ange en giltig Apps Script-URL som slutar med /exec.');
     localStorage.setItem('htp_server_url',url);
+    adminUrl.value=url;adminUrlRow.style.display='none';document.getElementById('admin-url-change').style.display='inline-block';
     var serverUrlField=document.getElementById('server-url');if(serverUrlField)serverUrlField.value=url;
     return url;
   }
@@ -529,11 +544,15 @@ footer a:hover{color:#fff;text-decoration:underline}
       mailModeMessage('Mejllägesknappen kräver den senaste UPPROP.gs-versionen och en ny driftsättning.',true);
     });
   }
+  function checkBackendVersion(version){
+    document.getElementById('apps-script-update-warning').style.display=
+      version===REQUIRED_BACKEND_VERSION?'none':'block';
+  }
   function hamtaServer(){
     var url=localStorage.getItem('htp_server_url')||'';
     if(!url){serverStatus('Ingen server ansluten – klistra in din Apps Script-URL och klicka Anslut.',true);return;}
     api('/api/hamta',{}).then(function(d){
-      if(d.ok){serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);hamtaMailMode();}
+      if(d.ok){checkBackendVersion(d.version);serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);hamtaMailMode();}
       else serverStatus('Fel: '+(d.fel||'okänt'),true);
     }).catch(function(){serverStatus('Kunde inte nå servern – kontrollera URL:en.',true);});
   }

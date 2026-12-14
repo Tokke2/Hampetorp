@@ -11,6 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
+var BACKEND_VERSION = 'admin-mail-preview-v1';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -376,7 +377,7 @@ function hamta(d) {
   if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var anv = '';
   try { anv = Session.getActiveUser().getEmail() || 'okänd'; } catch (err) {}
-  return {ok: true, info: anv + ', ' + lasSignaturer().length + ' underskrifter'};
+  return {ok: true, info: anv + ', ' + lasSignaturer().length + ' underskrifter', version: BACKEND_VERSION};
 }
 
 function testmail(d) {
