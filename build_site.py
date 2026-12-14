@@ -2206,6 +2206,11 @@ UPPROP = """
     <div class="notice">📌 Principen är enkel: <strong>först det som används, sedan det som
     imponerar.</strong> Skattemedel ska synas i vardagen – inte bara på pressbilder.</div>
 
+    <h2>Förtroendevalda ska företräda invånarna</h2>
+    <p>Politiker är valda för att arbeta för folket och det gemensamma bästa. De ska lyssna på
+    invånarnas vilja och behov, vara öppna med sina prioriteringar och inte sätta en egen agenda
+    framför dem som berörs.</p>
+
     <h2>Det här ber vi kommunen att göra</h2>
     <ol>
       <li><strong>Redovisa läget öppet.</strong> Visa vilka behov och underhållsbrister som finns
