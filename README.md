@@ -55,7 +55,7 @@ python3 robot.py --loop    # roboten: kör var 30:e minut (ange --interval)
 
 Alla bilder på sajten öppnas i en lightbox vid klick (pil, Esc eller klick för att stänga).
 Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st per annons).
-Redigerbara vektororiginal för Hampetorps logotyp och ikon finns i `images/hampetorp-logo.svg` och `images/hampetorp-icon.svg`; trycknoteringar finns i `images/LOGOTYP.md`.
+Redigerbara vektororiginal för Hampetorps logotyp och ikon finns i `brand/hampetorp-logo.svg` och `brand/hampetorp-icon.svg`; trycknoteringar finns i `brand/README.md`.
 
 ### Upprop & underskrifter (0 kr)
 

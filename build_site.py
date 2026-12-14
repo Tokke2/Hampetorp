@@ -317,14 +317,14 @@ TEMPLATE = """<!DOCTYPE html>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"TouristAttraction","name":"Hampetorp","description":"Tätort vid Hjälmarens södra strand i Örebro kommun med badplats, fritidsby, gästhamn, camping och avgiftsfri färja till Vinön.","address":{"@type":"PostalAddress","addressLocality":"Hampetorp","postalCode":"71593","addressRegion":"Örebro län","addressCountry":"SE"},"geo":{"@type":"GeoCoordinates","latitude":59.1449,"longitude":15.6641},"publicAccess":true,"isAccessibleForFree":true,"keywords":"Hampetorp, Hjälmen, badplats, fritidsby, camping, gästhamn, Vinön, Örebro, Närke"}
 </script>
-<link rel="icon" type="image/svg+xml" href="images/hampetorp-icon.svg">
+<link rel="icon" type="image/svg+xml" href="brand/hampetorp-icon.svg">
 <style>{{CSS}}</style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="index.html">
-      <img src="images/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" width="480" height="108">
+      <img src="brand/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" width="480" height="108">
     </a>
     <button class="burger" aria-label="Meny">☰</button>
     <nav class="main-nav"><ul>{{NAV}}</ul></nav>
@@ -335,7 +335,7 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <h4><img class="foot-mark" src="images/hampetorp-icon.svg" alt="">Hampetorp</h4>
+        <h4><img class="foot-mark" src="brand/hampetorp-icon.svg" alt="">Hampetorp</h4>
         <p class="foot-blurb">Tätort vid Hjälmarens södra strand i Örebro kommun – bad, fritidsby, båthamn, färja till Vinön och ett aktivt föreningsliv.</p>
       </div>
       <div>
@@ -2759,9 +2759,9 @@ def main() -> None:
     # GitHub Pages serves this custom 404 for /index.html/bw-admin; redirect that legacy path.
     (BASE / "404.html").write_text(r'''<!doctype html><html lang="sv"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link id="site-icon" rel="icon" type="image/svg+xml" href="images/hampetorp-icon.svg">
+<link id="site-icon" rel="icon" type="image/svg+xml" href="brand/hampetorp-icon.svg">
 <title>Sidan hittades inte – Hampetorp</title></head><body style="font-family:system-ui,sans-serif;max-width:680px;margin:12vh auto;padding:24px;color:#20303a">
-<a id="brand-link" href="index.html" aria-label="Hampetorp – startsidan"><img id="site-logo" src="images/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" style="display:block;width:min(240px,70vw);height:auto;margin-bottom:32px"></a>
+<a id="brand-link" href="index.html" aria-label="Hampetorp – startsidan"><img id="site-logo" src="brand/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" style="display:block;width:min(240px,70vw);height:auto;margin-bottom:32px"></a>
 <h1>Sidan hittades inte</h1><p id="not-found">Vi hittar inte sidan du söker.</p><p><a id="home-link">Till startsidan</a></p>
 <script>
 (function(){
@@ -2775,8 +2775,8 @@ def main() -> None:
   var prefix=path.split('/').filter(Boolean)[0]==='Hampetorp'?'/Hampetorp/':'';
   document.getElementById('home-link').href=prefix+'index.html';
   document.getElementById('brand-link').href=prefix+'index.html';
-  document.getElementById('site-logo').src=prefix+'images/hampetorp-logo.svg';
-  document.getElementById('site-icon').href=prefix+'images/hampetorp-icon.svg';
+  document.getElementById('site-logo').src=prefix+'brand/hampetorp-logo.svg';
+  document.getElementById('site-icon').href=prefix+'brand/hampetorp-icon.svg';
 })();
 </script></body></html>''', encoding="utf-8")
     skriv_sitemap_llms(pages, ads_lista)
