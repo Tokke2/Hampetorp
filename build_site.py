@@ -1070,7 +1070,7 @@ ADMIN = """
     </div>
 
     <div id="admin-innehall" style="display:none">
-      <p><button class="btn-sub" id="admin-logout" type="button" style="background:#5b7180">Logga ut</button></p>
+      <p><button class="btn-sub" id="admin-logout" type="button" style="background:#5b7180">⎋ Logga ut från adminpanelen</button></p>
       <div class="sec-head"><span class="kicker">Besöksstatistik</span><h2>Besök på sidan</h2></div>
       <div class="facts">
         <div class="fact"><b id="bs-totalt">–</b><span>Totala visningar</span></div>
@@ -1122,11 +1122,14 @@ ADMIN = """
         <div class="form-row">
           <div class="field"><label for="server-testmail-till">Testmail till</label>
           <input id="server-testmail-till" placeholder="din@adress.se" autocomplete="off"></div>
+          <div class="field"><label for="server-testmail-typ">Förhandsvisa det här mejlet</label>
+          <select id="server-testmail-typ"><option value="krav">Kravbrev till politikerna</option>
+          <option value="na">NA-tipset vid 1 000 underskrifter</option></select></div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn-sub" type="button" id="server-koppla">🔌 Anslut &amp; testa</button>
           <button class="btn-sub" type="button" id="server-koppa" style="background:#5b7180">Frånkoppla</button>
-          <button class="btn-sub" type="button" id="server-testmail" style="background:#0b4f6c">📧 Skicka testmail till mig</button>
+          <button class="btn-sub" type="button" id="server-testmail" style="background:#0b4f6c">📧 Skicka vald förhandsvisning till mig</button>
         </div>
         <div class="ok" id="server-status" style="display:none"></div>
       </form>
@@ -1361,10 +1364,11 @@ ADMIN = """
   });
   document.getElementById('server-testmail').addEventListener('click',function(){
     var till=document.getElementById('server-testmail-till').value.trim();
-    if(!till||till.indexOf('@')<1){serverStatus('Ange din e-post först – dit går testmailt.',true);return;}
-    serverStatus('Skickar testmail via Google…',false);
-    api('/api/testmail',{till:till}).then(function(d){
-      if(d.ok)serverStatus('✓ Testmail skickat till '+till+' – kolla din inkorg och se layouten innan du skickar skarpt.',false);
+    var typ=document.getElementById('server-testmail-typ').value;
+    if(!till||till.indexOf('@')<1){serverStatus('Ange din e-post först – testet går till din registrerade adminadress.',true);return;}
+    serverStatus('Skickar förhandsvisning via Google…',false);
+    api('/api/testmail',{till:till,typ:typ}).then(function(d){
+      if(d.ok)serverStatus('✓ Förhandsvisningen skickad till '+till+' – samma mejlmall och innehåll som skarpt utskick (ämnet märks TEST).',false);
       else serverStatus('Fel: '+(d.fel||'okänt'),true);
     }).catch(function(){serverStatus('Kunde inte skicka – servern svarar inte.',true);});
   });

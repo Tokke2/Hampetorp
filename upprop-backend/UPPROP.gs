@@ -280,6 +280,16 @@ function antal() {
   return {ok: true, antal: lasSignaturer().length};
 }
 
+function naMeddelande(niva, total) {
+  var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
+  var rubrik = 'Uppropet har nått ' + niva + ' underskrifter';
+  var amne = rubrik + ' – Hampetorp';
+  var text = 'Nerikes Allehanda,\n\nUppropet "Satsa på landsorten – inte på konst ingen frågar efter" ' +
+    'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + ').\n\n' +
+    'Läs uppropet och se den aktuella räknaren: ' + url;
+  return {amne: amne, rubrik: rubrik, text: text, url: url};
+}
+
 function skickaUppdateringNA(total) {
   if (!externalEmailsEnabled() || total < NA_FIRST_THRESHOLD) return 0;
   var niva = NA_FIRST_THRESHOLD + Math.floor((total - NA_FIRST_THRESHOLD) / NA_REPEAT_INTERVAL) * NA_REPEAT_INTERVAL;
@@ -289,14 +299,11 @@ function skickaUppdateringNA(total) {
     var p = props();
     var senast = Number(p.getProperty('na_senast_niva') || (p.getProperty('na_skickat') === '1' ? NA_FIRST_THRESHOLD : 0));
     if (niva <= senast) return 0;
-    var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
-    var text = 'Nerikes Allehanda,\\n\\nUppropet "Satsa på landsorten – inte på konst ingen frågar efter" ' +
-      'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + ').\\n\\n' +
-      'Läs uppropet och se den aktuella räknaren: ' + url;
+    var mail = naMeddelande(niva, total);
     MailApp.sendEmail({
       to: NA,
-      subject: 'Uppropet har nått ' + niva + ' underskrifter – Hampetorp',
-      htmlBody: byggMall('Uppropet har nått ' + niva + ' underskrifter', text, url, 'Läs uppropet')
+      subject: mail.amne,
+      htmlBody: byggMall(mail.rubrik, mail.text, mail.url, 'Läs uppropet')
     });
     p.setProperty('na_senast_niva', String(niva));
     return niva;
@@ -379,21 +386,32 @@ function testmail(d) {
   if (!adminEmail || till.toLowerCase() !== adminEmail.toLowerCase()) {
     return {ok: false, fel: 'testmejl får bara skickas till den registrerade administratörens e-postadress'};
   }
+  var typ = String(d.typ || 'krav');
+  var amne, rubrik, text, url = 'https://tokke2.github.io/Hampetorp/upprop.html';
+  if (typ === 'na') {
+    var na = naMeddelande(NA_FIRST_THRESHOLD, NA_FIRST_THRESHOLD);
+    amne = na.amne; rubrik = na.rubrik; text = na.text; url = na.url;
+  } else {
+    amne = 'Krav på svar – uppropet: Satsa på landsorten';
+    rubrik = amne;
+    text = 'Till kommunstyrelsen i Örebro kommun,\n\n' +
+      'Härmed kräver jag som underskrivare av uppropet från Hampetorp ett skriftligt svar, senast 30 dagar, på:\n\n' +
+      '1. Vad kommunen avser att satsa på i Hampetorp och övriga landsort de kommande åren – stränder, stigar, tillgänglighet, belysning, buss, vägar, service och föreningsliv.\n' +
+      '2. Hur invånarna tillfrågas innan skattemedel läggs på projekt som ingen i byn har bett om.\n' +
+      '3. Vem som svarar när beslut fattas som drabbar landsorten, och hur svaret kommer.\n\n' +
+      'Läs uppropet: ' + url + '\n\nNamn: Testnamn';
+  }
   try {
     MailApp.sendEmail({
       to: till,
-      subject: 'TEST – så ser meddelandet ut | Hampetorp',
-      htmlBody: byggMall('Testmeddelande – så här ser det ut',
-        'Detta är ett testmail från Hampetorp-administratörn.\n\nHär ser du exakt hur ' +
-        'layouten blir innan du skickar skarpt. Justera och skicka ett nytt tills allt ' +
-        'ser rätt ut.')
+      subject: 'TEST – ' + amne,
+      htmlBody: byggMall(rubrik, text, url, 'Läs uppropet')
     });
   } catch (err) {
     return {ok: false, fel: String(err)};
   }
   return {ok: true};
 }
-
 function socialStatus(d) {
   if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var soc = social();
