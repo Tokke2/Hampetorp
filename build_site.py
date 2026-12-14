@@ -2349,13 +2349,19 @@ UPPROP = """
     document.getElementById('up-stapel').style.width=proc+'%';
   }
   function kravbrev(mottagare, namn){
-    return 'Ämne: Krav på svar – uppropet "Satsa på landsorten"\\n\\n'+
-      'Till '+mottagare+' i Örebro kommun,\\n\\n'+
-      'Härmed kräver jag som underskrivare av uppropet från Hampetorp ett skriftligt svar, senast 30 dagar, på:\\n\\n'+
-      '1. Vad kommunen avser att satsa på i Hampetorp och övriga landsort de kommande åren – '+
-      'stränder, stigar, tillgänglighet, belysning, buss, vägar, service och föreningsliv.\\n'+
-      '2. Hur invånarna tillfrågas innan skattemedel läggs på projekt som ingen i byn har bett om.\\n'+
-      '3. Vem som svarar när beslut fattas som drabbar landsorten, och hur svaret kommer.\\n\\n'+
+    return 'Till '+mottagare+' i Örebro kommun,\\n\\n'+
+      'Jag har skrivit under uppropet "Satsa på landsorten – inte på konst ingen frågar efter". '+
+      'Jag kräver härmed ett skriftligt och samlat svar från Örebro kommun inom 30 dagar från mottagandet av detta mejl. '+
+      'Svaret ska besvara varje fråga nedan separat:\\n\\n'+
+      '1. Vilka konkreta satsningar planerar kommunen i Hampetorp och övriga landsbygden? '+
+      'Ange ansvarig nämnd, tidsplan och hur satsningarna ska finansieras, exempelvis för stränder, stigar, '+
+      'tillgänglighet, belysning, busstrafik, vägar, service och föreningsliv.\\n'+
+      '2. Hur och när ska invånarna få information och möjlighet att påverka innan kommunala skattemedel '+
+      'används till projekt som de inte har efterfrågat?\\n'+
+      '3. Vilken nämnd eller politisk företrädare ansvarar för besluten som berör landsbygden, och när och hur '+
+      'kommer kommunens skriftliga svar att lämnas?\\n\\n'+
+      'Vänligen bekräfta att ni har tagit emot detta krav. Jag begär ett konkret skriftligt svar inom 30 dagar '+
+      'från mottagandet, med ett tydligt svar på var och en av punkterna 1–3.\\n\\n'+
       'Läs uppropet: https://tokke2.github.io/Hampetorp/upprop.html\\n\\n'+
       'Namn: '+(namn||'(ej angivet)')+'\\n';
   }
@@ -2412,7 +2418,7 @@ UPPROP = """
     var namn='';
     try{namn=sessionStorage.getItem('htp_signerad')||'';}catch(e){}
     if(!namn&&las().length)namn=las()[las().length-1].namn;
-    var amne='Krav på svar – uppropet: Satsa på landsorten';
+    var amne='Krav på skriftligt svar inom 30 dagar – Hampetorps upprop';
     var text=kravbrev(benamning, namn);
     var ok=document.getElementById('up-ok');
     function visa(txt){ok.style.display='block';ok.style.background='';ok.style.borderColor='';ok.style.color='';ok.innerHTML=txt;}
