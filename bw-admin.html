@@ -300,7 +300,7 @@ footer a:hover{color:#fff;text-decoration:underline}
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
         <strong>Mejlläget: <span id="mail-mode-status">hämtar status…</span></strong>
-        <p style="margin:8px 0">I testläge går endast testmejl till din registrerade adminadress. Skarpt läge aktiverar även NA-tips, Aftonbladet vid 2&nbsp;500, Expressen vid 3&nbsp;500, kravbrev och adminmejl.</p>
+        <p style="margin:8px 0">I testläge går endast testmejl till din registrerade adminadress. Skarpt läge aktiverar press-tips till NA (1&nbsp;000 och varje 500), Aftonbladet (2&nbsp;500), Expressen (3&nbsp;500), P4 Örebro (5&nbsp;000), TV4 och SVT (10&nbsp;000), samt kravbrev och adminmejl.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn-sub" type="button" id="mail-mode-test" style="background:#5b7180">Pausa utskick (testläge)</button>
           <button class="btn-sub" type="button" id="mail-mode-live" style="background:#b34b2d">Aktivera skarpa mejl</button>
@@ -323,7 +323,10 @@ footer a:hover{color:#fff;text-decoration:underline}
           <select id="server-testmail-typ"><option value="krav">Kravbrev till politikerna</option>
           <option value="na">NA-tipset vid 1 000 underskrifter</option>
           <option value="aftonbladet">Aftonbladet-tipset vid 2 500</option>
-          <option value="expressen">Expressen-tipset vid 3 500</option></select></div>
+          <option value="expressen">Expressen-tipset vid 3 500</option>
+          <option value="radio">P4 Örebro-tipset vid 5 000</option>
+          <option value="tv4">TV4-tipset vid 10 000</option>
+          <option value="svt">SVT-tipset vid 10 000</option></select></div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn-sub" type="button" id="server-koppla">🔌 Anslut &amp; testa</button>
@@ -367,7 +370,7 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v5';
+  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v6';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -590,7 +593,7 @@ footer a:hover{color:#fff;text-decoration:underline}
     }).catch(function(e){mailModeMessage(e.message||'Kunde inte ändra mejlläget.',true);});
   });
   document.getElementById('mail-mode-live').addEventListener('click',function(){
-    if(!confirm('Aktivera skarpa mejl? Då kan NA-tips, Aftonbladet- och Expressen-tips, kravbrev och adminmejl skickas.'))return;
+    if(!confirm('Aktivera skarpa mejl? Då kan press-tips skickas till NA, Aftonbladet, Expressen, P4 Örebro, TV4 och SVT vid respektive milstolpe, samt kravbrev och adminmejl.'))return;
     api('/api/admin-set-mail-mode',{enabled:true}).then(function(d){
       if(!d.ok)throw new Error(d.fel||'kunde inte aktivera');
       showMailMode(true);mailModeMessage('Skarpt läge aktiverat. Utskick kan nu gå till externa mottagare.',false);

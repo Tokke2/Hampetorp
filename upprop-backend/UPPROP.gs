@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v5';
+var BACKEND_VERSION = 'admin-mail-preview-v6';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -283,26 +283,25 @@ function antal() {
 
 function redaktionsMeddelande(redaktion, niva, total) {
   var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
-  var amne = 'Uppropet når ' + niva + ' underskrifter – boende vill se satsningar i Hampetorp';
-  var rubrik = 'Uppropet har nått ' + niva + ' underskrifter';
+  var amne = 'Nyhetstips: Uppropet från Hampetorp når ' + niva + ' underskrifter – vill se plan för landsbygden';
+  var rubrik = 'Nyhetstips: Hampetorpsuppropet når ' + niva + ' underskrifter';
   var text = 'Hej ' + redaktion + ',\n\n' +
-    'Det öppna uppropet "Satsa på landsorten – inte på konst ingen frågar efter" från Hampetorp vid Hjälmaren ' +
-    'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + '). Uppropet riktar sig till Örebro kommun.\n\n' +
-    'Det här är inte bara en fråga för Hampetorp. Vi menar att behov av fungerande service, vägar och kollektivtrafik, ' +
-    'tillgänglighet, löpande skötsel och inflytande inför investeringar delas av de flesta landsbygdsorter.\n\n' +
-    'Det här vill de undertecknande se:\n' +
-    '• En öppen plan för landsbygden med konkreta åtgärder, ansvariga, tidsplan och kostnader.\n' +
-    '• Prioritet för sådant som används i vardagen: badplatser, stigar, tillgänglighet, belysning, vägar, ' +
+    'Ett öppet upprop från Hampetorp vid Hjälmaren har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + '). ' +
+    'Milstolpen väcker en större fråga: vilka konkreta satsningar behövs för att landsbygden ska fungera i vardagen, ' +
+    'och får de boende vara med och påverka?\n\n' +
+    'Uppropet riktar sig till Örebro kommun. De undertecknande efterfrågar:\n' +
+    '• En öppen plan med redovisade behov, åtgärder, ansvariga, tidsplan och kostnader.\n' +
+    '• Prioritet för sådant som används varje dag: badplatser, stigar, tillgänglighet, belysning, vägar, ' +
     'kollektivtrafik, service och föreningsliv.\n' +
-    '• Att boende och föreningar tillfrågas innan större satsningar beslutas, och att kommunen redovisar nyttan ' +
-    'och följer upp resultaten.\n\n' +
-    'Vi är inte emot konst eller kultur. Vi efterfrågar en rimlig balans och att skattemedel prioriteras efter ' +
-    'behov, nytta och invånarnas synpunkter.\n\n' +
-    'Vi hoppas att ni vill uppmärksamma uppropet och fråga kommunen hur den tänker möta dessa önskemål.\n\n' +
+    '• Att boende och föreningar tillfrågas innan större satsningar beslutas, och att kommunen följer upp resultatet.\n\n' +
+    'Det här är inte bara en fråga för Hampetorp. Vi menar att samma behov delas av de flesta landsbygdsorter. ' +
+    'Uppropet är inte emot konst eller kultur, utan efterfrågar en rimlig balans och prioriteringar utifrån nytta, ' +
+    'behov och invånarnas synpunkter.\n\n' +
+    'En möjlig nyhetsvinkel är att låta boende beskriva vardagen och fråga kommunen hur den tänker svara på kraven. ' +
+    'Vi svarar gärna på frågor om uppropet – svara på detta mejl.\n\n' +
     'Läs uppropet och se den aktuella räknaren: ' + url + '\n\nHampetorpsuppropet';
   return {amne: amne, rubrik: rubrik, text: text, url: url};
 }
-
 function naMeddelande(niva, total) {
   return redaktionsMeddelande('Nerikes Allehanda', niva, total);
 }
@@ -311,7 +310,10 @@ function skickaPressTips(total) {
   if (!externalEmailsEnabled()) return [];
   var milstolpar = [
     {antal: 2500, redaktion: 'Aftonbladets redaktion', adress: 'tipsa@aftonbladet.se', nyckel: 'press_aftonbladet_2500_sent'},
-    {antal: 3500, redaktion: 'Expressens redaktion', adress: 'tipsa@expressen.se', nyckel: 'press_expressen_3500_sent'}
+    {antal: 3500, redaktion: 'Expressens redaktion', adress: 'tipsa@expressen.se', nyckel: 'press_expressen_3500_sent'},
+    {antal: 5000, redaktion: 'P4 Örebros nyhetsredaktion', adress: 'nyheter.orebro@sverigesradio.se', nyckel: 'press_p4orebro_5000_sent'},
+    {antal: 10000, redaktion: 'TV4 Nyheterna', adress: 'nyheterna@tv4.se', nyckel: 'press_tv4_10000_sent'},
+    {antal: 10000, redaktion: 'SVT Nyheter Örebro', adress: 'orebro@svt.se', nyckel: 'press_svt_orebro_10000_sent'}
   ];
   var skickade = [];
   milstolpar.forEach(function (m) {
@@ -442,6 +444,15 @@ function testmail(d) {
   } else if (typ === 'expressen') {
     var ex = redaktionsMeddelande('Expressens redaktion', 3500, 3500);
     amne = ex.amne; rubrik = ex.rubrik; text = ex.text; url = ex.url;
+  } else if (typ === 'radio') {
+    var p4 = redaktionsMeddelande('P4 Örebros nyhetsredaktion', 5000, 5000);
+    amne = p4.amne; rubrik = p4.rubrik; text = p4.text; url = p4.url;
+  } else if (typ === 'tv4') {
+    var tv = redaktionsMeddelande('TV4 Nyheterna', 10000, 10000);
+    amne = tv.amne; rubrik = tv.rubrik; text = tv.text; url = tv.url;
+  } else if (typ === 'svt') {
+    var svt = redaktionsMeddelande('SVT Nyheter Örebro', 10000, 10000);
+    amne = svt.amne; rubrik = svt.rubrik; text = svt.text; url = svt.url;
   } else {
     amne = 'Krav på skriftligt svar inom 30 dagar – Hampetorps upprop';
     rubrik = amne;
