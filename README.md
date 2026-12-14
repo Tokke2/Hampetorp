@@ -58,12 +58,10 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 
 ### Upprop & underskrifter (0 kr)
 
-* `upprop.html`: skriv på (mål 1 000, räknare + stapel), kräv-svar-knappar till
-  `kommunstyrelsen@orebro.se` och `kommun@orebro.se` (färdigt kravbrev via e-post-appen)
+* `upprop.html`: skriv på (mål 1 000, räknare + stapel); inga manuella politikermejl från sidan
 * När mejlutskick har aktiverats skickas en sammanfattande uppdatering till politikerna vid 500 underskrifter och sedan var 500:e (kommunstyrelsen som mottagare, övriga i Bcc; inga underskriftsuppgifter delas). Press-tips skickas till NA vid 1 000 och därefter var 500:e underskrift, Aftonbladet vid 2 500, Expressen vid 3 500, P4 Örebro vid 5 000 samt TV4 och SVT vid 10 000. Tipsen sammanfattar uppropets huvudkrav och länk, aldrig namn eller e-postadresser. Utskick är pausade som standard; se `upprop-backend/LÄS-MIG.md`.
 * **`upprop-backend/`** (valfritt, gratis): `UPPROP.gs` = Google Apps Script-backend som
-  sparar underskrifter globalt och skickar automatiskt politikeruppdatering vid 500 och sedan var 500:e underskrift, NA-tips vid 1 000 och sedan var 500:e,
-  samt kravbrev via administratörens Google-konto när mejlutskick har aktiverats. Lägg webbappens URL i
+  sparar underskrifter globalt och skickar automatiska politikeruppdateringar vid 500 och sedan var 500:e samt press-tips vid angivna milstolpar när skarpa utskick aktiverats. Lägg webbappens URL i
   `UPPROP_ENDPOINT` i `build_site.py`, bygg om och publicera – se
   `upprop-backend/LÄS-MIG.md`. **Inga kostnader någonstans.**
 
@@ -84,7 +82,7 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 
 ## Backend – allt i JavaScript (Google Apps Script,0 kr)
 
-* `upprop-backend/UPPROP.gs` – global uppropsräknare, kravbrev till KS+KF+**alla ledamöter i bcc**,
+* `upprop-backend/UPPROP.gs` – global uppropsräknare, automatiska uppdateringar till politikerna,
   testmejl och sociala medier (Bluesky, Mastodon, Facebook, Instagram, X). Mejlen är pausade
   som standard; testmejl går endast till adminens registrerade adress. Adminlösenordet skapas
   och återställs säkert via Google Apps Script. Se `upprop-backend/LÄS-MIG.md`.
@@ -92,8 +90,7 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
   skicka **testmail till dig själv**. Välj testläge eller aktivera skarpa mejl direkt i adminpanelen.
 * Sociala konton kopplas i adminpanelen – tokens sparas hos Google, aldrig i källkoden
 * `server.py` + `mejl.py` är nu **valfria** (förhandsvisning/lokalt) och kan tas bort
-* `python3 robot.py --skicka-krav` – kravbrevet via SMTP (`smtp.json` fylls i manuellt
-  om roboten ska skicka; annars går kravet via knapparna på uppropssidan)
+* Manuella utskick till politikerna är avstängda överallt. Endast testmejl till adminens registrerade adress kan skickas manuellt.
 
 ## Publicering på GitHub Pages
 

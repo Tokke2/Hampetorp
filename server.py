@@ -7,7 +7,7 @@
   Publika (ingen kod):
     POST /api/antal              – {antal, endpoint} till uppropsräknaren
     POST /api/underskrift        – {namn, epost, ort} → global räknare
-    POST /api/krav               – {namn, till:ks|kf} → kravbrevet till KS+KF+ledamöterna (Bcc)
+    POST /api/krav               – disabled (410); no manual political emails
 
   Admin (lokal drift kräver en hemlig HAMPETORP_ADMIN_TOKEN-miljövariabel och
   {"token":"...", ...}; oskyddad standardtoken finns inte):
@@ -310,21 +310,8 @@ class Handlare(SimpleHTTPRequestHandler):
                 return self._json({"ok": True, "antal": len(sign), "na_niva": na_niva})
 
         if self.path == "/api/krav":
-            if not _rate_ok("krav:" + self._ip(), 1, 3600):
-                return self._json({"ok": False, "fel": "redan skickat den här timmen"})
-            namn = str(data.get("namn") or "").strip()
-            till = "ks" if str(data.get("till") or "ks") == "ks" else "kf"
-            primar = KS_MEJL if till == "ks" else KF_MEJL
-            andra = KF_MEJL if till == "ks" else KS_MEJL
-            mottagare = [primar, andra] + [m for m in _ledamoter() if m != andra]
-            amne, text, mall = mejl.krav_mall(namn)
-            try:
-                mejl.skicka(mottagare, amne, mall)
-            except Exception as exc:
-                return self._json({"ok": False, "fel": str(exc)})
-            logg.logga("info", f"krav skickat via uppropet ({till}) – "
-                               f"{len(mottagare)} mottagare", nyckel="krav-upprop")
-            return self._json({"ok": True, "antal_mottagare": len(mottagare)})
+            return self._json({"ok": False,
+                               "fel": "Manuella mejl till politikerna är avstängda; endast testmejl till admin tillåts."}, 410)
 
         # ---------------- admin: SMTP ----------------
         if self.path == "/api/hamta":
@@ -358,8 +345,11 @@ class Handlare(SimpleHTTPRequestHandler):
 
         if self.path == "/api/testmail":
             till = str(data.get("till") or "").strip()
-            if "@" not in till:
-                return self._json({"ok": False, "fel": "mottagare krävs (din e-post)"})
+            cfg = mejl.las_installningar() or {}
+            admin_email = str(cfg.get("admin_epost") or cfg.get("fran") or cfg.get("anvandare") or "").strip()
+            if not admin_email or till.lower() != admin_email.lower():
+                return self._json({"ok": False,
+                                   "fel": "testmejl får endast skickas till adminens registrerade e-postadress"}, 403)
             mall = mejl.bygg_mall(
                 "Testmeddelande – så här ser det ut",
                 "Detta är ett testmail från Hampetorp-administratörn.\n\n"

@@ -1,7 +1,7 @@
 # Uppropets backend och admininloggning
 
-Google Apps Script sköter den globala underskriftsräknaren, kravbrev till politikerna,
-testmejl och sociala medier. Administrationen skyddas av ett eget lösenord som inte
+Google Apps Script sköter den globala underskriftsräknaren, automatiska politikeruppdateringar,
+testmejl och sociala medier. Manuella mejl till politikerna är avstängda. Administrationen skyddas av ett eget lösenord som inte
 ligger i HTML eller källkoden.
 
 ## 1. Uppdatera och driftsätt Apps Script
@@ -13,13 +13,12 @@ ligger i HTML eller källkoden.
    **Alla**, publicera en ny version och kopiera webbappens `/exec`-URL.
 
 **Utskick är avstängda som standard.** Medan `EXTERNAL_EMAILS_ENABLED` saknas eller inte
-är exakt `true` skickas inga mejl till andra: varken automatiska uppdateringar till politikerna, press-tips (NA, Aftonbladet, Expressen, P4 Örebro, TV4, SVT) eller kravbrev. Lösenords-aviseringar och återställningsmejl är också pausade. Testmejl kan fortfarande skickas,
+är exakt `true` skickas inga mejl till andra: varken automatiska uppdateringar till politikerna eller press-tips (NA, Aftonbladet, Expressen, P4 Örebro, TV4, SVT). Manuella mejl till politikerna är alltid avstängda. Lösenords-aviseringar och återställningsmejl är också pausade. Testmejl kan fortfarande skickas,
 men endast till den administratörsadress som angavs vid första lösenordsinställningen.
 
 När du har granskat testmejlet och själv vill aktivera utskick, logga in i adminpanelen och
-klicka **Aktivera skarpa mejl**. Då skickas en uppdatering till politikerna vid 500 underskrifter och därefter var 500:e (ett samlat mejl per milstolpe, till kommunstyrelsen med kommunfullmäktige och ledamöterna i Bcc). Ingen namn- eller e-postlista skickas. Historiska milstolpar före aktivering skickas inte i efterhand. Dessutom skickas NA vid 1 000 och sedan var 500:e, Aftonbladet vid
-2 500, Expressen vid 3 500, P4 Örebro vid 5 000 samt TV4 och SVT vid 10 000, utöver kravbrev och
-adminmejl. Tipsadresser: `tipsa@aftonbladet.se`, `tipsa@expressen.se`,
+klicka **Aktivera skarpa mejl**. Då skickas en uppdatering till politikerna vid 500 underskrifter och därefter var 500:e (ett samlat mejl per milstolpe, till kommunstyrelsen med kommunfullmäktige och ledamöterna i Bcc). Mejlet visar signaturantalet och frågar efter kostnader, beslutsunderlag, efterfrågan och alternativ för större satsningar, exempelvis Citylinjen. Citylinjen nämns som en fråga, inte som ett verifierat påstående om kostnad eller efterfrågan. Ingen automatisk robot bevakar ännu nya uppgifter eller skriver om mejlet; det kräver godkända källor och en granskningsrutin. Ingen namn- eller e-postlista skickas. Historiska milstolpar före aktivering skickas inte i efterhand. Endast testmejl till adminens registrerade adress kan skickas manuellt. Dessutom skickas NA vid 1 000 och sedan var 500:e, Aftonbladet vid
+2 500, Expressen vid 3 500, P4 Örebro vid 5 000 samt TV4 och SVT vid 10 000. Adminaviseringar följer samma skarpa mejllägesinställning. Tipsadresser: `tipsa@aftonbladet.se`, `tipsa@expressen.se`,
 `nyheter.orebro@sverigesradio.se`, `nyheterna@tv4.se` och `orebro@svt.se`. Klicka
 **Pausa utskick (testläge)** för att stänga av dem igen. Detta styr skriptegenskapen
 `EXTERNAL_EMAILS_ENABLED` bakom kulisserna.
@@ -69,8 +68,8 @@ Utan detta sparas underskrifter bara lokalt i respektive besökares webbläsare.
 | Åtgärd | Funktion |
 |---|---|
 | `underskrift` | Global räknare; stoppar dubbletter. Skickar politikeruppdatering vid 500 underskrifter och därefter var 500:e till kommunstyrelsen samt kommunfullmäktige/ledamöterna i Bcc (utan namn eller e-postuppgifter från signerare). Skickar NA-tips vid 1 000 och därefter var 500:e, Aftonbladet vid 2 500, Expressen vid 3 500, P4 Örebro vid 5 000 och TV4/SVT vid 10 000. Press-tipsen sammanfattar uppropets huvudönskemål, förklarar att vi menar att behoven delas av de flesta landsbygdsorter och innehåller en länk, men inga namn eller e-postadresser. |
-| `krav` | Skickar kravbrev till kommunstyrelsen och kommunfullmäktige samt ledamöterna i Bcc. |
-| `testmail` | Förhandsvisar kravbrev, politikeruppdateringen vid 500 eller press-tips till NA, Aftonbladet, Expressen, P4 Örebro, TV4 och SVT med samma HTML-mall och meddelandetext som skarpa utskick, endast till adminens registrerade adress. Ämnet får prefixet `TEST`. |
+| `krav` | Avstängd: endpointen avvisar manuella mejl till politikerna. |
+| `testmail` | Förhandsvisar politikeruppdateringen vid 500 eller press-tips till NA, Aftonbladet, Expressen, P4 Örebro, TV4 och SVT med samma HTML-mall och meddelandetext som skarpa utskick, endast till adminens registrerade adress. Ingen kravbrevsmall kan skickas manuellt. Ämnet får prefixet `TEST`. |
 | `social-*` | Ansluter, testar och publicerar till Bluesky, Mastodon, Facebook, Instagram och X. |
 
 Google Apps Script har sändningskvoter. Kontrollera aktuella gränser i Google-kontot innan

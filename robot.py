@@ -427,8 +427,6 @@ def main() -> None:
     ap.add_argument("--kalla", help="källa/URL (beslut)")
     ap.add_argument("--vad-sagdes", dest="vad_sagdes", help="vad politikerna sa (beslut)")
     ap.add_argument("--kommentar", help="kommentar till beslutet")
-    ap.add_argument("--skicka-krav", action="store_true",
-                    help="skicka kravbrevet till politikerna via smtp.json (Bcc: ledamöterna)")
     ap.add_argument("--mark-sold", action="store_true", help="markera annons som såld (endast skaparen)")
     ap.add_argument("--datum", help="ÅÅÅÅ-MM-DD (evenemang)")
     ap.add_argument("--tid", help="HH:MM")
@@ -477,22 +475,6 @@ def main() -> None:
         rebuild()
         logg.logga("info", f"beslut tillagt på uppropet: {args.titel}")
         print(f"beslut tillagt: {args.titel}")
-    elif args.skicka_krav:
-        amne, _text, mall = mejl.krav_mall()
-        mottagare = ["kommunstyrelsen@orebro.se", "kommun@orebro.se"]
-        if POLITIKER.exists():
-            try:
-                led = json.loads(POLITIKER.read_text(encoding="utf-8")).get("ledamoter", [])
-                mottagare += [p["epost"] for p in led if p.get("epost")]
-            except Exception:
-                pass
-        try:
-            mejl.skicka(mottagare, amne, mall)
-        except Exception as exc:
-            logg.logga("fel", f"skicka-krav misslyckades: {exc}", nyckel="skicka-krav")
-            sys.exit(f"fel: {exc}")
-        logg.logga("info", f"kravet skickat till {len(mottagare)} mottagare")
-        print(f"krav skickat till {len(mottagare)} mottagare (ledamöterna i bcc)")
     elif args.mark_sold:
         mark_sold(args)
     elif args.loop:

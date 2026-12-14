@@ -138,32 +138,3 @@ def na_mall(niva: int, antal: int):
         f"Läs uppropet och se den aktuella räknaren: {SITE_URL}\n\n"
         "Hampetorpsuppropet")
     return amne, text, bygg_mall(amne, text, knapp_url=SITE_URL, knapp_text="Läs uppropet")
-
-# ============================================================ Krav (återanvänds av server och robot)
-def krav_amne() -> str:
-    return "Krav på skriftligt svar inom 30 dagar – Hampetorps upprop"
-
-
-def krav_text(namn: str = "") -> str:
-    return (
-        "Till kommunstyrelsen och kommunfullmäktige i Örebro kommun,\n\n"
-        "Jag har skrivit under uppropet \"Satsa på landsorten – inte på konst ingen frågar efter\". "
-        "Jag kräver härmed ett skriftligt och samlat svar från Örebro kommun inom 30 dagar "
-        "från mottagandet av detta mejl. Svaret ska besvara varje fråga nedan separat:\n\n"
-        "1. Vilka konkreta satsningar planerar kommunen i Hampetorp och övriga landsbygden? "
-        "Ange ansvarig nämnd, tidsplan och hur satsningarna ska finansieras, exempelvis för stränder, "
-        "stigar, tillgänglighet, belysning, busstrafik, vägar, service och föreningsliv.\n"
-        "2. Hur och när ska invånarna få information och möjlighet att påverka innan kommunala "
-        "skattemedel används till projekt som de inte har efterfrågat?\n"
-        "3. Vilken nämnd eller politisk företrädare ansvarar för besluten som berör landsbygden, "
-        "och när och hur kommer kommunens skriftliga svar att lämnas?\n\n"
-        "Vänligen bekräfta att ni har tagit emot detta krav. Jag begär ett konkret skriftligt svar "
-        "inom 30 dagar från mottagandet, med ett tydligt svar på var och en av punkterna 1–3.\n\n"
-        f"Läs uppropet: {SITE_URL}\n\n"
-        f"Namn: {namn or '(ej angivet)'}\n")
-
-
-def krav_mall(namn: str = ""):
-    text = krav_text(namn)
-    return krav_amne(), text, bygg_mall(
-        krav_amne(), text, knapp_url=SITE_URL, knapp_text="Läs uppropet")
