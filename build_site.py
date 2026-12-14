@@ -1110,7 +1110,7 @@ ADMIN = """
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
         <strong>Mejlläget: <span id="mail-mode-status">hämtar status…</span></strong>
-        <p style="margin:8px 0">I testläge går endast testmejl till din registrerade adminadress. Skarpt läge aktiverar uppdateringar till politikerna vid 500 underskrifter och därefter var 500:e, press-tips till NA (1&nbsp;000 och varje 500), Aftonbladet (2&nbsp;500), Expressen (3&nbsp;500), P4 Örebro (5&nbsp;000), TV4 och SVT (10&nbsp;000), samt kravbrev och adminmejl.</p>
+        <p style="margin:8px 0">I testläge går endast testmejl till din registrerade adminadress. Skarpt läge aktiverar automatiska politikeruppdateringar vid 500 underskrifter och därefter var 500:e, samt press-tips vid angivna milstolpar. Inga manuella mejl till politikerna kan skickas; manuellt mejl är endast test till din registrerade adminadress.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn-sub" type="button" id="mail-mode-test" style="background:#5b7180">Pausa utskick (testläge)</button>
           <button class="btn-sub" type="button" id="mail-mode-live" style="background:#b34b2d">Aktivera skarpa mejl</button>
@@ -1130,8 +1130,7 @@ ADMIN = """
           <div class="field"><label for="server-testmail-till">Testmail till</label>
           <input id="server-testmail-till" placeholder="din@adress.se" autocomplete="off"></div>
           <div class="field"><label for="server-testmail-typ">Förhandsvisa det här mejlet</label>
-          <select id="server-testmail-typ"><option value="krav">Kravbrev till politikerna</option>
-          <option value="politiker">Politikeruppdatering vid 500</option>
+          <select id="server-testmail-typ"><option value="politiker">Politikeruppdatering vid 500</option>
           <option value="na">NA-tipset vid 1 000 underskrifter</option>
           <option value="aftonbladet">Aftonbladet-tipset vid 2 500</option>
           <option value="expressen">Expressen-tipset vid 3 500</option>
@@ -1148,7 +1147,7 @@ ADMIN = """
       </form>
       <p style="font-size:.85rem;color:#5b7180">Testmejl skickas via Google-kontot som äger
       Apps Script-projektet och får bara gå till din registrerade administratörsadress. Övriga mejl,
-      inklusive politikeruppdateringar, kravbrev, alla press-tips och adminaviseringar, är pausade som standard. Växla till skarpt
+      inklusive automatiska politikeruppdateringar, press-tips och adminaviseringar, är pausade som standard. Växla till skarpt
       läge här först när du är nöjd; knappen går också att använda för att pausa igen.</p>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Nå ut</span><h2>Sociala medier</h2></div>
@@ -1181,7 +1180,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v8';
+  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v10';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -1404,7 +1403,7 @@ ADMIN = """
     }).catch(function(e){mailModeMessage(e.message||'Kunde inte ändra mejlläget.',true);});
   });
   document.getElementById('mail-mode-live').addEventListener('click',function(){
-    if(!confirm('Aktivera skarpa mejl? Då skickas politikeruppdateringar vid 500 underskrifter och därefter var 500:e, press-tips till NA, Aftonbladet, Expressen, P4 Örebro, TV4 och SVT vid respektive milstolpe, samt kravbrev och adminmejl.'))return;
+    if(!confirm('Aktivera skarpa mejl? Då skickas politikeruppdateringar vid 500 underskrifter och därefter var 500:e, press-tips till NA, Aftonbladet, Expressen, P4 Örebro, TV4 och SVT vid respektive milstolpe, samt adminaviseringar.'))return;
     api('/api/admin-set-mail-mode',{enabled:true}).then(function(d){
       if(!d.ok)throw new Error(d.fel||'kunde inte aktivera');
       showMailMode(true);mailModeMessage('Skarpt läge aktiverat. Utskick kan nu gå till externa mottagare.',false);
@@ -2310,23 +2309,16 @@ UPPROP = """
     <form id="up-form" class="kontakt-form" style="margin-top:14px" novalidate>
       <div class="form-row">
         <input type="text" id="up-namn" placeholder="Ditt namn" required>
-        <input type="email" id="up-epost" placeholder="Din e-post (används ej i listan)" required>
+        <input type="email" id="up-epost" placeholder="Din e-post (hindrar dubbla underskrifter)" required>
       </div>
       <input type="text" id="up-ort" placeholder="Ort – t.ex. Hampetorp, Odensbacken, Örebro">
       <button class="btn-sub" type="submit">✍️ Skriv på uppropet</button>
       <div class="ok" id="up-ok" style="display:none"></div>
     </form>
+    <p style="font-size:.82rem;color:#5b7180">E-postadressen används för att hindra dubbla underskrifter. Den visas inte och skickas inte vidare till politikerna.</p>
     <p style="font-size:.85rem;color:#5b7180">När den globala räknaren är ansluten och utskick är aktiverade skickas en uppdatering till politikerna vid 500 och därefter var 500:e underskrift. Inga namn eller e-postadresser skickas. Dessutom skickas press-tips till NA vid 1&nbsp;000 och därefter var 500:e, Aftonbladet vid 2&nbsp;500, Expressen vid 3&nbsp;500, P4 Örebro vid 5&nbsp;000 samt TV4 och SVT vid 10&nbsp;000 underskrifter. Tipsen sammanfattar uppropets önskemål och länkar till sidan – inga namn eller e-postadresser skickas.</p>
 
-    <h2 style="margin-top:34px">Kräv svar av politikerna</h2>
-    <p>Politikerna i Örebro kommun ska svara – särskilt när besluten inte gynnar dem som bor
-    här. Med ett klick skickas ett färdigt kravbrev:</p>
-    <p style="display:flex;gap:10px;flex-wrap:wrap">
-      <button type="button" class="btn-sub" id="up-krav-ks" style="border:0;cursor:pointer">📩 Kräv svar av kommunstyrelsen</button>
-      <button type="button" class="btn-sub" id="up-krav-kf" style="border:0;cursor:pointer">🏛️ Kräv svar av kommunfullmäktige</button>
-    </p>
-    <p style="font-size:.9rem;color:#5b7180">Vill du nå en enskild politiker? Se
-    <a href="https://www.orebro.se/kommun--politik/politik--beslut/kommunfullmaktige.html" rel="noopener" target="_blank">ledamöterna på orebro.se</a>.</p>
+    <p style="margin-top:24px;font-size:.9rem;color:#5b7180">Manuella utskick till politikerna från uppropssidan är avstängda. I stället får de automatiskt en uppdatering när uppropet når 500 underskrifter och därefter var 500:e, när skarpa utskick är aktiverade.</p>
 
     <p style="margin-top:18px"><a class="more" href="index.html">← Tillbaka till startsidan</a></p>
   </div>
@@ -2344,8 +2336,6 @@ UPPROP = """
         return r.json();
       });
   }
-  var KS='kommunstyrelsen@orebro.se', KF='kommun@orebro.se';
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function las(){ try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];} }
   function spara(a){ try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){} }
   function rita(n){
@@ -2353,23 +2343,6 @@ UPPROP = """
     var proc=Math.min(Math.round(100*n/MAX),100);
     document.getElementById('up-procent').textContent=proc+' %';
     document.getElementById('up-stapel').style.width=proc+'%';
-  }
-  function kravbrev(mottagare, namn){
-    return 'Till '+mottagare+' i Örebro kommun,\\n\\n'+
-      'Jag har skrivit under uppropet "Satsa på landsorten – inte på konst ingen frågar efter". '+
-      'Jag kräver härmed ett skriftligt och samlat svar från Örebro kommun inom 30 dagar från mottagandet av detta mejl. '+
-      'Svaret ska besvara varje fråga nedan separat:\\n\\n'+
-      '1. Vilka konkreta satsningar planerar kommunen i Hampetorp och övriga landsbygden? '+
-      'Ange ansvarig nämnd, tidsplan och hur satsningarna ska finansieras, exempelvis för stränder, stigar, '+
-      'tillgänglighet, belysning, busstrafik, vägar, service och föreningsliv.\\n'+
-      '2. Hur och när ska invånarna få information och möjlighet att påverka innan kommunala skattemedel '+
-      'används till projekt som de inte har efterfrågat?\\n'+
-      '3. Vilken nämnd eller politisk företrädare ansvarar för besluten som berör landsbygden, och när och hur '+
-      'kommer kommunens skriftliga svar att lämnas?\\n\\n'+
-      'Vänligen bekräfta att ni har tagit emot detta krav. Jag begär ett konkret skriftligt svar inom 30 dagar '+
-      'från mottagandet, med ett tydligt svar på var och en av punkterna 1–3.\\n\\n'+
-      'Läs uppropet: https://tokke2.github.io/Hampetorp/upprop.html\\n\\n'+
-      'Namn: '+(namn||'(ej angivet)')+'\\n';
   }
   var form=document.getElementById('up-form');
   form.addEventListener('submit',function(e){
@@ -2391,7 +2364,6 @@ UPPROP = """
     }
     a.push({namn:namn, epost:epost, ort:ort, datum:new Date().toISOString().slice(0,10)});
     spara(a);
-    try{sessionStorage.setItem('htp_signerad',namn);}catch(e){}
     function tack(antal){
       ok.style.display='block'; ok.style.background=''; ok.style.borderColor=''; ok.style.color='';
       ok.innerHTML='✅ <strong>Tack – du har skrivit på!</strong> Din underskrift är räknad.';
@@ -2420,34 +2392,6 @@ UPPROP = """
       tack();
     }
   });
-  function skickaKrav(mottagare, benamning){
-    var namn='';
-    try{namn=sessionStorage.getItem('htp_signerad')||'';}catch(e){}
-    if(!namn&&las().length)namn=las()[las().length-1].namn;
-    var amne='Krav på skriftligt svar inom 30 dagar – Hampetorps upprop';
-    var text=kravbrev(benamning, namn);
-    var ok=document.getElementById('up-ok');
-    function visa(txt){ok.style.display='block';ok.style.background='';ok.style.borderColor='';ok.style.color='';ok.innerHTML=txt;}
-    function mailto(){location.href='mailto:'+mottagare+'?subject='+encodeURIComponent(amne)+'&body='+encodeURIComponent(text);}
-    if(BACKEND){
-      api('/api/krav',{namn:namn,till:benamning==='kommunfullmäktige'?'kf':'ks'}).then(function(d){
-        if(d.ok)visa('✅ <strong>Kravet har skickats</strong> – kommunstyrelsen, kommunfullmäktige och samtliga ledamöter har fått det på sina egna adresser.');
-        else mailto();
-      }).catch(mailto);
-      return;
-    }
-    if(ENDPOINT){
-      try{
-        fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
-          body:JSON.stringify({action:'krav', amne:amne, text:text, namn:namn, till:benamning==='kommunfullmäktige'?'kf':'ks'})});
-      }catch(e){}
-      visa('✅ <strong>Kravet har skickats</strong> – kommunstyrelsen, kommunfullmäktige och samtliga ledamöter har fått det på sina egna adresser.');
-      return;
-    }
-    mailto();
-  }
-  document.getElementById('up-krav-ks').onclick=function(){ skickaKrav(KS,'kommunstyrelsen'); };
-  document.getElementById('up-krav-kf').onclick=function(){ skickaKrav(KF,'kommunfullmäktige'); };
   rita(las().length);
   api('/api/antal',{}).then(function(d){
     if(typeof d.antal==='number'){

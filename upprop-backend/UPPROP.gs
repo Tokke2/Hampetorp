@@ -1,17 +1,17 @@
 /**
  * HAMPETORP – allt backend i ren JavaScript (Google Apps Script).0 kr.
- * Innehåller: global uppropsräknare, kravbrev till politikerna
- * (KS+KF+ledamöterna i bcc), testmail och sociala medier.
+ * Innehåller: global uppropsräknare, automatiska politiker- och presstips,
+ * adminbegränsade testmejl och sociala medier. Manuella politikermejl är avstängda.
  *
  * Deploy: se LÄS-MIG.md – klistra in webb-appens URL i adminpanelen efteråt.
  *
  * Publikt:   GET  ?action=antal
  *            POST {action:'underskrift', namn, epost, ort}
- *            POST {action:'krav', namn, till:'ks'|'kf', amne, text}
+ *            POST {action:'krav'} – avvisas; manuella politikermejl är avstängda
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v8';
+var BACKEND_VERSION = 'admin-mail-preview-v10';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -378,7 +378,9 @@ function politikerMeddelande(niva, total) {
     'Uppropet efterfrågar en öppen plan med konkreta åtgärder, ansvariga, tidsplan och kostnader, samt att ' +
     'boende och föreningar får möjlighet att påverka innan större satsningar beslutas. Det gäller bland annat ' +
     'badplatser, stigar, tillgänglighet, belysning, vägar, kollektivtrafik, service och föreningsliv.\n\n' +
-    'Vi önskar ett samlat skriftligt svar på hur kommunen avser att följa upp dessa önskemål. ' +
+    'Vi vill också att kommunen redovisar beslutsunderlag och efterfrågan för större satsningar, till exempel Citylinjen: ' +
+    'vilket behov ska satsningen lösa, hur har invånarnas efterfrågan undersökts, vad är den totala kostnaden och ' +
+    'hur har finansiering, alternativ och löpande drift vägts mot vardagsnära behov i landsbygden?\n\n' +
     'Uppropet och den aktuella räknaren finns här: ' + url + '\n\nHampetorpsuppropet';
   return {amne: amne, rubrik: rubrik, text: text, url: url};
 }
@@ -438,36 +440,8 @@ function signera(d) {
   return {ok: true, antal: sign.length, na_niva: naNiva};
 }
 
-function skickaKrav(d) {
-  if (!externalEmailsEnabled()) {
-    return {ok: false, fel: 'Utskick till andra är pausade. Aktivera EXTERNAL_EMAILS_ENABLED först när du är nöjd med testet.'};
-  }
-  var p = props();
-  var nu = new Date().getTime();
-  var senast = Number(p.getProperty('krav_senast') || 0);
-  if (nu - senast < 20 * 3600 * 1000) {
-    return {ok: false, fel: 'kravet har redan skickats den här dagen – Gmail har daglig kvot.'};
-  }
-  var namn = String(d.namn || '').trim();
-  var till = String(d.till || 'ks') === 'kf' ? 'kf' : 'ks';
-  var primar = till === 'ks' ? KS : KF;
-  var andra = till === 'ks' ? KF : KS;
-  var bcc = [andra].concat(ledamoter().filter(function (m) { return m !== andra; }));
-  var amne = String(d.amne || 'Krav på skriftligt svar inom 30 dagar – Hampetorps upprop');
-  var text = String(d.text || '');
-  if (!text) return {ok: false, fel: 'text saknas'};
-  try {
-    MailApp.sendEmail({
-      to: primar,
-      bcc: bcc.join(','),
-      subject: amne,
-      htmlBody: byggMall(amne, text, 'https://tokke2.github.io/Hampetorp/upprop.html', 'Läs uppropet')
-    });
-  } catch (err) {
-    return {ok: false, fel: String(err)};
-  }
-  p.setProperty('krav_senast', String(nu));
-  return {ok: true, antal_mottagare: 1 + bcc.length};
+function skickaKrav() {
+  return {ok: false, fel: 'Manuella mejl till politikerna är avstängda. Endast testmejl till den registrerade adminadressen kan skickas manuellt.'};
 }
 
 /* ------------------------------------------------------------ admin väg */
@@ -485,7 +459,7 @@ function testmail(d) {
   if (!adminEmail || till.toLowerCase() !== adminEmail.toLowerCase()) {
     return {ok: false, fel: 'testmejl får bara skickas till den registrerade administratörens e-postadress'};
   }
-  var typ = String(d.typ || 'krav');
+  var typ = String(d.typ || 'politiker');
   var amne, rubrik, text, url = 'https://tokke2.github.io/Hampetorp/upprop.html';
   if (typ === 'politiker') {
     var pol = politikerMeddelande(500, 500);
@@ -509,22 +483,7 @@ function testmail(d) {
     var svt = redaktionsMeddelande('SVT Nyheter Örebro', 10000, 10000);
     amne = svt.amne; rubrik = svt.rubrik; text = svt.text; url = svt.url;
   } else {
-    amne = 'Krav på skriftligt svar inom 30 dagar – Hampetorps upprop';
-    rubrik = amne;
-    text = 'Till kommunstyrelsen i Örebro kommun,\n\n' +
-      'Jag har skrivit under uppropet "Satsa på landsorten – inte på konst ingen frågar efter". ' +
-      'Jag kräver härmed ett skriftligt och samlat svar från Örebro kommun inom 30 dagar från mottagandet av detta mejl. ' +
-      'Svaret ska besvara varje fråga nedan separat:\n\n' +
-      '1. Vilka konkreta satsningar planerar kommunen i Hampetorp och övriga landsbygden? ' +
-      'Ange ansvarig nämnd, tidsplan och hur satsningarna ska finansieras, exempelvis för stränder, stigar, ' +
-      'tillgänglighet, belysning, busstrafik, vägar, service och föreningsliv.\n' +
-      '2. Hur och när ska invånarna få information och möjlighet att påverka innan kommunala skattemedel ' +
-      'används till projekt som de inte har efterfrågat?\n' +
-      '3. Vilken nämnd eller politisk företrädare ansvarar för besluten som berör landsbygden, och när och hur ' +
-      'kommer kommunens skriftliga svar att lämnas?\n\n' +
-      'Vänligen bekräfta att ni har tagit emot detta krav. Jag begär ett konkret skriftligt svar inom 30 dagar ' +
-      'från mottagandet, med ett tydligt svar på var och en av punkterna 1–3.\n\n' +
-      'Läs uppropet: ' + url + '\n\nNamn: Testnamn';
+    return {ok: false, fel: 'okänd testmejlstyp'};
   }
   try {
     MailApp.sendEmail({
