@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v3';
+var BACKEND_VERSION = 'admin-mail-preview-v4';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -281,11 +281,11 @@ function antal() {
   return {ok: true, antal: lasSignaturer().length};
 }
 
-function naMeddelande(niva, total) {
+function redaktionsMeddelande(redaktion, niva, total) {
   var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
   var amne = 'Uppropet når ' + niva + ' underskrifter – boende vill se satsningar i Hampetorp';
   var rubrik = 'Uppropet har nått ' + niva + ' underskrifter';
-  var text = 'Hej Nerikes Allehanda,\n\n' +
+  var text = 'Hej ' + redaktion + ',\n\n' +
     'Det öppna uppropet "Satsa på landsorten – inte på konst ingen frågar efter" från Hampetorp vid Hjälmaren ' +
     'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + '). Uppropet riktar sig till Örebro kommun.\n\n' +
     'Det här vill de undertecknande se:\n' +
@@ -296,9 +296,41 @@ function naMeddelande(niva, total) {
     'och följer upp resultaten.\n\n' +
     'Vi är inte emot konst eller kultur. Vi efterfrågar en rimlig balans och att skattemedel prioriteras efter ' +
     'behov, nytta och invånarnas synpunkter.\n\n' +
-    'Vi hoppas att NA vill uppmärksamma uppropet och fråga kommunen hur den tänker möta dessa önskemål.\n\n' +
+    'Vi hoppas att ni vill uppmärksamma uppropet och fråga kommunen hur den tänker möta dessa önskemål.\n\n' +
     'Läs uppropet och se den aktuella räknaren: ' + url + '\n\nHampetorpsuppropet';
   return {amne: amne, rubrik: rubrik, text: text, url: url};
+}
+
+function naMeddelande(niva, total) {
+  return redaktionsMeddelande('Nerikes Allehanda', niva, total);
+}
+
+function skickaPressTips(total) {
+  if (!externalEmailsEnabled()) return [];
+  var milstolpar = [
+    {antal: 2500, redaktion: 'Aftonbladets redaktion', adress: 'tipsa@aftonbladet.se', nyckel: 'press_aftonbladet_2500_sent'},
+    {antal: 3500, redaktion: 'Expressens redaktion', adress: 'tipsa@expressen.se', nyckel: 'press_expressen_3500_sent'}
+  ];
+  var skickade = [];
+  milstolpar.forEach(function (m) {
+    if (total < m.antal || props().getProperty(m.nyckel) === '1') return;
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(5000)) return;
+    try {
+      var p = props();
+      if (p.getProperty(m.nyckel) === '1') return;
+      var mail = redaktionsMeddelande(m.redaktion, m.antal, total);
+      MailApp.sendEmail({to: m.adress, subject: mail.amne,
+        htmlBody: byggMall(mail.rubrik, mail.text, mail.url, 'Läs uppropet')});
+      p.setProperty(m.nyckel, '1');
+      skickade.push(m.redaktion);
+    } catch (err) {
+      // Keep this milestone eligible for retry on the next signature.
+    } finally {
+      lock.releaseLock();
+    }
+  });
+  return skickade;
 }
 function skickaUppdateringNA(total) {
   if (!externalEmailsEnabled() || total < NA_FIRST_THRESHOLD) return 0;
@@ -345,6 +377,7 @@ function signera(d) {
   sparaSignaturer(sign);
   var naNiva = 0;
   try { naNiva = skickaUppdateringNA(sign.length); } catch (err) {}
+  try { skickaPressTips(sign.length); } catch (err) {}
 
   return {ok: true, antal: sign.length, na_niva: naNiva};
 }
@@ -401,6 +434,12 @@ function testmail(d) {
   if (typ === 'na') {
     var na = naMeddelande(NA_FIRST_THRESHOLD, NA_FIRST_THRESHOLD);
     amne = na.amne; rubrik = na.rubrik; text = na.text; url = na.url;
+  } else if (typ === 'aftonbladet') {
+    var ab = redaktionsMeddelande('Aftonbladets redaktion', 2500, 2500);
+    amne = ab.amne; rubrik = ab.rubrik; text = ab.text; url = ab.url;
+  } else if (typ === 'expressen') {
+    var ex = redaktionsMeddelande('Expressens redaktion', 3500, 3500);
+    amne = ex.amne; rubrik = ex.rubrik; text = ex.text; url = ex.url;
   } else {
     amne = 'Krav på skriftligt svar inom 30 dagar – Hampetorps upprop';
     rubrik = amne;
