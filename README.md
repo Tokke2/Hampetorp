@@ -60,9 +60,9 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
 
 * `upprop.html`: skriv på (mål 1 000, räknare + stapel), kräv-svar-knappar till
   `kommunstyrelsen@orebro.se` och `kommun@orebro.se` (färdigt kravbrev via e-post-appen)
-* När mejlutskick har aktiverats skickas press-tips till NA vid 1 000 och därefter var 500:e underskrift, Aftonbladet vid 2 500, Expressen vid 3 500, P4 Örebro vid 5 000 samt TV4 och SVT vid 10 000. Tipsen sammanfattar uppropets huvudkrav och länk, aldrig namn eller e-postadresser. Utskick är pausade som standard; se `upprop-backend/LÄS-MIG.md`.
+* När mejlutskick har aktiverats skickas en sammanfattande uppdatering till politikerna vid 500 underskrifter och sedan var 500:e (kommunstyrelsen som mottagare, övriga i Bcc; inga underskriftsuppgifter delas). Press-tips skickas till NA vid 1 000 och därefter var 500:e underskrift, Aftonbladet vid 2 500, Expressen vid 3 500, P4 Örebro vid 5 000 samt TV4 och SVT vid 10 000. Tipsen sammanfattar uppropets huvudkrav och länk, aldrig namn eller e-postadresser. Utskick är pausade som standard; se `upprop-backend/LÄS-MIG.md`.
 * **`upprop-backend/`** (valfritt, gratis): `UPPROP.gs` = Google Apps Script-backend som
-  sparar underskrifter globalt och kan skicka NA-tips vid 1 000 och sedan var 500:e underskrift,
+  sparar underskrifter globalt och skickar automatiskt politikeruppdatering vid 500 och sedan var 500:e underskrift, NA-tips vid 1 000 och sedan var 500:e,
   samt kravbrev via administratörens Google-konto när mejlutskick har aktiverats. Lägg webbappens URL i
   `UPPROP_ENDPOINT` i `build_site.py`, bygg om och publicera – se
   `upprop-backend/LÄS-MIG.md`. **Inga kostnader någonstans.**
