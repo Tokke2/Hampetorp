@@ -123,6 +123,9 @@ def na_mall(niva: int, antal: int):
         'Det öppna uppropet "Satsa på landsorten – inte på konst ingen frågar efter" '
         f"från Hampetorp vid Hjälmaren har nått {niva} underskrifter "
         f"(aktuellt antal: {antal}). Uppropet riktar sig till Örebro kommun.\n\n"
+        "Det här är inte bara en fråga för Hampetorp. Vi menar att behov av fungerande service, "
+        "vägar och kollektivtrafik, tillgänglighet, löpande skötsel och inflytande inför investeringar "
+        "delas av de flesta landsbygdsorter.\n\n"
         "Det här vill de undertecknande se:\n"
         "• En öppen plan för landsbygden med konkreta åtgärder, ansvariga, tidsplan och kostnader.\n"
         "• Prioritet för sådant som används i vardagen: badplatser, stigar, tillgänglighet, "

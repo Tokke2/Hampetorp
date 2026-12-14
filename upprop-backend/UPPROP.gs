@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v4';
+var BACKEND_VERSION = 'admin-mail-preview-v5';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -288,6 +288,8 @@ function redaktionsMeddelande(redaktion, niva, total) {
   var text = 'Hej ' + redaktion + ',\n\n' +
     'Det öppna uppropet "Satsa på landsorten – inte på konst ingen frågar efter" från Hampetorp vid Hjälmaren ' +
     'har nått ' + niva + ' underskrifter (aktuellt antal: ' + total + '). Uppropet riktar sig till Örebro kommun.\n\n' +
+    'Det här är inte bara en fråga för Hampetorp. Vi menar att behov av fungerande service, vägar och kollektivtrafik, ' +
+    'tillgänglighet, löpande skötsel och inflytande inför investeringar delas av de flesta landsbygdsorter.\n\n' +
     'Det här vill de undertecknande se:\n' +
     '• En öppen plan för landsbygden med konkreta åtgärder, ansvariga, tidsplan och kostnader.\n' +
     '• Prioritet för sådant som används i vardagen: badplatser, stigar, tillgänglighet, belysning, vägar, ' +
