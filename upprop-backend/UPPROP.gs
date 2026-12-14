@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v7';
+var BACKEND_VERSION = 'admin-mail-preview-v8';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -367,10 +367,12 @@ function skickaUppdateringNA(total) {
 
 function politikerMeddelande(niva, total) {
   var url = 'https://tokke2.github.io/Hampetorp/upprop.html';
-  var amne = 'Hampetorpsuppropet: ' + niva + ' underskrifter – önskemål om besked från kommunen';
-  var rubrik = 'Uppropet har nått ' + niva + ' underskrifter';
+  var nivaText = String(niva).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  var totalText = String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  var amne = 'Hampetorpsuppropet: ' + totalText + ' underskrifter (milstolpe ' + nivaText + ') – önskemål om besked från kommunen';
+  var rubrik = 'Uppropet har nått ' + nivaText + ' underskrifter';
   var text = 'Till Örebro kommuns politiska företrädare,\n\n' +
-    'Hampetorpsuppropet har nått milstolpen ' + niva + ' underskrifter (aktuellt antal: ' + total + '). ' +
+    'Uppropet har nått milstolpen ' + nivaText + ' underskrifter. Aktuellt antal vid utskicket: ' + totalText + ' underskrifter. ' +
     'Vi ber er att ta del av uppropet och återkomma med kommunens besked om hur behoven i Hampetorp och ' +
     'övriga landsbygden ska hanteras.\n\n' +
     'Uppropet efterfrågar en öppen plan med konkreta åtgärder, ansvariga, tidsplan och kostnader, samt att ' +
