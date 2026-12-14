@@ -13,13 +13,12 @@ ligger i HTML eller källkoden.
    **Alla**, publicera en ny version och kopiera webbappens `/exec`-URL.
 
 **Utskick är avstängda som standard.** Medan `EXTERNAL_EMAILS_ENABLED` saknas eller inte
-är exakt `true` skickas inga mejl till andra: varken NA-tips eller kravbrev. Lösenords-
-aviseringar och återställningsmejl är också pausade. Testmejl kan fortfarande skickas,
+är exakt `true` skickas inga mejl till andra: varken press-tips (NA/Aftonbladet/Expressen) eller kravbrev. Lösenords-aviseringar och återställningsmejl är också pausade. Testmejl kan fortfarande skickas,
 men endast till den administratörsadress som angavs vid första lösenordsinställningen.
 
 När du har granskat testmejlet och själv vill aktivera utskick, logga in i adminpanelen och
-klicka **Aktivera skarpa mejl**. Då aktiveras även NA-tips vid 1 000 underskrifter och därefter
-vid 1 500, 2 000, 2 500 osv., kravbrev och adminmejl. Klicka **Pausa utskick (testläge)** för
+klicka **Aktivera skarpa mejl**. Då aktiveras NA-tips vid 1 000 och sedan var 500:e, Aftonbladet vid
+2 500, Expressen vid 3 500, kravbrev och adminmejl. Aftonbladets tipsadress är `tipsa@aftonbladet.se` och Expressens är `tipsa@expressen.se`. Klicka **Pausa utskick (testläge)** för
 att stänga av dem igen. Detta styr skriptegenskapen `EXTERNAL_EMAILS_ENABLED` bakom kulisserna.
 Om panelen inte är tillgänglig kan ägaren ändra egenskapen manuellt under
 **Projektinställningar → Skriptegenskaper**; värdet måste vara exakt `true` för skarpt läge.
@@ -66,9 +65,9 @@ Utan detta sparas underskrifter bara lokalt i respektive besökares webbläsare.
 
 | Åtgärd | Funktion |
 |---|---|
-| `underskrift` | Global räknare; stoppar dubbletter och skickar NA-tips vid 1 000, därefter var 500:e underskrift. Tipset sammanfattar uppropets viktigaste önskemål och innehåller länk, men inga namn eller e-postadresser. |
+| `underskrift` | Global räknare; stoppar dubbletter. Skickar NA-tips vid 1 000 och därefter var 500:e, Aftonbladet vid 2 500 och Expressen vid 3 500. Press-tipsen innehåller uppropets huvudönskemål och länk, men inga namn eller e-postadresser. |
 | `krav` | Skickar kravbrev till kommunstyrelsen och kommunfullmäktige samt ledamöterna i Bcc. |
-| `testmail` | Förhandsvisar kravbrev eller NA-tips med samma HTML-mall och meddelandetext som skarpa utskick, endast till adminens registrerade adress. Ämnet får prefixet `TEST`. |
+| `testmail` | Förhandsvisar kravbrev eller tips till NA, Aftonbladet och Expressen med samma HTML-mall och meddelandetext som skarpa utskick, endast till adminens registrerade adress. Ämnet får prefixet `TEST`. |
 | `social-*` | Ansluter, testar och publicerar till Bluesky, Mastodon, Facebook, Instagram och X. |
 
 Google Apps Script har sändningskvoter. Kontrollera aktuella gränser i Google-kontot innan
