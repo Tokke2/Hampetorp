@@ -71,6 +71,19 @@ function externalEmailsEnabled() {
   return props().getProperty('EXTERNAL_EMAILS_ENABLED') === 'true';
 }
 
+function adminMailMode(d) {
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
+  return {ok: true, externalEnabled: externalEmailsEnabled()};
+}
+
+function adminSetMailMode(d) {
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
+  if (typeof d.enabled !== 'boolean') return {ok: false, fel: 'ogiltigt mejlläge'};
+  if (d.enabled) props().setProperty('EXTERNAL_EMAILS_ENABLED', 'true');
+  else props().deleteProperty('EXTERNAL_EMAILS_ENABLED');
+  return {ok: true, externalEnabled: externalEmailsEnabled()};
+}
+
 function notifyAdmin(subject, text) {
   // All non-test email is fail-closed until the owner explicitly enables it.
   if (!externalEmailsEnabled()) return false;
@@ -574,6 +587,8 @@ function doPost(e) {
     var action = d.action || '';
     if (action === 'admin-setup') return svar(adminSetup(d));
     if (action === 'admin-login') return svar(adminLogin(d));
+    if (action === 'admin-mail-mode') return svar(adminMailMode(d));
+    if (action === 'admin-set-mail-mode') return svar(adminSetMailMode(d));
     if (action === 'admin-change-password') return svar(adminChangePassword(d));
     if (action === 'admin-logout') return svar(adminLogout(d));
     if (action === 'admin-reset-request') return svar(adminResetRequest());

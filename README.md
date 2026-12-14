@@ -89,7 +89,7 @@ Köp & sälj-bilder optimeras i webbläsaren (max 1200 px, JPEG ~0.72, max 5 st 
   som standard; testmejl går endast till adminens registrerade adress. Adminlösenordet skapas
   och återställs säkert via Google Apps Script. Se `upprop-backend/LÄS-MIG.md`.
 * I `bw-admin.html` → **Google Apps Script**: klistra in webb-appens URL, anslut och
-  skicka **testmail till dig själv** för att granska layouten innan skarpt skick
+  skicka **testmail till dig själv**. Välj testläge eller aktivera skarpa mejl direkt i adminpanelen.
 * Sociala konton kopplas i adminpanelen – tokens sparas hos Google, aldrig i källkoden
 * `server.py` + `mejl.py` är nu **valfria** (förhandsvisning/lokalt) och kan tas bort
 * `python3 robot.py --skicka-krav` – kravbrevet via SMTP (`smtp.json` fylls i manuellt

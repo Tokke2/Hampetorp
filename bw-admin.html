@@ -226,7 +226,7 @@ footer a:hover{color:#fff;text-decoration:underline}
           <li>Klistra in URL:en ovan. Under <strong>Första besöket</strong> anger du engångsnyckeln, återställningsadressen och ditt eget lösenord (minst 16 tecken). Låt Bitwarden skapa och spara lösenordet.</li>
           <li>För global räknare och NA-tips: lägg samma URL i <code>UPPROP_ENDPOINT</code> i <code>build_site.py</code>, bygg om med <code>python3 build_site.py</code> och publicera sajten.</li>
         </ol>
-        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Utskick till andra är avstängda som standard. Testmejl tillåts bara till administratörens registrerade adress. När du är nöjd kan du själv aktivera alla mejlutskick genom att lägga till skriptegenskapen <code>EXTERNAL_EMAILS_ENABLED</code> med värdet <code>true</code>; ta bort den eller sätt <code>false</code> för att pausa. Ändrar du <code>UPPROP.gs</code> senare behöver du driftsätta en ny version av webbappen.</p>
+        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Utskick till andra är avstängda som standard. Testmejl tillåts bara till administratörens registrerade adress. Efter inloggning väljer du testläge eller skarpt läge direkt här i adminpanelen. Ändrar du <code>UPPROP.gs</code> senare behöver du driftsätta en ny version av webbappen.</p>
       </details>
       <div class="field"><label for="larm-kod">Lösenord</label><input id="larm-kod" type="password" autocomplete="current-password"></div>
       <button class="btn-sub" id="larm-knapp" type="button">Logga in</button>
@@ -291,6 +291,15 @@ footer a:hover{color:#fff;text-decoration:underline}
       <p style="font-size:.9rem;color:#5b7180">Felen ligger i <code>log/fel-samlad.log</code> och <strong>rensas automatiskt</strong> när samma nyckel åter loggas som åtgärdad. Dagliga loggar: <code>log/</code> (info, varning, fel) – arkiv i <code>log/arkiv/</code> i7 dagar, sedan raderade.</p>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
+      <div class="notice" style="margin-bottom:14px">
+        <strong>Mejlläget: <span id="mail-mode-status">hämtar status…</span></strong>
+        <p style="margin:8px 0">I testläge går endast testmejl till din registrerade adminadress. Skarpt läge aktiverar även NA-tips, kravbrev och adminmejl.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn-sub" type="button" id="mail-mode-test" style="background:#5b7180">Pausa utskick (testläge)</button>
+          <button class="btn-sub" type="button" id="mail-mode-live" style="background:#b34b2d">Aktivera skarpa mejl</button>
+        </div>
+        <div id="mail-mode-message" role="status" aria-live="polite" style="margin-top:8px"></div>
+      </div>
       <div class="notice">Allt backend körs i JavaScript hos Google – <strong>ingen Python-server
       behövs</strong>. Klistra in webb-appens URL efter att du har delat <code>upprop-backend/UPPROP.gs</code>
       (steg-för-steg i <code>upprop-backend/LÄS-MIG.md</code>). <strong>Skicka sedan ett testmail
@@ -313,9 +322,8 @@ footer a:hover{color:#fff;text-decoration:underline}
       </form>
       <p style="font-size:.85rem;color:#5b7180">Testmejl skickas via Google-kontot som äger
       Apps Script-projektet och får bara gå till din registrerade administratörsadress. Övriga mejl,
-      inklusive kravbrev, NA-tips och adminaviseringar, är pausade som standard. Aktivera dem först
-      när du är nöjd genom att sätta skriptegenskapen <code>EXTERNAL_EMAILS_ENABLED</code> till
-      <code>true</code>. Ta bort egenskapen eller sätt den till <code>false</code> för att pausa igen.</p>
+      inklusive kravbrev, NA-tips och adminaviseringar, är pausade som standard. Växla till skarpt
+      läge här först när du är nöjd; knappen går också att använda för att pausa igen.</p>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Nå ut</span><h2>Sociala medier</h2></div>
       <div class="notice">Koppla dina konton en gång – sedan skriver du ett inlägg här och det
@@ -501,11 +509,28 @@ footer a:hover{color:#fff;text-decoration:underline}
       return d;
     });
   }
+  function mailModeMessage(txt,fel){
+    var el=document.getElementById('mail-mode-message');el.textContent=txt;
+    el.style.color=fel?'#8a1f1f':'#245b35';
+  }
+  function showMailMode(enabled){
+    document.getElementById('mail-mode-status').textContent=enabled?'SKARPT – mejl till andra är aktiva':'TEST – endast testmejl till admin';
+    document.getElementById('mail-mode-status').style.color=enabled?'#b34b2d':'#245b35';
+  }
+  function hamtaMailMode(){
+    api('/api/admin-mail-mode',{}).then(function(d){
+      if(!d.ok)throw new Error(d.fel||'kunde inte läsa mejlläget');
+      showMailMode(!!d.externalEnabled);
+    }).catch(function(){
+      document.getElementById('mail-mode-status').textContent='okänt – uppdatera Apps Script-koden';
+      mailModeMessage('Mejllägesknappen kräver den senaste UPPROP.gs-versionen och en ny driftsättning.',true);
+    });
+  }
   function hamtaServer(){
     var url=localStorage.getItem('htp_server_url')||'';
     if(!url){serverStatus('Ingen server ansluten – klistra in din Apps Script-URL och klicka Anslut.',true);return;}
     api('/api/hamta',{}).then(function(d){
-      if(d.ok)serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);
+      if(d.ok){serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);hamtaMailMode();}
       else serverStatus('Fel: '+(d.fel||'okänt'),true);
     }).catch(function(){serverStatus('Kunde inte nå servern – kontrollera URL:en.',true);});
   }
@@ -532,6 +557,19 @@ footer a:hover{color:#fff;text-decoration:underline}
       if(d.ok)serverStatus('✓ Testmail skickat till '+till+' – kolla din inkorg och se layouten innan du skickar skarpt.',false);
       else serverStatus('Fel: '+(d.fel||'okänt'),true);
     }).catch(function(){serverStatus('Kunde inte skicka – servern svarar inte.',true);});
+  });
+  document.getElementById('mail-mode-test').addEventListener('click',function(){
+    api('/api/admin-set-mail-mode',{enabled:false}).then(function(d){
+      if(!d.ok)throw new Error(d.fel||'kunde inte pausa');
+      showMailMode(false);mailModeMessage('Testläge aktivt. Endast testmejl till din adminadress tillåts.',false);
+    }).catch(function(e){mailModeMessage(e.message||'Kunde inte ändra mejlläget.',true);});
+  });
+  document.getElementById('mail-mode-live').addEventListener('click',function(){
+    if(!confirm('Aktivera skarpa mejl? Då kan NA-tips, kravbrev och adminmejl skickas.'))return;
+    api('/api/admin-set-mail-mode',{enabled:true}).then(function(d){
+      if(!d.ok)throw new Error(d.fel||'kunde inte aktivera');
+      showMailMode(true);mailModeMessage('Skarpt läge aktiverat. Utskick kan nu gå till externa mottagare.',false);
+    }).catch(function(e){mailModeMessage(e.message||'Kunde inte ändra mejlläget.',true);});
   });
   (function(){
     var u=localStorage.getItem('htp_server_url')||'';
