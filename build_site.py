@@ -1104,14 +1104,18 @@ ADMIN = """
         <div class="fact"><b>{{PAMINNELSER}}</b><span>Väntande påminnelser</span></div>
         <div class="fact"><b>{{ARKIV_LOGGAR}}</b><span>Arkiverade loggar (7 dagar)</span></div>
       </div>
-      <div class="notice blue" style="margin-top:18px">
+      <div class="notice blue" id="admin-loggoversikt" style="margin-top:18px">
         <strong>Dagens loggfiler (3, direkt i log/):</strong> {{DAGENS_LOGGAR}}<br>
         <strong>Senaste robotraden:</strong> <code>{{SENASTE_INFO}}</code>
       </div>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Fellogg</span><h2>Ej åtgärdade fel</h2></div>
-      <div class="notice">{{FEL_RADER}}</div>
-      <p style="font-size:.9rem;color:#5b7180">Felen ligger i <code>log/fel-samlad.log</code> och <strong>rensas automatiskt</strong> när samma nyckel åter loggas som åtgärdad. Dagliga loggar: <code>log/</code> (info, varning, fel) – arkiv i <code>log/arkiv/</code> i7 dagar, sedan raderade.</p>
+      <div class="notice" id="admin-logg-fel">{{FEL_RADER}}</div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
+        <button class="btn-sub" id="admin-kopiera-loggar" type="button">⧉ Kopiera all loggtext</button>
+        <span id="admin-kopiera-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
+      </div>
+      <p style="font-size:.9rem;color:#5b7180">Knappen kopierar hela loggöversikten och felloggen som visas här. Felen ligger i <code>log/fel-samlad.log</code> och <strong>rensas automatiskt</strong> när samma nyckel åter loggas som åtgärdad. Dagliga loggar: <code>log/</code> (info, varning, fel) – arkiv i <code>log/arkiv/</code> i 7 dagar, sedan raderade.</p>
 
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
@@ -1312,6 +1316,24 @@ ADMIN = """
   document.getElementById('admin-logout').onclick=function(){
     try{api('/api/admin-logout',{}).catch(function(){});}catch(e){}
     clearSession();
+  };
+  function kopieraLoggtextFallback(text){
+    var f=document.createElement('textarea');f.value=text;f.setAttribute('readonly','');
+    f.style.position='fixed';f.style.left='-9999px';f.style.top='0';document.body.appendChild(f);
+    f.focus();f.select();var ok=false;
+    try{ok=document.execCommand('copy');}catch(e){}
+    document.body.removeChild(f);return ok;
+  }
+  document.getElementById('admin-kopiera-loggar').onclick=function(){
+    var status=document.getElementById('admin-kopiera-loggar-status');
+    var overview=document.getElementById('admin-loggoversikt');
+    var errors=document.getElementById('admin-logg-fel');
+    var text='HAMPETORP – LOGGÖVERSIKT\\n'+(overview?overview.innerText||overview.textContent:'')+
+      '\\n\\nEJ ÅTGÄRDADE FEL\\n'+(errors?errors.innerText||errors.textContent:'');
+    function done(ok){status.textContent=ok?'Loggtext kopierad – klistra in den där du felsöker.':'Kunde inte kopiera automatiskt. Markera loggtexten och kopiera manuellt.';}
+    if(navigator.clipboard&&window.isSecureContext){
+      navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(kopieraLoggtextFallback(text));});
+    }else done(kopieraLoggtextFallback(text));
   };
   if(ADMIN_TOKEN){
     try{api('/api/hamta',{}).then(function(d){
