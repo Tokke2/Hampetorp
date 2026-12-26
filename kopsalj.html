@@ -48,6 +48,13 @@ a{color:#0b4f6c}
 .hero p.lead{font-size:1.1rem;max-width:58ch;color:#e7f1f6;margin:0 0 6px}
 .hero.sub .wrap{padding-top:52px;padding-bottom:52px}
 .hero.sub h1{font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-greeting[hidden]{display:none!important}
+.holiday-greeting{padding:20px 0 0}
+.holiday-card{min-height:240px;display:flex;align-items:center;overflow:hidden;border-radius:22px;color:#fff;background-image:linear-gradient(90deg,rgba(6,48,70,.86),rgba(6,48,70,.24)),url("images/storhelg-hampetorp.jpg");background-size:cover;background-position:center 56%;box-shadow:0 12px 30px rgba(6,48,70,.12)}
+.holiday-copy{padding:clamp(24px,5vw,48px);max-width:64ch}
+.holiday-copy .kicker{color:#ffe0a6}
+.holiday-copy h2{color:#fff;margin:.35em 0 .25em;font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-copy p{color:#f2f7fa;font-size:1.04rem;margin:0;max-width:48ch}
 .kicker{display:inline-block;text-transform:uppercase;letter-spacing:.15em;font-size:.75rem;font-weight:700;color:var(--sun)}
 .btn{display:inline-block;background:var(--sun);color:#2c1c04;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;margin:14px 8px 0 0}
 .btn:hover{filter:brightness(1.06)}
@@ -71,6 +78,12 @@ p{margin:.55em 0}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
 .fact span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.admin-tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--deep);border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.admin-tab:hover{background:var(--sky)}
+.admin-tab[aria-selected="true"]{background:var(--lake);border-color:var(--deep);color:#fff}
+.admin-tab:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.admin-tab-panel[hidden]{display:none!important}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
 .grid2.wide-left{grid-template-columns:1.25fr 1fr}
 .list{padding-left:0;list-style:none;margin:14px 0}
@@ -238,7 +251,7 @@ footer a:hover{color:#fff;text-decoration:underline}
   <div class="wrap">
     <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
       <h2 style="margin-bottom:0">Aktuella annonser</h2>
-      <span style="font-size:.85rem;color:#5b7180">Senast uppdaterad: 14 dec 2026 kl 11:53</span>
+      <span style="font-size:.85rem;color:#5b7180">Senast uppdaterad: 26 dec 2026 kl 10:27</span>
     </div>
     <table id="ks-tabell">
       <tr><th>Annons</th><th>Pris</th><th>Typ</th><th>Ort</th></tr>
