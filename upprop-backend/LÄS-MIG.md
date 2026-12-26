@@ -42,7 +42,27 @@ måste först lägga in en engångsnyckel i Apps Script:
 Kontrollera att du får aviseringen om att lösenordet skapades. Avsändaren är Google-kontot
 som äger Apps Script-projektet.
 
-## 3. Inloggning, rotation och återställning
+## 3. Live-loggar från roboten i adminpanelen
+
+Adminflikens **Logg**-vy kan hämta de senaste robotraderna direkt från Apps Script. Loggrader
+skickas över HTTPS från den dagliga GitHub Actions-körningen, e-postadresser maskeras före
+överföringen och bara den inloggade adminsessionen får läsa dem. Apps Script sparar en liten,
+begränsad historik i Script Properties. Den statiska ögonblicksbilden finns kvar som reserv.
+
+Engångskonfiguration:
+
+1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v13`.
+2. Skapa en slumpmässig nyckel med minst 32 tecken. Lägg den tillfälligt i Apps Script → Projektinställningar → Skriptegenskaper som `ROBOT_LOG_SETUP_KEY`.
+3. Kör funktionen `configureRobotLogKey` en gång från Apps Script-editorn. Den lagrar en hash och raderar den tillfälliga klartext-egenskapen.
+4. I GitHub-repot: Settings → Secrets and variables → Actions. Skapa hemligheterna `UPPROP_BACKEND_URL` (Apps Script-webbappens `/exec`-URL) och `ROBOT_LOG_KEY` (samma nyckel som nyss användes). Lägg aldrig nyckeln i källkod eller i en commit.
+5. Säkerställ att GitHub Actions får skriva innehåll till standardgrenen och att workflow-token får starta en GitHub Pages-build. Workflowen gör en automatisk push till standardgrenen (Pages-inställningarna pekar för närvarande på `main`) och anropar sedan Pages bygg-endpoint. Starta workflowen **Daily site robot** manuellt en gång eller invänta nästa schemalagda körning.
+6. Logga in i adminpanelen → fliken **Logg** → **Hämta senaste robotloggen**.
+
+Om Actions-hemligheterna inte är satta publiceras webbplatsen ändå enligt robotschemat, men live-loggen
+kan inte hämtas; byggögonblicksbilden visas fortfarande. Om du byter nyckel behöver du sätta en ny
+tillfällig `ROBOT_LOG_SETUP_KEY`, köra konfigurationsfunktionen igen och uppdatera GitHub-hemligheten.
+
+## 4. Inloggning, rotation och återställning
 
 - Lösenordet måste bytas efter **30 dagar**. Inloggning kräver då lösenordsbyte innan admin
   öppnas. En session gäller högst 8 timmar.
@@ -54,7 +74,7 @@ som äger Apps Script-projektet.
   Jag kan däremot guida dig genom återställningen här; koden ska bara komma till din egen
   återställningsadress och ska aldrig klistras in i chatten.
 
-## 4. Anslut den publika uppropsräknaren
+## 5. Anslut den publika uppropsräknaren
 
 För att besökares underskrifter ska sparas globalt:
 

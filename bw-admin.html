@@ -48,6 +48,13 @@ a{color:#0b4f6c}
 .hero p.lead{font-size:1.1rem;max-width:58ch;color:#e7f1f6;margin:0 0 6px}
 .hero.sub .wrap{padding-top:52px;padding-bottom:52px}
 .hero.sub h1{font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-greeting[hidden]{display:none!important}
+.holiday-greeting{padding:20px 0 0}
+.holiday-card{min-height:240px;display:flex;align-items:center;overflow:hidden;border-radius:22px;color:#fff;background-image:linear-gradient(90deg,rgba(6,48,70,.86),rgba(6,48,70,.24)),url("images/storhelg-hampetorp.jpg");background-size:cover;background-position:center 56%;box-shadow:0 12px 30px rgba(6,48,70,.12)}
+.holiday-copy{padding:clamp(24px,5vw,48px);max-width:64ch}
+.holiday-copy .kicker{color:#ffe0a6}
+.holiday-copy h2{color:#fff;margin:.35em 0 .25em;font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-copy p{color:#f2f7fa;font-size:1.04rem;margin:0;max-width:48ch}
 .kicker{display:inline-block;text-transform:uppercase;letter-spacing:.15em;font-size:.75rem;font-weight:700;color:var(--sun)}
 .btn{display:inline-block;background:var(--sun);color:#2c1c04;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;margin:14px 8px 0 0}
 .btn:hover{filter:brightness(1.06)}
@@ -71,6 +78,12 @@ p{margin:.55em 0}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
 .fact span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.admin-tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--deep);border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.admin-tab:hover{background:var(--sky)}
+.admin-tab[aria-selected="true"]{background:var(--lake);border-color:var(--deep);color:#fff}
+.admin-tab:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.admin-tab-panel[hidden]{display:none!important}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
 .grid2.wide-left{grid-template-columns:1.25fr 1fr}
 .list{padding-left:0;list-style:none;margin:14px 0}
@@ -274,6 +287,11 @@ footer a:hover{color:#fff;text-decoration:underline}
         <p><a href="https://github.com/Tokke2/Hampetorp/blob/main/upprop-backend/UPPROP.gs" target="_blank" rel="noopener">Öppna aktuell UPPROP.gs-kod på GitHub</a></p>
       </div>
       <p><button class="btn-sub" id="admin-logout" type="button" style="background:#5b7180">⎋ Logga ut från adminpanelen</button></p>
+      <div class="admin-tabs" role="tablist" aria-label="Adminpanelens flikar">
+        <button class="admin-tab" id="admin-tab-overview" type="button" role="tab" aria-selected="true" aria-controls="admin-overview-panel" tabindex="0" data-admin-tab="overview">Översikt</button>
+        <button class="admin-tab" id="admin-tab-logs" type="button" role="tab" aria-selected="false" aria-controls="admin-logs-panel" tabindex="-1" data-admin-tab="logs">Logg</button>
+      </div>
+      <div class="admin-tab-panel" id="admin-overview-panel" role="tabpanel" aria-labelledby="admin-tab-overview" data-admin-tab-panel="overview">
       <div class="sec-head"><span class="kicker">Besöksstatistik</span><h2>Besök på sidan</h2></div>
       <div class="facts">
         <div class="fact"><b id="bs-totalt">–</b><span>Totala visningar</span></div>
@@ -294,19 +312,6 @@ footer a:hover{color:#fff;text-decoration:underline}
         <div class="fact"><b>0</b><span>Väntande påminnelser</span></div>
         <div class="fact"><b>0</b><span>Arkiverade loggar (7 dagar)</span></div>
       </div>
-      <div class="notice blue" id="admin-loggoversikt" style="margin-top:18px">
-        <strong>Dagens loggfiler (3, direkt i log/):</strong> info-2026-12-14.log (0 rader), varning-2026-12-14.log (0 rader), fel-2026-12-14.log (0 rader)<br>
-        <strong>Senaste robotraden:</strong> <code>–</code>
-      </div>
-
-      <div class="sec-head" style="margin-top:36px"><span class="kicker">Fellogg</span><h2>Ej åtgärdade fel</h2></div>
-      <div class="notice" id="admin-logg-fel"><p>✅ Inga ej åtgärdade fel – allt är åtgärdat och rensat.</p></div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
-        <button class="btn-sub" id="admin-kopiera-loggar" type="button">⧉ Kopiera all loggtext</button>
-        <span id="admin-kopiera-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
-      </div>
-      <p style="font-size:.9rem;color:#5b7180">Knappen kopierar hela loggöversikten och felloggen som visas här. Felen ligger i <code>log/fel-samlad.log</code> och <strong>rensas automatiskt</strong> när samma nyckel åter loggas som åtgärdad. Dagliga loggar: <code>log/</code> (info, varning, fel) – arkiv i <code>log/arkiv/</code> i 7 dagar, sedan raderade.</p>
-
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
         <strong>Mejlläget: <span id="mail-mode-status">hämtar status…</span></strong>
@@ -374,19 +379,59 @@ footer a:hover{color:#fff;text-decoration:underline}
         </div>
       </div>
       <div class="ok" id="social-status" style="display:none"></div>
+      </div>
+      <div class="admin-tab-panel" id="admin-logs-panel" role="tabpanel" aria-labelledby="admin-tab-logs" data-admin-tab-panel="logs" hidden>
+        <div class="sec-head"><span class="kicker">Systemlogg</span><h2>Robotens loggar</h2></div>
+        <p class="lead2">Översikten nedan är en ögonblicksbild från senaste sidbygget. Hämta den skyddade, senaste robotloggen här när Apps Script och robotens GitHub-hemligheter har konfigurerats.</p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
+          <button class="btn-sub" id="admin-hamta-live-loggar" type="button">↻ Hämta senaste robotloggen</button>
+          <span id="admin-live-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
+        </div>
+        <div id="admin-live-loggar" class="notice" role="log" aria-live="polite" style="white-space:pre-wrap">Klicka på ”Hämta senaste robotloggen” för att läsa från Apps Script.</div>
+        <div class="notice blue" id="admin-loggoversikt" style="margin-top:18px">
+          <strong>Dagens loggfiler (3, direkt i log/):</strong> info-2026-12-26.log (0 rader), varning-2026-12-26.log (0 rader), fel-2026-12-26.log (0 rader)<br>
+          <strong>Senaste robotraden:</strong> <code>Logga in och hämta live-loggen för detaljer.</code>
+        </div>
+        <div class="sec-head" style="margin-top:30px"><span class="kicker">Fellogg</span><h2>Ej åtgärdade fel</h2></div>
+        <div class="notice" id="admin-logg-fel"><p>✅ Inga ej åtgärdade fel registrerade vid senaste bygget.</p></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
+          <button class="btn-sub" id="admin-kopiera-loggar" type="button">⧉ Kopiera all loggtext</button>
+          <span id="admin-kopiera-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
+        </div>
+        <p style="font-size:.9rem;color:#5b7180">Knappen kopierar hela loggöversikten och felloggen som visas här. Felen ligger i <code>log/fel-samlad.log</code> och rensas automatiskt när samma nyckel åter loggas som åtgärdad. Dagliga loggar finns i <code>log/</code> (info, varning, fel); arkivet i <code>log/arkiv/</code> behålls i 7 dagar.</p>
+      </div>
     </div>
   </div>
 </section>
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v12';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v13';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
   var adminUrlRow=document.getElementById('admin-url-row');
   var savedAdminUrl=localStorage.getItem('htp_server_url')||'';
   adminUrl.value=savedAdminUrl;
+  var adminTabs=Array.prototype.slice.call(document.querySelectorAll('[data-admin-tab]'));
+  var adminPanels=Array.prototype.slice.call(document.querySelectorAll('[data-admin-tab-panel]'));
+  function activateAdminTab(name,focus){
+    adminTabs.forEach(function(tab){
+      var active=tab.getAttribute('data-admin-tab')===name;
+      tab.setAttribute('aria-selected',active?'true':'false');tab.tabIndex=active?0:-1;
+      if(active&&focus)tab.focus();
+    });
+    adminPanels.forEach(function(panel){panel.hidden=panel.getAttribute('data-admin-tab-panel')!==name;});
+  }
+  adminTabs.forEach(function(tab,index){
+    tab.addEventListener('click',function(){activateAdminTab(tab.getAttribute('data-admin-tab'),false);});
+    tab.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        e.preventDefault();var next=(index+(e.key==='ArrowRight'?1:adminTabs.length-1))%adminTabs.length;
+        activateAdminTab(adminTabs[next].getAttribute('data-admin-tab'),true);
+      }
+    });
+  });
   if(savedAdminUrl){adminUrlRow.style.display='none';document.getElementById('admin-url-change').style.display='inline-block';}
   document.getElementById('admin-url-change').onclick=function(){
     adminUrlRow.style.display='block';this.style.display='none';adminUrl.focus();
@@ -518,12 +563,30 @@ footer a:hover{color:#fff;text-decoration:underline}
     var status=document.getElementById('admin-kopiera-loggar-status');
     var overview=document.getElementById('admin-loggoversikt');
     var errors=document.getElementById('admin-logg-fel');
+    var live=document.getElementById('admin-live-loggar');
     var text='HAMPETORP – LOGGÖVERSIKT\n'+(overview?overview.innerText||overview.textContent:'')+
-      '\n\nEJ ÅTGÄRDADE FEL\n'+(errors?errors.innerText||errors.textContent:'');
+      '\n\nEJ ÅTGÄRDADE FEL\n'+(errors?errors.innerText||errors.textContent:'')+
+      '\n\nLIVE-LOGG\n'+(live?live.innerText||live.textContent:'');
     function done(ok){status.textContent=ok?'Loggtext kopierad – klistra in den där du felsöker.':'Kunde inte kopiera automatiskt. Markera loggtexten och kopiera manuellt.';}
     if(navigator.clipboard&&window.isSecureContext){
       navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(kopieraLoggtextFallback(text));});
     }else done(kopieraLoggtextFallback(text));
+  };
+  document.getElementById('admin-hamta-live-loggar').onclick=function(){
+    var status=document.getElementById('admin-live-loggar-status');
+    var output=document.getElementById('admin-live-loggar');
+    status.textContent='Hämtar från Apps Script…';
+    api('/api/admin-robot-logs',{}).then(function(d){
+      if(!d.ok){status.textContent=d.fel||'Loggen kunde inte hämtas.';return;}
+      var lines=['Senast mottagen: '+(d.updatedAt?new Date(d.updatedAt).toLocaleString('sv-SE'):'inte ännu'),''];
+      (d.entries||[]).forEach(function(entry){
+        lines.push('['+(entry.timestamp||'okänd tid')+'] ['+(entry.level||'info').toUpperCase()+'] '+(entry.text||''));
+      });
+      output.textContent=lines.join('\n');
+      status.textContent=(d.entries||[]).length?'Live-logg uppdaterad.':'Ingen robotlogg har synkats ännu.';
+    }).catch(function(){
+      status.textContent='Kunde inte nå Apps Script. Kontrollera URL, nyckel och att backendversionen admin-robot-log-v13 är driftsatt.';
+    });
   };
   if(ADMIN_TOKEN){
     try{api('/api/hamta',{}).then(function(d){
