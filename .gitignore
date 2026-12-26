@@ -1,0 +1,8 @@
+# Python runtime artifacts
+__pycache__/
+*.py[cod]
+
+# Local-only logs and credentials/data
+log/
+smtp.json
+underskrifter.json

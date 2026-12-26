@@ -24,6 +24,7 @@ Användning:
 import argparse
 import html
 import json
+import os
 import re
 import subprocess
 import sys
@@ -52,6 +53,7 @@ EVENT_GRACE_DAYS = 3    # evenemang tas bort när de är mer än 3 dagar passera
 REMINDER_DAYS = 7       # påminnelse på e-post efter 7 dagar (osåld)
 UNSOLD_DAYS = 14        # osåld annons tas bort efter 14 dagar
 SOLD_DAYS = 3           # såld annons tas bort 3 dagar efter markeringen
+NYHETER_UTESLUTNA = ("askersund",)  # utanför det bevakade lokala området
 
 
 def load(path: Path) -> dict:
@@ -138,6 +140,13 @@ def _datum_rss(text: str) -> str:
         return date.today().isoformat()
 
 
+def _nyhet_utesluten(item: dict) -> bool:
+    """Uteslut artiklar om platser utanför det valda bevakningsområdet."""
+    text = " ".join(str(item.get(field, "") or "") for field in
+                    ("titel", "lank", "beskrivning", "kalla")).casefold()
+    return any(ort in text for ort in NYHETER_UTESLUTNA)
+
+
 def importera_rss(nytt_data: dict, kalla: dict) -> int:
     """Hämta RSS-items som matchar nyckelord -> nytt.json (info om området)."""
     root = ET.fromstring(_hamta(kalla["url"]))
@@ -147,6 +156,8 @@ def importera_rss(nytt_data: dict, kalla: dict) -> int:
         items = root.findall(".//a:entry", ns)
     nyckelord = [n.lower() for n in kalla.get("nyckelord", [])]
     nytt_data.setdefault("nytt", [])
+    # Rensa även gamla träffar från uteslutna orter, så de inte ligger kvar i flödet.
+    nytt_data["nytt"] = [n for n in nytt_data["nytt"] if not _nyhet_utesluten(n)]
     kanda = {n.get("lank") for n in nytt_data["nytt"]}
     nya = 0
     for it in items[:40]:
@@ -162,6 +173,9 @@ def importera_rss(nytt_data: dict, kalla: dict) -> int:
             lank = (it.findtext("link") or "").strip()
             datum_raw = (it.findtext("pubDate") or "").strip()
         if not titel or not lank or lank in kanda:
+            continue
+        if _nyhet_utesluten({"titel": titel, "lank": lank, "beskrivning": beskr,
+                            "kalla": kalla.get("namn", kalla["url"])}):
             continue
         text = re.sub(r"<[^>]+>", " ", titel + " " + beskr).lower()
         if nyckelord and not any(nk in text for nk in nyckelord):
@@ -225,14 +239,19 @@ def importera():
     nya_nytt = 0
     if k.get("rss"):
         nytt_data = load(NYTT)
+        rss_fel = 0
         for src in k["rss"]:
             try:
                 nya_nytt += importera_rss(nytt_data, src)
             except Exception as exc:
+                rss_fel += 1
                 logg.logga("fel", f"RSS {src.get('namn', '?')} misslyckades: {exc}", nyckel="import:rss")
         if nya_nytt:
-            nytt_data["senast_uppdaterad"] = datetime.now().isoformat(timespec="minutes")
-            save(NYTT, nytt_data)
+            nytt_data["senast_uppdaterad"] = datetime.now().astimezone().isoformat(timespec="minutes")
+        nytt_data["senast_kontrollerad"] = datetime.now().astimezone().isoformat(timespec="minutes")
+        nytt_data["kontroll_fel"] = rss_fel
+        # Save even when there are no new stories, so the visible check time stays truthful.
+        save(NYTT, nytt_data)
     nya_ev = 0
     if k.get("ics"):
         ev = load(EVENTS)
@@ -318,6 +337,65 @@ def rebuild() -> None:
     )
 
 
+def _scrub_log_message(line: str) -> str:
+    line = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[e-post dold]", line)
+    line = re.sub(r"(?i)(bearer\s+)\S+", r"\1[dolt]", line)
+    return re.sub(r"(?i)((?:token|password|losen|secret|key)[=:]\s*)[^\s&]+", r"\1[dolt]", line)
+
+
+def _loggar_for_synk() -> list:
+    """Return a small, scrubbed batch of recent log lines for the protected admin API."""
+    idag = date.today().isoformat()
+    entries = []
+    for level in ("info", "varning", "fel"):
+        path = BASE / "log" / f"{level}-{idag}.log"
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines()[-20:]:
+            if not line.strip():
+                continue
+            timestamp = line[1:20] if line.startswith("[") and len(line) > 20 else ""
+            entries.append({"timestamp": timestamp, "level": level,
+                            "text": _scrub_log_message(line)[:240]})
+    path = BASE / "log" / "fel-samlad.log"
+    if path.exists():
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]:
+            if not line.strip():
+                continue
+            timestamp = line[1:20] if line.startswith("[") and len(line) > 20 else ""
+            entries.append({"timestamp": timestamp, "level": "fel-samlad",
+                            "text": _scrub_log_message(line)[:240]})
+    return sorted(entries, key=lambda item: item["timestamp"])[-25:]
+
+
+def synka_loggar_med_admin() -> bool:
+    """Push recent scrubbed log entries to Apps Script when the optional secrets exist."""
+    url = os.environ.get("UPPROP_BACKEND_URL", "").strip()
+    key = os.environ.get("ROBOT_LOG_KEY", "")
+    if not url or not key:
+        return False
+    if not (url.startswith("https://script.google.com/macros/s/") and url.endswith("/exec")):
+        print("[robot-log] Loggsynk hoppades över: ogiltig Apps Script-URL.", file=sys.stderr)
+        return False
+    payload = json.dumps({"action": "robot-logs-ingest", "robotKey": key,
+                          "entries": _loggar_for_synk()}, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(url, data=payload,
+                                     headers={"Content-Type": "text/plain;charset=utf-8"},
+                                     method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            result = json.loads(response.read().decode("utf-8", "replace"))
+        if not result.get("ok"):
+            print("[robot-log] Backend avvisade loggsynken. Kontrollera nyckel och GAS-version.", file=sys.stderr)
+            return False
+        print(f"[robot-log] Synkade {result.get('count', 0)} loggrader till admin.", flush=True)
+        return True
+    except Exception:
+        # Do not print exception details: request/response diagnostics can contain sensitive data.
+        print("[robot-log] Loggsynken misslyckades; webbplatskörningen fortsätter.", file=sys.stderr)
+        return False
+
+
 def cycle() -> None:
     logg.rotera()
     try:
@@ -346,6 +424,7 @@ def cycle() -> None:
     )
     logg.logga("info", msg, nyckel="robot:cykel")
     print(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}", flush=True)
+    synka_loggar_med_admin()
 
 
 def add_event(args) -> None:

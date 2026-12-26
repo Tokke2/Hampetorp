@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-mail-preview-v12';
+var BACKEND_VERSION = 'admin-robot-log-v13';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -99,6 +99,66 @@ function notifyAdmin(subject, text) {
   if (!to) return false;
   MailApp.sendEmail({to: to, subject: subject, body: text});
   return true;
+}
+
+// Temporär engångsnyckel läggs i Script Properties och hashas sedan bort från klartext.
+function configureRobotLogKey() {
+  var p = props();
+  var key = String(p.getProperty('ROBOT_LOG_SETUP_KEY') || '');
+  if (key.length < 32) throw new Error('ROBOT_LOG_SETUP_KEY måste vara minst 32 tecken.');
+  p.setProperty('robot_log_key_hash', hashSecret(key, 'robot-log'));
+  p.deleteProperty('ROBOT_LOG_SETUP_KEY');
+  return 'Robotens loggnyckel är konfigurerad; engångsvärdet har raderats.';
+}
+
+function adminRobotLogs(d) {
+  if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
+  var p = props(), entries = [];
+  try { entries = JSON.parse(p.getProperty('robot_log_entries') || '[]'); } catch (err) {}
+  return {ok: true, entries: entries, updatedAt: p.getProperty('robot_log_updated') || ''};
+}
+
+function ingestRobotLogs(d) {
+  var p = props(), expected = p.getProperty('robot_log_key_hash') || '';
+  var supplied = String(d.robotKey || '');
+  if (!expected || !supplied || hashSecret(supplied, 'robot-log') !== expected) {
+    return {ok: false, fel: 'robotlogg ej konfigurerad eller ogiltig nyckel'};
+  }
+  if (!d.entries || Object.prototype.toString.call(d.entries) !== '[object Array]') {
+    return {ok: false, fel: 'loggrader saknas'};
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return {ok: false, fel: 'loggen är upptagen – försök igen'};
+  try {
+    var old = [];
+    try { old = JSON.parse(p.getProperty('robot_log_entries') || '[]'); } catch (err) {}
+    var fresh = d.entries.filter(function (item) {
+      return item && typeof item === 'object';
+    }).slice(-25).map(function (item) {
+      var level = String(item.level || '').toLowerCase();
+      if (['info', 'varning', 'fel', 'fel-samlad'].indexOf(level) < 0) level = 'info';
+      var text = String(item.text || '').replace(/[\r\n]/g, ' ').slice(0, 240)
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[e-post dold]')
+        .replace(/(bearer\s+)\S+/gi, '$1[dolt]')
+        .replace(/((?:token|password|losen|secret|key)[=:]\s*)[^\s&]+/gi, '$1[dolt]');
+      return {timestamp: String(item.timestamp || '').slice(0, 40), level: level, text: text};
+    }).filter(function (item) { return item.text; });
+    var merged = old.concat(fresh).filter(function (item, index, all) {
+      var signature = String(item.timestamp || '') + '|' + String(item.level || '') + '|' + String(item.text || '');
+      return all.findIndex(function (candidate) {
+        return String(candidate.timestamp || '') + '|' + String(candidate.level || '') + '|' + String(candidate.text || '') === signature;
+      }) === index;
+    }).slice(-40);
+    var serialized = JSON.stringify(merged);
+    while (Utilities.newBlob(serialized, 'application/json').getBytes().length > 7500 && merged.length > 1) {
+      merged.shift(); serialized = JSON.stringify(merged);
+    }
+    p.setProperty('robot_log_entries', serialized);
+    p.setProperty('robot_log_updated', new Date().toISOString());
+    return {ok: true, count: fresh.length};
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Körs manuellt av skriptägaren en gång i Apps Script-editorn för att godkänna mejlbehörighet.
@@ -598,6 +658,10 @@ function politikerMeddelande(niva, total) {
     'Vi vill också att kommunen redovisar beslutsunderlag och efterfrågan för större satsningar, till exempel Citylinjen: ' +
     'vilket behov ska satsningen lösa, hur har invånarnas efterfrågan undersökts, vad är den totala kostnaden och ' +
     'hur har finansiering, alternativ och löpande drift vägts mot vardagsnära behov i landsbygden?\n\n' +
+    'El- och drivmedelspriser beslutas inte av kommunen, men slår hårt mot hushåll som behöver bil när ' +
+    'kollektivtrafiken inte räcker till. Hur väger kommunen och regionen in hushållens vardagskostnader ' +
+    'när de planerar kollektivtrafik, service och andra investeringar? Vilka realistiska alternativ kan ' +
+    'minska bilberoendet för boende på landsbygden?\n\n' +
     'Uppropet och den aktuella räknaren finns här: ' + url;
   var underlag = hamtaNyaKallor();
   if (underlag.length) {
@@ -913,9 +977,11 @@ function doPost(e) {
   var d = lasData(e);
   try {
     var action = d.action || '';
+    if (action === 'robot-logs-ingest') return svar(ingestRobotLogs(d));
     if (action === 'admin-setup') return svar(adminSetup(d));
     if (action === 'admin-login') return svar(adminLogin(d));
     if (action === 'admin-mail-mode') return svar(adminMailMode(d));
+    if (action === 'admin-robot-logs') return svar(adminRobotLogs(d));
     if (action === 'admin-set-mail-mode') return svar(adminSetMailMode(d));
     if (action === 'admin-change-password') return svar(adminChangePassword(d));
     if (action === 'admin-logout') return svar(adminLogout(d));

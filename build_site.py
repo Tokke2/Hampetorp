@@ -78,6 +78,13 @@ a{color:#0b4f6c}
 .hero p.lead{font-size:1.1rem;max-width:58ch;color:#e7f1f6;margin:0 0 6px}
 .hero.sub .wrap{padding-top:52px;padding-bottom:52px}
 .hero.sub h1{font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-greeting[hidden]{display:none!important}
+.holiday-greeting{padding:20px 0 0}
+.holiday-card{min-height:240px;display:flex;align-items:center;overflow:hidden;border-radius:22px;color:#fff;background-image:linear-gradient(90deg,rgba(6,48,70,.86),rgba(6,48,70,.24)),url("images/storhelg-hampetorp.jpg");background-size:cover;background-position:center 56%;box-shadow:0 12px 30px rgba(6,48,70,.12)}
+.holiday-copy{padding:clamp(24px,5vw,48px);max-width:64ch}
+.holiday-copy .kicker{color:#ffe0a6}
+.holiday-copy h2{color:#fff;margin:.35em 0 .25em;font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-copy p{color:#f2f7fa;font-size:1.04rem;margin:0;max-width:48ch}
 .kicker{display:inline-block;text-transform:uppercase;letter-spacing:.15em;font-size:.75rem;font-weight:700;color:var(--sun)}
 .btn{display:inline-block;background:var(--sun);color:#2c1c04;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;margin:14px 8px 0 0}
 .btn:hover{filter:brightness(1.06)}
@@ -101,6 +108,12 @@ p{margin:.55em 0}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
 .fact span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.admin-tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--deep);border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.admin-tab:hover{background:var(--sky)}
+.admin-tab[aria-selected="true"]{background:var(--lake);border-color:var(--deep);color:#fff}
+.admin-tab:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.admin-tab-panel[hidden]{display:none!important}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
 .grid2.wide-left{grid-template-columns:1.25fr 1fr}
 .list{padding-left:0;list-style:none;margin:14px 0}
@@ -779,14 +792,21 @@ ADS_HTML, ADS_STAMP = load_ads()
 def load_nytt():
     """Läser nytt.json (importerat av roboten) – nyhetslista på startsidan."""
     empty = ('<p style="background:#f7fafb;border:1px solid var(--line);border-radius:10px;padding:12px 14px">'
-             '🤖 <strong>Inget importerat ännu.</strong> När roboten hittar nya nyheter och händelser '
-             'om Hampetorp med omnejd dyker de upp här.</p>')
+             '<strong>Inga aktuella nyheter från det bevakade närområdet just nu.</strong> '
+             'Nya relevanta träffar visas här när de publiceras.</p>')
     p = BASE / "nytt.json"
     if not p.exists():
-        return empty, "–"
+        return empty, "inte kontrollerat ännu"
     data = json.loads(p.read_text(encoding="utf-8"))
+    stamp = data.get("senast_kontrollerad") or "inte kontrollerat ännu"
+    if data.get("kontroll_fel"):
+        stamp += " · minst en källa kunde inte hämtas"
     rows = []
-    for n in data.get("nytt", [])[:6]:
+    # Defensiv visningsfiltrering: även äldre nytt.json-träffar från Askersund ska aldrig visas.
+    news_items = [n for n in data.get("nytt", [])
+                  if "askersund" not in " ".join(str(n.get(k, "") or "")
+                      for k in ("titel", "lank", "beskrivning", "kalla")).casefold()]
+    for n in news_items[:6]:
         titel = html.escape(n.get("titel", ""))
         lank = n.get("lank", "")
         kalla = html.escape(n.get("kalla", ""))
@@ -801,8 +821,8 @@ def load_nytt():
             f'{link}<br><small style="color:#5b7180">{beskr}</small></li>'
         )
     if not rows:
-        return empty, "–"
-    return ('<ul class="nytt-lista">' + "".join(rows) + "</ul>"), data.get("senast_uppdaterad", "–")
+        return empty, stamp
+    return ('<ul class="nytt-lista">' + "".join(rows) + "</ul>"), stamp
 
 
 NYTT_HTML, NYTT_STAMP = load_nytt()
@@ -977,12 +997,8 @@ def admin_status():
             n = len([r for r in f.read_text(encoding="utf-8").splitlines() if r.strip()])
         dagens.append(f"{niva}-{idag}.log ({n} rader)")
 
-    senaste = "–"
-    info = logg_dir / f"info-{idag}.log"
-    if info.exists():
-        rader = [r for r in info.read_text(encoding="utf-8").splitlines() if r.strip()]
-        if rader:
-            senaste = rader[-1]
+    # Loggrader visas bara via Apps Scripts skyddade API; bädda inte in privata rader i HTML-källan.
+    senaste = "Logga in och hämta live-loggen för detaljer."
 
     paminnelser = 0
     for ad in ads.get("annonser", []):
@@ -997,11 +1013,10 @@ def admin_status():
             paminnelser += 1
 
     if not fel_rader:
-        fel_html = "<p>✅ Inga ej åtgärdade fel – allt är åtgärdat och rensat.</p>"
+        fel_html = "<p>✅ Inga ej åtgärdade fel registrerade vid senaste bygget.</p>"
     else:
-        fel_html = "<ul class='list tight'>" + "".join(
-            f"<li>{html.escape(r)}</li>" for r in fel_rader
-        ) + "</ul>"
+        fel_html = (f"<p>⚠️ {len(fel_rader)} ej åtgärdade fel registrerade vid senaste bygget. "
+                    "Hämta de skyddade detaljerna med knappen för live-logg.</p>")
 
     return {
         "evenemang": len(ev.get("evenemang", [])),
@@ -1084,6 +1099,11 @@ ADMIN = """
         <p><a href="https://github.com/Tokke2/Hampetorp/blob/main/upprop-backend/UPPROP.gs" target="_blank" rel="noopener">Öppna aktuell UPPROP.gs-kod på GitHub</a></p>
       </div>
       <p><button class="btn-sub" id="admin-logout" type="button" style="background:#5b7180">⎋ Logga ut från adminpanelen</button></p>
+      <div class="admin-tabs" role="tablist" aria-label="Adminpanelens flikar">
+        <button class="admin-tab" id="admin-tab-overview" type="button" role="tab" aria-selected="true" aria-controls="admin-overview-panel" tabindex="0" data-admin-tab="overview">Översikt</button>
+        <button class="admin-tab" id="admin-tab-logs" type="button" role="tab" aria-selected="false" aria-controls="admin-logs-panel" tabindex="-1" data-admin-tab="logs">Logg</button>
+      </div>
+      <div class="admin-tab-panel" id="admin-overview-panel" role="tabpanel" aria-labelledby="admin-tab-overview" data-admin-tab-panel="overview">
       <div class="sec-head"><span class="kicker">Besöksstatistik</span><h2>Besök på sidan</h2></div>
       <div class="facts">
         <div class="fact"><b id="bs-totalt">–</b><span>Totala visningar</span></div>
@@ -1104,19 +1124,6 @@ ADMIN = """
         <div class="fact"><b>{{PAMINNELSER}}</b><span>Väntande påminnelser</span></div>
         <div class="fact"><b>{{ARKIV_LOGGAR}}</b><span>Arkiverade loggar (7 dagar)</span></div>
       </div>
-      <div class="notice blue" id="admin-loggoversikt" style="margin-top:18px">
-        <strong>Dagens loggfiler (3, direkt i log/):</strong> {{DAGENS_LOGGAR}}<br>
-        <strong>Senaste robotraden:</strong> <code>{{SENASTE_INFO}}</code>
-      </div>
-
-      <div class="sec-head" style="margin-top:36px"><span class="kicker">Fellogg</span><h2>Ej åtgärdade fel</h2></div>
-      <div class="notice" id="admin-logg-fel">{{FEL_RADER}}</div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
-        <button class="btn-sub" id="admin-kopiera-loggar" type="button">⧉ Kopiera all loggtext</button>
-        <span id="admin-kopiera-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
-      </div>
-      <p style="font-size:.9rem;color:#5b7180">Knappen kopierar hela loggöversikten och felloggen som visas här. Felen ligger i <code>log/fel-samlad.log</code> och <strong>rensas automatiskt</strong> när samma nyckel åter loggas som åtgärdad. Dagliga loggar: <code>log/</code> (info, varning, fel) – arkiv i <code>log/arkiv/</code> i 7 dagar, sedan raderade.</p>
-
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
         <strong>Mejlläget: <span id="mail-mode-status">hämtar status…</span></strong>
@@ -1184,19 +1191,59 @@ ADMIN = """
         </div>
       </div>
       <div class="ok" id="social-status" style="display:none"></div>
+      </div>
+      <div class="admin-tab-panel" id="admin-logs-panel" role="tabpanel" aria-labelledby="admin-tab-logs" data-admin-tab-panel="logs" hidden>
+        <div class="sec-head"><span class="kicker">Systemlogg</span><h2>Robotens loggar</h2></div>
+        <p class="lead2">Översikten nedan är en ögonblicksbild från senaste sidbygget. Hämta den skyddade, senaste robotloggen här när Apps Script och robotens GitHub-hemligheter har konfigurerats.</p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
+          <button class="btn-sub" id="admin-hamta-live-loggar" type="button">↻ Hämta senaste robotloggen</button>
+          <span id="admin-live-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
+        </div>
+        <div id="admin-live-loggar" class="notice" role="log" aria-live="polite" style="white-space:pre-wrap">Klicka på ”Hämta senaste robotloggen” för att läsa från Apps Script.</div>
+        <div class="notice blue" id="admin-loggoversikt" style="margin-top:18px">
+          <strong>Dagens loggfiler (3, direkt i log/):</strong> {{DAGENS_LOGGAR}}<br>
+          <strong>Senaste robotraden:</strong> <code>{{SENASTE_INFO}}</code>
+        </div>
+        <div class="sec-head" style="margin-top:30px"><span class="kicker">Fellogg</span><h2>Ej åtgärdade fel</h2></div>
+        <div class="notice" id="admin-logg-fel">{{FEL_RADER}}</div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
+          <button class="btn-sub" id="admin-kopiera-loggar" type="button">⧉ Kopiera all loggtext</button>
+          <span id="admin-kopiera-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
+        </div>
+        <p style="font-size:.9rem;color:#5b7180">Knappen kopierar hela loggöversikten och felloggen som visas här. Felen ligger i <code>log/fel-samlad.log</code> och rensas automatiskt när samma nyckel åter loggas som åtgärdad. Dagliga loggar finns i <code>log/</code> (info, varning, fel); arkivet i <code>log/arkiv/</code> behålls i 7 dagar.</p>
+      </div>
     </div>
   </div>
 </section>
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-mail-preview-v12';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v13';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
   var adminUrlRow=document.getElementById('admin-url-row');
   var savedAdminUrl=localStorage.getItem('htp_server_url')||'';
   adminUrl.value=savedAdminUrl;
+  var adminTabs=Array.prototype.slice.call(document.querySelectorAll('[data-admin-tab]'));
+  var adminPanels=Array.prototype.slice.call(document.querySelectorAll('[data-admin-tab-panel]'));
+  function activateAdminTab(name,focus){
+    adminTabs.forEach(function(tab){
+      var active=tab.getAttribute('data-admin-tab')===name;
+      tab.setAttribute('aria-selected',active?'true':'false');tab.tabIndex=active?0:-1;
+      if(active&&focus)tab.focus();
+    });
+    adminPanels.forEach(function(panel){panel.hidden=panel.getAttribute('data-admin-tab-panel')!==name;});
+  }
+  adminTabs.forEach(function(tab,index){
+    tab.addEventListener('click',function(){activateAdminTab(tab.getAttribute('data-admin-tab'),false);});
+    tab.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+        e.preventDefault();var next=(index+(e.key==='ArrowRight'?1:adminTabs.length-1))%adminTabs.length;
+        activateAdminTab(adminTabs[next].getAttribute('data-admin-tab'),true);
+      }
+    });
+  });
   if(savedAdminUrl){adminUrlRow.style.display='none';document.getElementById('admin-url-change').style.display='inline-block';}
   document.getElementById('admin-url-change').onclick=function(){
     adminUrlRow.style.display='block';this.style.display='none';adminUrl.focus();
@@ -1328,12 +1375,30 @@ ADMIN = """
     var status=document.getElementById('admin-kopiera-loggar-status');
     var overview=document.getElementById('admin-loggoversikt');
     var errors=document.getElementById('admin-logg-fel');
+    var live=document.getElementById('admin-live-loggar');
     var text='HAMPETORP – LOGGÖVERSIKT\\n'+(overview?overview.innerText||overview.textContent:'')+
-      '\\n\\nEJ ÅTGÄRDADE FEL\\n'+(errors?errors.innerText||errors.textContent:'');
+      '\\n\\nEJ ÅTGÄRDADE FEL\\n'+(errors?errors.innerText||errors.textContent:'')+
+      '\\n\\nLIVE-LOGG\\n'+(live?live.innerText||live.textContent:'');
     function done(ok){status.textContent=ok?'Loggtext kopierad – klistra in den där du felsöker.':'Kunde inte kopiera automatiskt. Markera loggtexten och kopiera manuellt.';}
     if(navigator.clipboard&&window.isSecureContext){
       navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(kopieraLoggtextFallback(text));});
     }else done(kopieraLoggtextFallback(text));
+  };
+  document.getElementById('admin-hamta-live-loggar').onclick=function(){
+    var status=document.getElementById('admin-live-loggar-status');
+    var output=document.getElementById('admin-live-loggar');
+    status.textContent='Hämtar från Apps Script…';
+    api('/api/admin-robot-logs',{}).then(function(d){
+      if(!d.ok){status.textContent=d.fel||'Loggen kunde inte hämtas.';return;}
+      var lines=['Senast mottagen: '+(d.updatedAt?new Date(d.updatedAt).toLocaleString('sv-SE'):'inte ännu'),''];
+      (d.entries||[]).forEach(function(entry){
+        lines.push('['+(entry.timestamp||'okänd tid')+'] ['+(entry.level||'info').toUpperCase()+'] '+(entry.text||''));
+      });
+      output.textContent=lines.join('\\n');
+      status.textContent=(d.entries||[]).length?'Live-logg uppdaterad.':'Ingen robotlogg har synkats ännu.';
+    }).catch(function(){
+      status.textContent='Kunde inte nå Apps Script. Kontrollera URL, nyckel och att backendversionen admin-robot-log-v13 är driftsatt.';
+    });
   };
   if(ADMIN_TOKEN){
     try{api('/api/hamta',{}).then(function(d){
@@ -1590,6 +1655,47 @@ INDEX = """
   </div>
 </header>
 
+<section class="holiday-greeting" id="holiday-greeting" hidden aria-live="polite">
+  <div class="wrap">
+    <div class="holiday-card">
+      <div class="holiday-copy">
+        <span class="kicker">En hälsning från Hampetorp</span>
+        <h2 id="holiday-title">Glad storhelg!</h2>
+        <p>Vi önskar alla boende, besökare och vänner en fin helg.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+(function(){
+  var now=new Date(), y=now.getFullYear(), m=now.getMonth(), d=now.getDate();
+  function key(date){return date.getFullYear()*10000+(date.getMonth()+1)*100+date.getDate();}
+  function todayKey(){return y*10000+(m+1)*100+d;}
+  function inRange(start,end){return todayKey()>=key(start)&&todayKey()<=key(end);}
+  function easterSunday(year){
+    var a=year%19,b=Math.floor(year/100),c=year%100,dd=Math.floor(b/4),e=b%4;
+    var f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-dd-g+15)%30;
+    var i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,mm=Math.floor((a+11*h+22*l)/451);
+    var month=Math.floor((h+l-7*mm+114)/31)-1,day=(h+l-7*mm+114)%31+1;
+    return new Date(year,month,day);
+  }
+  function shift(date,days){return new Date(date.getFullYear(),date.getMonth(),date.getDate()+days);}
+  var easter=easterSunday(y), greeting='';
+  if(inRange(new Date(y,11,27),new Date(y+1,0,2))||(m===0&&d<=2)) greeting='Gott nytt år!';
+  else if(inRange(new Date(y,11,13),new Date(y,11,26))) greeting='God jul!';
+  else if(inRange(shift(easter,-7),shift(easter,1))) greeting='Glad påsk!';
+  else {
+    var midsummer=new Date(y,5,19);
+    midsummer.setDate(midsummer.getDate()+(5-midsummer.getDay()+7)%7);
+    if(inRange(shift(midsummer,-6),shift(midsummer,2))) greeting='Glad midsommar!';
+  }
+  if(greeting){
+    document.getElementById('holiday-title').textContent=greeting;
+    document.getElementById('holiday-greeting').hidden=false;
+  }
+})();
+</script>
+
 <section>
   <div class="wrap">
     <div class="sec-head">
@@ -1601,10 +1707,9 @@ INDEX = """
     <div class="facts">
       <div class="fact"><b>306</b><span>Invånare (2023)</span></div>
       <div class="fact"><b>136 ha</b><span>Areal (2023)</span></div>
-      <div class="fact"><b>59.1449° N</b><span>15.6641° E</span></div>
+      <div class="fact"><b>59.1449° N · 15.6641° E</b><span>Koordinater</span></div>
       <div class="fact"><b>483 km²</b><span>Hjälmarens yta</span></div>
       <div class="fact"><b>Riksväg 52</b><span>Genomfart</span></div>
-      <div class="fact"><b>★★★</b><span>EU-bad · säsong 2026</span></div>
     </div>
   </div>
 </section>
@@ -1632,12 +1737,11 @@ INDEX = """
 <section>
   <div class="wrap">
     <div class="sec-head">
-      <span class="kicker">Robotens flöde</span>
       <h2>Nytt från Hampetorp &amp; omnejd</h2>
     </div>
     <p class="lead">Roboten importerar aktuella nyheter och händelser från källor i Örebroregionen – här visas de senaste träffarna om byn, Hjälmen och omnejden.</p>
     {{NYTT_RADER}}
-    <p style="font-size:.85rem;color:#8aa0ad">Uppdaterad: {{NYTT_STAMP}} · Varje artikel länkar till sin källa (öppnas i ny flik).</p>
+    <p style="font-size:.85rem;color:#8aa0ad">Senast kontrollerat: {{NYTT_STAMP}} · Varje artikel länkar till sin källa (öppnas i ny flik).</p>
   </div>
 </section>
 
@@ -1658,7 +1762,7 @@ INDEX = """
       <h2>Tre skäl att besöka Hampetorp</h2>
     </div>
     <div class="cards">
-      <div class="card"><span class="ico">🏖️</span><h3>Badplats vid Hjälmen</h3><p>Sandstrand med bryggor, grillplatser och beachvolleyboll – EU-bad med klassificering ★★★.</p><a class="more" href="aktiviteter.html">Mer om badplatsen →</a></div>
+      <div class="card"><span class="ico">🏖️</span><h3>Badplats vid Hjälmen</h3><p>Sandstrand med bryggor, grillplatser och beachvolleyboll vid Hjälmarens södra strand.</p><a class="more" href="aktiviteter.html">Mer om badplatsen →</a></div>
       <div class="card"><span class="ico">⚓</span><h3>Hamn &amp; färja</h3><p>Gästhamn med bojplats och färja till Vinön – bas för båtliv och utflykter på Sveriges fjärde största sjö.</p><a class="more" href="aktiviteter.html">Mer om vattnet →</a></div>
       <div class="card"><span class="ico">🥏</span><h3>Aktiviteter för alla</h3><p>Discgolf, minigolf, lekpark, camping och natur året runt i en levande fritidsby.</p><a class="more" href="aktiviteter.html">Se alla aktiviteter →</a></div>
     </div>
@@ -2259,14 +2363,18 @@ UPPROP = """
 </header>
 <section>
   <div class="wrap" style="max-width:840px">
-    <p class="lead">Hampetorp är en av kommunens södra fritidsbyar vid Hjälmarens strand. Här bor
-    människor året runt och tusentals besökare passerar under säsongen. Vi vill att kommunen satsar
-    på det som faktiskt används – och frågar invånarna innan en enda krona läggs på något de inte
-    bett om.</p>
+    <p class="lead">Hampetorp är en av kommunens södra orter vid Hjälmaren. Här bor människor året
+    runt, men kollektivtrafiken når inte längre hela vägen och bilen är ofta nödvändig för arbete,
+    skola, vård och inköp. När el- och bränslekostnaderna stiger märks det direkt i hushållens
+    ekonomi. Vi ber kommunen och regionen att väga in den verkligheten när de planerar service,
+    vägar och kollektivtrafik – och att låta boende vara med innan större beslut fattas.</p>
 
-    <h2>🚨 Senaste besluten – och löftena som bröts</h2>
-    <p>Beslut i Örebro kommun som drabbar landsorten – med källa, vad politikerna sa och vad
-    som faktiskt hände. Nya beslut publiceras här löpande.</p>
+    <h2>Beslut och prioriteringar som märks på landsbygden</h2>
+    <p>Här samlar vi de beslut och uppgifter som ligger bakom uppropet: kommunens sparkrav,
+    större investeringar, vägunderhåll, indragna busslinjer och skolnedläggningar. Varje notis
+    länkar till sina källor. Vi skiljer på vad källan uppger och vilka frågor vi tycker att
+    beslutsfattarna behöver besvara; uppgifterna i notiserna är inte i sig bevis för att en
+    viss satsning har orsakat en annan nedskärning.</p>
     {{BESLUT_RADER}}
     <p style="font-size:.85rem;color:#8aa0ad">Uppdaterad: {{BESLUT_STAMP}}</p>
 
@@ -2314,6 +2422,9 @@ UPPROP = """
       i landsbygden, vad åtgärderna kostar och vilka som ansvarar för dem.</li>
       <li><strong>Fråga dem som berörs.</strong> Ta in synpunkter från boende och föreningar innan
       nya större satsningar beslutas – även när det gäller konst och gestaltning.</li>
+      <li><strong>Ta vardagskostnaderna på allvar.</strong> El- och bränslepriser sätts inte av
+      kommunen, men de påverkar särskilt dem som saknar fungerande alternativ till bilen. Redovisa
+      hur kommunen och regionen väger in hushållens kostnader när service och kollektivtrafik planeras.</li>
       <li><strong>Prioritera efter nytta och skick.</strong> Beskriv hur kommunen väger säkerhet,
       tillgänglighet, användning och underhåll mot nya investeringar.</li>
       <li><strong>Återkom med en plan.</strong> Publicera vad som ska göras, när det ska ske och

@@ -48,6 +48,13 @@ a{color:#0b4f6c}
 .hero p.lead{font-size:1.1rem;max-width:58ch;color:#e7f1f6;margin:0 0 6px}
 .hero.sub .wrap{padding-top:52px;padding-bottom:52px}
 .hero.sub h1{font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-greeting[hidden]{display:none!important}
+.holiday-greeting{padding:20px 0 0}
+.holiday-card{min-height:240px;display:flex;align-items:center;overflow:hidden;border-radius:22px;color:#fff;background-image:linear-gradient(90deg,rgba(6,48,70,.86),rgba(6,48,70,.24)),url("images/storhelg-hampetorp.jpg");background-size:cover;background-position:center 56%;box-shadow:0 12px 30px rgba(6,48,70,.12)}
+.holiday-copy{padding:clamp(24px,5vw,48px);max-width:64ch}
+.holiday-copy .kicker{color:#ffe0a6}
+.holiday-copy h2{color:#fff;margin:.35em 0 .25em;font-size:clamp(1.8rem,4vw,2.7rem)}
+.holiday-copy p{color:#f2f7fa;font-size:1.04rem;margin:0;max-width:48ch}
 .kicker{display:inline-block;text-transform:uppercase;letter-spacing:.15em;font-size:.75rem;font-weight:700;color:var(--sun)}
 .btn{display:inline-block;background:var(--sun);color:#2c1c04;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;margin:14px 8px 0 0}
 .btn:hover{filter:brightness(1.06)}
@@ -71,6 +78,12 @@ p{margin:.55em 0}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
 .fact span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.admin-tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--deep);border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.admin-tab:hover{background:var(--sky)}
+.admin-tab[aria-selected="true"]{background:var(--lake);border-color:var(--deep);color:#fff}
+.admin-tab:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.admin-tab-panel[hidden]{display:none!important}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
 .grid2.wide-left{grid-template-columns:1.25fr 1fr}
 .list{padding-left:0;list-style:none;margin:14px 0}
@@ -218,6 +231,47 @@ footer a:hover{color:#fff;text-decoration:underline}
   </div>
 </header>
 
+<section class="holiday-greeting" id="holiday-greeting" hidden aria-live="polite">
+  <div class="wrap">
+    <div class="holiday-card">
+      <div class="holiday-copy">
+        <span class="kicker">En hälsning från Hampetorp</span>
+        <h2 id="holiday-title">Glad storhelg!</h2>
+        <p>Vi önskar alla boende, besökare och vänner en fin helg.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+(function(){
+  var now=new Date(), y=now.getFullYear(), m=now.getMonth(), d=now.getDate();
+  function key(date){return date.getFullYear()*10000+(date.getMonth()+1)*100+date.getDate();}
+  function todayKey(){return y*10000+(m+1)*100+d;}
+  function inRange(start,end){return todayKey()>=key(start)&&todayKey()<=key(end);}
+  function easterSunday(year){
+    var a=year%19,b=Math.floor(year/100),c=year%100,dd=Math.floor(b/4),e=b%4;
+    var f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-dd-g+15)%30;
+    var i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,mm=Math.floor((a+11*h+22*l)/451);
+    var month=Math.floor((h+l-7*mm+114)/31)-1,day=(h+l-7*mm+114)%31+1;
+    return new Date(year,month,day);
+  }
+  function shift(date,days){return new Date(date.getFullYear(),date.getMonth(),date.getDate()+days);}
+  var easter=easterSunday(y), greeting='';
+  if(inRange(new Date(y,11,27),new Date(y+1,0,2))||(m===0&&d<=2)) greeting='Gott nytt år!';
+  else if(inRange(new Date(y,11,13),new Date(y,11,26))) greeting='God jul!';
+  else if(inRange(shift(easter,-7),shift(easter,1))) greeting='Glad påsk!';
+  else {
+    var midsummer=new Date(y,5,19);
+    midsummer.setDate(midsummer.getDate()+(5-midsummer.getDay()+7)%7);
+    if(inRange(shift(midsummer,-6),shift(midsummer,2))) greeting='Glad midsommar!';
+  }
+  if(greeting){
+    document.getElementById('holiday-title').textContent=greeting;
+    document.getElementById('holiday-greeting').hidden=false;
+  }
+})();
+</script>
+
 <section>
   <div class="wrap">
     <div class="sec-head">
@@ -229,10 +283,9 @@ footer a:hover{color:#fff;text-decoration:underline}
     <div class="facts">
       <div class="fact"><b>306</b><span>Invånare (2023)</span></div>
       <div class="fact"><b>136 ha</b><span>Areal (2023)</span></div>
-      <div class="fact"><b>59.1449° N</b><span>15.6641° E</span></div>
+      <div class="fact"><b>59.1449° N · 15.6641° E</b><span>Koordinater</span></div>
       <div class="fact"><b>483 km²</b><span>Hjälmarens yta</span></div>
       <div class="fact"><b>Riksväg 52</b><span>Genomfart</span></div>
-      <div class="fact"><b>★★★</b><span>EU-bad · säsong 2026</span></div>
     </div>
   </div>
 </section>
@@ -260,12 +313,11 @@ footer a:hover{color:#fff;text-decoration:underline}
 <section>
   <div class="wrap">
     <div class="sec-head">
-      <span class="kicker">Robotens flöde</span>
       <h2>Nytt från Hampetorp &amp; omnejd</h2>
     </div>
     <p class="lead">Roboten importerar aktuella nyheter och händelser från källor i Örebroregionen – här visas de senaste träffarna om byn, Hjälmen och omnejden.</p>
-    <ul class="nytt-lista"><li style="margin-bottom:12px"><small style="color:#8aa0ad">2026-12-12 · Nerikes Allehanda</small><br><a href="https://www.na.se/foretagsnytt/nystartat-foretag-i-askersund/" rel="noopener" target="_blank"><strong>Nystartat företag i Askersund</strong></a><br><small style="color:#5b7180"></small></li><li style="margin-bottom:12px"><small style="color:#8aa0ad">2026-12-12 · Nerikes Allehanda</small><br><a href="https://www.na.se/askersund/askersundsbo-vill-ha-ljus-pa-mork-cykelvag/" rel="noopener" target="_blank"><strong>Askersundsbo vill ha ljus på mörk cykelväg</strong></a><br><small style="color:#5b7180">En medborgare i Askersund vill att en cykelväg vid Odonvägen utrustas med belysning. Enligt förslaget skulle detta öka säkerheten får gångtrafikanter. Men också skydda husägare från inbrott</small></li></ul>
-    <p style="font-size:.85rem;color:#8aa0ad">Uppdaterad: 2026-12-12T17:34 · Varje artikel länkar till sin källa (öppnas i ny flik).</p>
+    <p style="background:#f7fafb;border:1px solid var(--line);border-radius:10px;padding:12px 14px"><strong>Inga aktuella nyheter från det bevakade närområdet just nu.</strong> Nya relevanta träffar visas här när de publiceras.</p>
+    <p style="font-size:.85rem;color:#8aa0ad">Senast kontrollerat: inte kontrollerat ännu · Varje artikel länkar till sin källa (öppnas i ny flik).</p>
   </div>
 </section>
 
@@ -286,7 +338,7 @@ footer a:hover{color:#fff;text-decoration:underline}
       <h2>Tre skäl att besöka Hampetorp</h2>
     </div>
     <div class="cards">
-      <div class="card"><span class="ico">🏖️</span><h3>Badplats vid Hjälmen</h3><p>Sandstrand med bryggor, grillplatser och beachvolleyboll – EU-bad med klassificering ★★★.</p><a class="more" href="aktiviteter.html">Mer om badplatsen →</a></div>
+      <div class="card"><span class="ico">🏖️</span><h3>Badplats vid Hjälmen</h3><p>Sandstrand med bryggor, grillplatser och beachvolleyboll vid Hjälmarens södra strand.</p><a class="more" href="aktiviteter.html">Mer om badplatsen →</a></div>
       <div class="card"><span class="ico">⚓</span><h3>Hamn &amp; färja</h3><p>Gästhamn med bojplats och färja till Vinön – bas för båtliv och utflykter på Sveriges fjärde största sjö.</p><a class="more" href="aktiviteter.html">Mer om vattnet →</a></div>
       <div class="card"><span class="ico">🥏</span><h3>Aktiviteter för alla</h3><p>Discgolf, minigolf, lekpark, camping och natur året runt i en levande fritidsby.</p><a class="more" href="aktiviteter.html">Se alla aktiviteter →</a></div>
     </div>

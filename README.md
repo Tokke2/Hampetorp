@@ -31,6 +31,16 @@ python3 robot.py           # en körning: rot, prunings, logg, bygg
 python3 robot.py --loop    # roboten: kör var 30:e minut (ange --interval)
 ```
 
+GitHub Actions-workflowen `.github/workflows/daily-robot.yml` kör roboten dagligen kl. 03:17 UTC
+(04:17 svensk vintertid / 05:17 sommartid) och kan även startas manuellt från fliken Actions.
+Den bygger om sajten och skickar ändringar till standardgrenen; GitHub Pages publicerar dem enligt
+repoets Pages-inställning. `python3 robot.py --loop` finns fortfarande för en egen server och kör
+var 30:e minut så länge processen är igång.
+
+Adminfliken **Logg** har både en byggögonblicksbild och en livehämtning via Apps Script. Liveflödet
+kräver engångsinställning; se `upprop-backend/LÄS-MIG.md`. GitHub Actions kör robotskriptet även om
+den valfria live-loggkopplingen inte är konfigurerad.
+
 ### Robot & logg
 
 * **Sidhållning** – roboten bygger om **hela sajten** varje körning och fyller
