@@ -1,27 +1,28 @@
 {
   "version": 1,
-  "checked_at": "2026-12-13T00:00:00+00:00",
+  "checked_at": "2026-12-27T10:23:40+00:00",
   "fields": {
     "coordinates": {
       "value": "59.14492, 15.66381",
       "source": "https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html",
-      "checked_at": "2026-12-13T00:00:00+00:00",
+      "checked_at": "2026-12-27T10:23:40+00:00",
       "status": "verified",
       "policy": "Replace only when exactly one GPS coordinate pair is extracted from the official Hampetorp page."
     },
     "service_phone": {
       "value": "019-21 100 00",
       "source": "https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html",
-      "checked_at": "2026-12-13T00:00:00+00:00",
-      "status": "manual",
+      "checked_at": "2026-12-27T10:23:40+00:00",
+      "status": "source_unavailable",
       "policy": "Only update from a phone number explicitly adjacent to Servicecenter in the official source; otherwise retain and flag for review."
     },
     "service_email": {
       "value": "211000@orebro.se",
       "source": "https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html",
-      "checked_at": "2026-12-13T00:00:00+00:00",
-      "status": "manual",
+      "checked_at": "2026-12-27T10:23:40+00:00",
+      "status": "source_unavailable",
       "policy": "Only update from an orebro.se address explicitly adjacent to Servicecenter in the official source; otherwise retain and flag for review."
     }
-  }
+  },
+  "last_error": null
 }
