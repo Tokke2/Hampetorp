@@ -44,7 +44,7 @@ den valfria live-loggkopplingen inte är konfigurerad.
 ### Robot & logg
 
 * **Sidhållning** – roboten bygger om **hela sajten** varje körning och fyller
-  automata sektioner: startsidan (kommande evenemang + nyhetsflöde), Aktiviteter
+  automatiserade sektioner: startsidan (kommande evenemang + nyhetsflöde), Aktiviteter
   (säsong + aktuellt), Affär & bolag (aktuellt), Evenemang (kalender) och
   uppropet (**beslut.json** – nya politiska beslut läggs in med
   `python3 robot.py --add-beslut --titel "..." --beskrivning "..." --kalla URL`,
@@ -53,6 +53,7 @@ den valfria live-loggkopplingen inte är konfigurerad.
 * **Import** (`import-kallor.json`) – roboten hämtar nya nyheter via RSS (nyckelord filtrerar
   mot Hampetorp med omnejd) och evenemang via ICS-kalendrar; nytt visas i sektionen
   "Nytt från Hampetorp & omnejd" på startsidan
+* **Källsäkrat fast innehåll** (`content_refresh.py`, `site-content.json`) – varje dygn hämtas Hampetorp-sidan från Örebro kommuns officiella webbplats. Endast vitlistade fält kan ändras: kommunens uttryckligen märkta GPS-koordinater samt Servicecenter-telefon/e-post om de går att extrahera entydigt i direkt anslutning till Servicecenter. Kontaktvärden som inte hittas behålls och flaggas för granskning; befintlig text eller kontakt skrivs aldrig över med tomt, tvetydigt eller okänt innehåll. Källa, senaste kontrolltid, status och vid ändring föregående värde sparas i `site-content.json`. Fel och saknade/tvetydiga fält loggas, men stoppar inte övrig robotkörning eller bygget. Mallarna läser dessa värden vid ordinarie bygge; workflowet kör roboten, bygger, committar ändringar och låter Pages publicera från standardgrenen. Befolknings-/arealuppgifter och andra fasta texter utan maskinläsbar, godkänd källa lämnas manuella tills en verifierbar extraktionsregel införs.
 * **Evenemang** – sortering, borttag 3 dagar efter passerat datum
 * **Köp & sälj** – osåld: påminnelse på e-post efter **7 dagar**, bort efter **14 dagar**;
   såld (markerad av skaparen): bort **3 dagar** efter markeringen

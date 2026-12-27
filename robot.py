@@ -37,6 +37,7 @@ from pathlib import Path
 
 import logg
 import mejl
+import content_refresh
 
 BASE = Path(__file__).resolve().parent
 EVENTS = BASE / "evenemang.json"
@@ -398,6 +399,24 @@ def synka_loggar_med_admin() -> bool:
 
 def cycle() -> None:
     logg.rotera()
+    try:
+        result = content_refresh.refresh()
+        if result["changes"]:
+            logg.logga("info", "källverifierat sidinnehåll uppdaterades: " +
+                       ", ".join(result["changes"]), nyckel="innehall:kallor")
+        if result["error"]:
+            logg.logga("varning", result["error"], nyckel="innehall:kallor")
+        else:
+            unavailable = [name for name, entry in json.loads(
+                (BASE / "site-content.json").read_text(encoding="utf-8")
+            )["fields"].items() if entry.get("status") == "source_unavailable"]
+            if unavailable:
+                logg.logga("varning", "källan saknade entydiga värden; befintliga uppgifter behålls: " +
+                           ", ".join(unavailable), nyckel="innehall:kallor")
+    except Exception as exc:
+        # A source-check fault must never block event/ad maintenance or the build.
+        logg.logga("fel", f"kontroll av statiskt innehåll misslyckades ({type(exc).__name__}); värden behålls",
+                   nyckel="innehall:kallor")
     try:
         importera()
     except Exception as exc:

@@ -2,20 +2,19 @@
 
 > En lokal översikt över Hampetorp, tätort vid Hjälmarens södra strand i Örebro kommun, Sverige. Sidan samlar vad som finns att göra, evenemang, affär & bolag, tjänstetips, förfrågningar, köp & sälj och ett upprop till kommunen.
 
-## Viktiga fakta (källa: SCB, Havs- och vattenmyndigheten, Örebro kommun)
+## Fakta med källor (Örebro kommun, SMHI, Trafikverket)
 - Tätort i Örebro kommun, Örebro län, landskapet Närke, Lännäs distrikt
-- Folkmängd: 306 invånare (2023), areal 136 hektar (2023)
-- Koordinater: 59.1449° N, 15.6641° E; genomfart av riksväg 52
-- Badplats vid Hjälmen (Sveriges fjärde största sjö, 483 km²), EU-bad med klassificering ★★★ utmärkt kvalitet (gäller badsäsong 2026)
+- Koordinater: 59.14492° N, 15.66381° E (Örebro kommun); genomfart av riksväg 52
+- Badplats vid Hjälmaren; Hjälmarens medelarea 464 km² (SMHI)
 - Fritidsby med camping, restaurang, discgolf (9 hål), minigolf och beachvolleyboll
 - Småbåtshamn med gästbrygga (djup ca 1,8 m) och färjeläge
-- Avgiftsfri vägfärja Vinöleden till Vinön (ca 20–30 min)
+- Avgiftsfri vägfärja Vinöleden till Vinön (cirka 30 min, Trafikverket)
 - Närmaste centrum: Odensbacken (ca 1 mil); Örebro ca 25–30 min med bil
 
 ## Sidor
 - [Hampetorp – bad, natur och fritid vid Hjälmen](index.html): Översikt över Hampetorp i Örebro kommun: vad som finns att göra, evenemang, affär och bolag, tjänstetips, förfrågningar och en anslagstavla med erbjudanden och eftersökningar.
 - [Vad som finns att göra i Hampetorp | Aktiviteter](aktiviteter.html): Badplats, discgolf, campingaktiviteter, paddling, fiske, gästhamn och färja – allt att göra i Hampetorp vid Hjälmen.
-- [Evenemang & tillställningar i Hampetorp | Kalender](evenemang.html): Kalender för evenemang och tillställningar i hela Hampetorp med omnejd – lägg in ditt evenemang, öppet för boende och besökare. Sidan uppdateras automatiskt av en robot.
+- [Evenemang & tillställningar i Hampetorp | Kalender](evenemang.html): Kalender för evenemang och tillställningar i hela Hampetorp med omnejd – lägg in ditt evenemang, öppet för boende och besökare. Kalendern hålls aktuell med kommande evenemang.
 - [Affär & bolag i Hampetorp | Företag, lokaler och etablering](foretag.html): Företagskatalog, lediga lokaler, fastigheter och information om att etablera verksamhet i Hampetorp.
 - [Förfrågningar – medhandling mellan privatpersoner, affär, bolag och fastighet | Hampetorp](forfragan.html): Skicka en förfrågan om medhandling mellan privatpersoner, affär, bolag eller fastighet i Hampetorp. Formidlar kontakter mellan privatpersoner, boende, företag och föreningar.
 - [Köp & sälj mellan privatpersoner | Hampetorp](kopsalj.html): Lokal marknadsplats i Hampetorp: köp och sälj mellan privatpersoner – bostäder, fordon, båtar, möbler och prylar. Gratis att lägga in annons.

@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run import, maintenance, and site build
+      - name: Refresh verified static content, import, maintenance, and build
         env:
           UPPROP_BACKEND_URL: ${{ secrets.UPPROP_BACKEND_URL }}
           ROBOT_LOG_KEY: ${{ secrets.ROBOT_LOG_KEY }}
