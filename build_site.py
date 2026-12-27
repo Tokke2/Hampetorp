@@ -10,6 +10,35 @@ import zlib
 from datetime import date, datetime
 
 BASE = Path(__file__).resolve().parent
+SITE_CONTENT = BASE / "site-content.json"
+
+
+def apply_verified_site_content(body: str) -> str:
+    """Substitute only explicit fields maintained by content_refresh.py."""
+    try:
+        fields = json.loads(SITE_CONTENT.read_text(encoding="utf-8"))["fields"]
+        coord = fields["coordinates"]["value"].split(",")
+        lat, lon = (part.strip() for part in coord)
+        phone = fields["service_phone"]["value"]
+        email = fields["service_email"]["value"]
+        checked_at = fields["coordinates"].get("checked_at", "")[:10]
+    except (OSError, ValueError, KeyError, TypeError):
+        return body
+    # These templates use the same general-area marker. The source page is
+    # explicitly labelled GPS coordinates, so all displayed map markers stay in sync.
+    body = body.replace("59.1449", lat).replace("15.6641", lon)
+    body = body.replace("019-21 100 00", html.escape(phone))
+    phone_digits = re.sub(r"\D", "", phone)
+    phone_e164 = "+46" + phone_digits[1:] if phone_digits.startswith("0") else "+" + phone_digits
+    body = body.replace("+46192110000", phone_e164)
+    body = body.replace("211000@orebro.se", html.escape(email))
+    body = body.replace(
+        "SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad.",
+        f"Kartpunkt enligt Örebro kommun, källa kontrollerad {html.escape(checked_at)}. "
+        "SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad.",
+    )
+    return body
+
 
 # ---------------------------------------------------------------- helpers
 def img_uri(rel: str) -> str:
@@ -107,7 +136,18 @@ p{margin:.55em 0}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-top:24px}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
-.fact span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fact span{display:block;margin-top:5px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fact-sources{font-size:.82rem;color:var(--muted);margin-top:14px}
+.fact-sources a{font-weight:700}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;margin-top:24px}
+.gallery figure{height:100%}
+.gallery img{width:100%;height:230px;object-fit:cover}
+.event-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(180px,1fr) minmax(180px,1fr) auto;gap:12px;align-items:end;background:#f7fafb;border:1px solid var(--line);padding:16px;border-radius:14px;margin:18px 0}
+.event-filter-status{min-height:1.5em;color:var(--muted);font-size:.9rem}
+@media(max-width:760px){.event-filters{grid-template-columns:1fr 1fr}.event-filters .filter-search{grid-column:1/-1}}
+.map iframe{display:block;width:100%;height:360px;border:0;border-radius:10px;background:#e8f2f7}
+.map-links{display:flex;gap:10px 18px;flex-wrap:wrap;margin:12px 0 0;padding-left:20px}
+.map-links a{font-weight:700}
 .admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .admin-tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--deep);border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
 .admin-tab:hover{background:var(--sky)}
@@ -143,6 +183,12 @@ tr.tom-rad td{padding:36px 24px;text-align:center;color:var(--muted);font-size:1
 label{display:block;font-weight:600;font-size:.9rem;margin-bottom:5px}
 input,select,textarea{width:100%;padding:11px 13px;border:1px solid #cfdde4;border-radius:10px;font:inherit;background:#fff;color:inherit}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--lake);outline-offset:1px;border-color:var(--lake)}
+:focus-visible{outline:3px solid #b45f00;outline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{border-radius:4px}
+.skip-link{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-160%);background:#fff;color:var(--deep);border:2px solid var(--lake);border-radius:8px;padding:10px 14px;font-weight:800}
+.skip-link:focus{transform:translateY(0)}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:.87rem;color:var(--muted)}
 .check input{width:auto;margin-top:4px}
@@ -241,14 +287,46 @@ footer a:hover{color:#fff;text-decoration:underline}
 JS = """
 document.addEventListener('DOMContentLoaded',function(){
   var b=document.querySelector('.burger'),n=document.querySelector('.main-nav');
-  if(b&&n){b.addEventListener('click',function(){n.classList.toggle('open');});}
+  if(b&&n){b.addEventListener('click',function(){var open=n.classList.toggle('open');b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'Stäng menyn':'Öppna menyn');});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Öppna menyn');b.focus();}});}
   var f=document.getElementById('skicka-form');
-  if(f){f.addEventListener('submit',function(e){
-    e.preventDefault();
-    var ok=document.getElementById('ok');
-    if(ok){ok.style.display='block';ok.scrollIntoView({behavior:'smooth',block:'center'});}
-    f.reset();
-  });}
+  if(f){
+    var dateField=document.getElementById('ev-datum');
+    if(dateField)dateField.min=new Date().toISOString().slice(0,10);
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!f.reportValidity())return;
+      var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
+      var lines=['EVENEMANGSFÖRSLAG',get('ev-titel'),'Datum: '+get('ev-datum')+(get('ev-tid')?' kl. '+get('ev-tid'):''),'Kategori: '+get('ev-kategori'),'Plats: '+(get('ev-plats')||'Ej angiven'),'Arrangör: '+(get('ev-arrangor')||'Ej angiven'),'Beskrivning: '+(get('ev-beskrivning')||'Ej angiven')];
+      document.getElementById('ev-preview-text').textContent=lines.join('\\n');
+      var preview=document.getElementById('ev-preview');preview.hidden=false;
+      document.getElementById('ev-preview-status').textContent='Utkastet visas nedan. Det har inte skickats eller publicerats.';
+      preview.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    var copy=document.getElementById('ev-copy');
+    if(copy)copy.addEventListener('click',function(){
+      var text=document.getElementById('ev-preview-text').textContent;
+      function done(ok){document.getElementById('ev-preview-status').textContent=ok?'Utkast kopierat. Skicka det till arrangören via kontaktuppgifterna.':'Markera och kopiera utkastet manuellt.';}
+      if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
+      else{var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}document.body.removeChild(box);done(ok);}
+    });
+  }
+  var eventTable=document.getElementById('evenemang-tabell');
+  if(eventTable){
+    var search=document.getElementById('event-search'),category=document.getElementById('event-category'),period=document.getElementById('event-period'),status=document.getElementById('event-filter-status');
+    function applyEventFilters(){
+      var q=(search.value||'').toLocaleLowerCase('sv-SE').trim(),cat=category.value,days=parseInt(period.value,10),today=new Date();today.setHours(0,0,0,0);
+      var end=Number.isFinite(days)?new Date(today.getTime()+days*86400000):null,shown=0,total=0;
+      eventTable.querySelectorAll('tr[data-datum]').forEach(function(row){
+        total++;var d=new Date(row.getAttribute('data-datum')+'T00:00:00'),matchesDate=d>=today&&(!end||d<=end),matchesCat=cat==='alla'||row.getAttribute('data-kategori')===cat,matchesText=!q||row.textContent.toLocaleLowerCase('sv-SE').indexOf(q)>=0,show=matchesDate&&matchesCat&&matchesText;
+        row.hidden=!show;if(show)shown++;
+      });
+      status.textContent=shown+' av '+total+' kommande evenemang visas.'+(shown===0?' Prova att ändra filtren eller titta senare.':'');
+    }
+    [search,category,period].forEach(function(el){el.addEventListener(el===search?'input':'change',applyEventFilters);});
+    var reset=document.getElementById('event-reset');
+    if(reset)reset.addEventListener('click',function(){search.value='';category.value='alla';period.value='alla';applyEventFilters();search.focus();});
+    applyEventFilters();
+  }
   var rows=document.querySelectorAll('tr[data-datum]');
   rows.forEach(function(r){
     var d=new Date(r.getAttribute('data-datum')+'T00:00:00');
@@ -334,16 +412,19 @@ TEMPLATE = """<!DOCTYPE html>
 <style>{{CSS}}</style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Hoppa till huvudinnehåll</a>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="index.html">
       <img src="brand/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" width="480" height="108">
     </a>
-    <button class="burger" aria-label="Meny">☰</button>
-    <nav class="main-nav"><ul>{{NAV}}</ul></nav>
+    <button class="burger" type="button" aria-label="Öppna menyn" aria-controls="primary-navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" id="primary-navigation"><ul>{{NAV}}</ul></nav>
   </div>
 </header>
+<main id="main-content" tabindex="-1">
 {{BODY}}
+</main>
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot-grid">
@@ -414,7 +495,8 @@ FAQ = """
       <span class="kicker">Transport</span>
       <h2>Hitta hit &amp; färja</h2>
       <details><summary>Går det buss till Hampetorp?</summary><p>Nej – bussen går inte längre ända till Hampetorp utan slutar i Odensbacken, ca 1 mil västerut. Difrån ordnar du transport vidare; se <a href="tjanster.html">Tjänster &amp; tips</a> för körtjänser som privatpersoner erbjuder.</p></details>
-      <details><summary>Hur tar jag mig till Vinön?</summary><p>Med den avgiftsfria vägfärjan Vinöleden från färjeläget i Hampetorp – sträckan är 5 km och överfarten tar cirka 20–30 minuter. Du kan ta med bilen, men enklast är att parkera i Hampetorp och ta färjan till fots eller med cykel.</p></details>
+      <details><summary>Hur tar jag mig till Vinön?</summary><p>Med den avgiftsfria vägfärjan Vinöleden från färjeläget i Hampetorp. Färjeleden är 5 km och överfarten tar cirka 30 minuter. Du kan ta med bilen eller resa till fots och med cykel. <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Se tidtabell och reseinformation hos Trafikverket</a>.</p></details>
+      <details><summary>Var ser jag färjans aktuella avgångar och störningar?</summary><p>Tidtabellen kan ändras vid väder, vattenstånd eller annan trafik. Kontrollera <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Vinöledens sida hos Trafikverket</a> eller <a href="https://www.trafikverket.se/trafikinformation/vag/?map_x=539467.02&amp;map_y=6558453.88&amp;map_z=8&amp;map_l=100001000000000" target="_blank" rel="noopener">trafikinformationskartan</a> före avresa.</p></details>
       <details><summary>Var kan jag parkera?</summary><p>Parkering finns vid fritidsbyn och badplatsen samt vid kajen till färjan.</p></details>
     </div>
   </div>
@@ -433,9 +515,11 @@ FAQ = """
     <div>
       <span class="kicker">Sidan</span>
       <h2>Annonser &amp; förfrågningar</h2>
-      <details><summary>Vilka evenemang täcks av kalendern?</summary><p>Kalendern täcker <strong>hela Hampetorp med omnejd</strong> – inte bara campingen. Det gäller fritidsbyn, hamnen, föreningarna, föreningsgården och grannbygderna. Alla får lägga in evenemang: boende, föreningar och besökare.</p></details>
+      <details><summary>Vilka evenemang täcks av kalendern?</summary><p>Kalendern täcker <strong>hela Hampetorp med omnejd</strong> – inte bara campingen. Det gäller fritidsbyn, hamnen, föreningarna, föreningsgården och grannbygderna. Alla får bidra med evenemangsförslag: boende, föreningar och besökare.</p></details>
       <details><summary>Köper och säljer jag varor här?</summary><p>På fliken <a href="kopsalj.html">Köp &amp; sälj</a> köps och säljs varor mellan privatpersoner i Hampetorp med omnejd – bostäder, fordon, båtar, möbler och prylar. Företagsannonser hör hemma i Affär &amp; bolag eller Annonstavlan.</p></details>
-      <details><summary>Hur lägger jag in en annons eller ett tips?</summary><p>Skicka texten via formuläret på <a href="forfragan.html">Förfrågningar</a> och välj typen "Annons" eller "Tips om tjänst". Publiceringen sker automatiskt och är gratis.</p></details>
+      <details><summary>Hur lämnar jag ett evenemangsförslag?</summary><p>Kalenderns formulär hjälper dig att skapa och kopiera ett utkast; det skickas inte automatiskt. Kontakta arrangören via <a href="kontakt.html">kontaktuppgifterna</a> för att bekräfta datum och publicering.</p></details>
+      <details><summary>Hur filtrerar jag evenemangskalendern?</summary><p>Sök på evenemangsnamn, plats eller arrangör, välj en kategori och begränsa perioden till kommande sju eller trettio dagar. Välj ”Alla kommande” för hela kalendern.</p></details>
+      <details><summary>Varifrån kommer faktauppgifterna?</summary><p>Faktarutorna visar bara uppgifter med en tydligt angiven källa. Sjöuppgifter länkas till SMHI och färjeuppgifter till Trafikverket; kartpunkten hämtas från Örebro kommuns sida om badplatsen.</p></details>
       <details><summary>Varför kan en annons tas bort?</summary><p>Annonser som bryter mot reglerna tas bort – t.ex. olämpligt, sexuellt, hotfullt eller missledande innehåll, svindel, olagliga tjänster samt spam och dubbletter. Orsaken till borttagningen anges alltid tydligt.</p></details>
       <details><summary>Vad menas med medhandling mellan privatpersoner?</summary><p>Att vi formidlar kontakter mellan privatpersoner vid köp, försäljning eller byte – t.ex. bostad, fordon, båt, möbler eller tjänster. Gör en <a href="forfragan.html">förfrågan</a> så vidarebefordras den till rätt part.</p></details>
       <details><summary>Kostar det något att använda sidan?</summary><p>Nej – att lägga in annons, tips och evenemang är gratis för privatpersoner och ideella föreningar. Sidan är en lokal översikt över Hampetorp.</p></details>
@@ -448,12 +532,15 @@ FAQ = """
 {"@type":"Question","name":"Kan man bada i Hampetorp?","acceptedAnswer":{"@type":"Answer","text":"Ja. Badplatsen är en sandstrand vid Hjälmarens södra strand med bryggor, grillplatser och beachvolleybollplan. Den är tillgänglighetsanpassad med badramp och är ett EU-bad med klassificering ★★★ – utmärkt vattenkvalitet som gäller badsäsong 2026."}},
 {"@type":"Question","name":"När är badsäsongen?","acceptedAnswer":{"@type":"Answer","text":"Cirka 21 juni – 15 augusti. Vattenprov tas under säsongen; aktuella svar får du hos Havs- och vattenmyndigheten och Örebro kommun."}},
 {"@type":"Question","name":"Går det buss till Hampetorp?","acceptedAnswer":{"@type":"Answer","text":"Nej – bussen går inte längre ända till Hampetorp utan slutar i Odensbacken, ca 1 mil västerut. Difrån ordnar du transport vidare; se Tjänster & tips för körtjänser som privatpersoner erbjuder."}},
-{"@type":"Question","name":"Hur tar jag mig till Vinön?","acceptedAnswer":{"@type":"Answer","text":"Med den avgiftsfria vägfärjan Vinöleden från färjeläget i Hampetorp – sträckan är 5 km och överfarten tar cirka 20–30 minuter."}},
+{"@type":"Question","name":"Hur tar jag mig till Vinön?","acceptedAnswer":{"@type":"Answer","text":"Med den avgiftsfria vägfärjan Vinöleden från färjeläget i Hampetorp. Färjeleden är 5 km och överfarten tar cirka 30 minuter."}},
+{"@type":"Question","name":"Var ser jag färjans aktuella avgångar och störningar?","acceptedAnswer":{"@type":"Answer","text":"Kontrollera Vinöledens sida hos Trafikverket eller trafikinformationskartan före avresa."}},
 {"@type":"Question","name":"Finns gästplats i hamnen?","acceptedAnswer":{"@type":"Answer","text":"Ja – småbåtshamnen har 5 platser vid gästbrygga plus boj, djup ca 1,8 m, cirka 500 m väster om färjeläget."}},
 {"@type":"Question","name":"Finns camping och stugor?","acceptedAnswer":{"@type":"Answer","text":"Ja – Hampetorps restaurang & camping har stugby, campingplatser, restaurang med fullständiga rättigheter och minilivs."}},
-{"@type":"Question","name":"Vilka evenemang täcks av kalendern?","acceptedAnswer":{"@type":"Answer","text":"Kalendern täcker hela Hampetorp med omnejd – inte bara campingen. Det gäller fritidsbyn, hamnen, föreningarna, föreningsgården och grannbygderna. Alla får lägga in evenemang: boende, föreningar och besökare."}},
+{"@type":"Question","name":"Vilka evenemang täcks av kalendern?","acceptedAnswer":{"@type":"Answer","text":"Kalendern täcker hela Hampetorp med omnejd – inte bara campingen. Det gäller fritidsbyn, hamnen, föreningarna, föreningsgården och grannbygderna. Alla får bidra med evenemangsförslag: boende, föreningar och besökare."}},
 {"@type":"Question","name":"Köper och säljer jag varor här?","acceptedAnswer":{"@type":"Answer","text":"På fliken Köp & sälj köps och säljs varor mellan privatpersoner i Hampetorp med omnejd – bostäder, fordon, båtar, möbler och prylar. Företagsannonser hör hemma i Affär & bolag eller Annonstavlan."}},
-{"@type":"Question","name":"Hur lägger jag in en annons eller ett tips?","acceptedAnswer":{"@type":"Answer","text":"Skicka texten via formuläret på Förfrågningar och välj typen Annons eller Tips om tjänst. Publiceringen sker automatiskt och är gratis."}},
+{"@type":"Question","name":"Hur lämnar jag ett evenemangsförslag?","acceptedAnswer":{"@type":"Answer","text":"Kalenderns formulär hjälper dig att skapa och kopiera ett utkast; det skickas inte automatiskt. Kontakta arrangören via kontaktuppgifterna för att bekräfta datum och publicering."}},
+{"@type":"Question","name":"Hur filtrerar jag evenemangskalendern?","acceptedAnswer":{"@type":"Answer","text":"Sök på evenemangsnamn, plats eller arrangör, välj en kategori och begränsa perioden till kommande sju eller trettio dagar. Välj Alla kommande för hela kalendern."}},
+{"@type":"Question","name":"Varifrån kommer faktauppgifterna?","acceptedAnswer":{"@type":"Answer","text":"Faktarutorna visar bara uppgifter med en tydligt angiven källa. Sjöuppgifter länkas till SMHI och färjeuppgifter till Trafikverket; kartpunkten hämtas från Örebro kommuns sida om badplatsen."}},
 {"@type":"Question","name":"Varför kan en annons tas bort?","acceptedAnswer":{"@type":"Answer","text":"Annonser som bryter mot reglerna tas bort – t.ex. olämpligt, sexuellt, hotfullt eller missledande innehåll, svindel, olagliga tjänster samt spam och dubbletter. Orsaken till borttagningen anges alltid tydligt."}},
 {"@type":"Question","name":"Vad menas med medhandling mellan privatpersoner?","acceptedAnswer":{"@type":"Answer","text":"Att vi formidlar kontakter mellan privatpersoner vid köp, försäljning eller byte – t.ex. bostad, fordon, båt, möbler eller tjänster."}},
 {"@type":"Question","name":"Kostar det något att använda sidan?","acceptedAnswer":{"@type":"Answer","text":"Nej – att lägga in annons, tips och evenemang är gratis för privatpersoner och ideella föreningar."}}
@@ -498,7 +585,7 @@ KOPSALJ = """
       <tr><th>Annons</th><th>Pris</th><th>Typ</th><th>Ort</th></tr>
       {{ADS_RADER}}
     </table>
-    <p style="font-size:.9rem;color:#5b7180;margin-top:10px"><strong>Livscykel:</strong> en <strong>osåld</strong> annons tas bort automatiskt efter <strong>14 dagar</strong> – du får en <strong>påminnelse på e-post efter 7 dagar</strong> om du sålt den. Har du <strong>markerat den som såld</strong> (endast skaparen kan det) tas den bort <strong>3 dagar</strong> efter markeringen. Roboten håller tavlan aktuell.</p>
+    <p style="font-size:.9rem;color:#5b7180;margin-top:10px"><strong>Livscykel:</strong> en <strong>osåld</strong> annons tas bort automatiskt efter <strong>14 dagar</strong> – du får en <strong>påminnelse på e-post efter 7 dagar</strong> om du sålt den. Har du <strong>markerat den som såld</strong> (endast skaparen kan det) tas den bort <strong>3 dagar</strong> efter markeringen. Annonstavlan hålls aktuell löpande.</p>
   </div>
 </section>
 
@@ -706,12 +793,16 @@ def load_events():
         plats = html.escape(ev.get("plats", ""))
         arrangor = html.escape(ev.get("arrangor", ""))
         beskr = html.escape(ev.get("beskrivning", ""))
+        kategori_raw = (ev.get("kategori", "Övrigt") or "Övrigt").strip()
+        kategori = html.escape(kategori_raw)
+        kategori_attr = html.escape(kategori_raw, quote=True)
         cell_tid = f"<br><small>{tid}</small>" if tid else ""
         cell_beskr = f'<br><small style="color:#5b7180">{beskr}</small>' if beskr else ""
+        cell_kategori = f'<br><small class="ev-category">{kategori}</small>'
         rows.append(
-            f'<tr data-datum="{d.isoformat()}"><td><strong>{datum}</strong>{cell_tid}'
+            f'<tr data-datum="{d.isoformat()}" data-kategori="{kategori_attr}"><td><strong>{datum}</strong>{cell_tid}'
             f'<br><span class="ev-countdown" style="font-size:.8rem;color:#c07a10;font-weight:700"></span></td>'
-            f"<td><strong>{titel}</strong>{cell_beskr}</td><td>{plats}</td><td>{arrangor}</td></tr>"
+            f"<td><strong>{titel}</strong>{cell_kategori}{cell_beskr}</td><td>{plats}</td><td>{arrangor}</td></tr>"
         )
     if not rows:
         rows = [empty]
@@ -875,7 +966,7 @@ def evenemang_mini():
     """Kommande evenemang (topp 3) – håller startsidan aktuell automatiskt."""
     tom = ('<p style="background:#f7fafb;border:1px solid var(--line);border-radius:10px;'
            'padding:12px 14px">💡 <strong>Inga kommande evenemang ännu.</strong> '
-           '<a href="evenemang.html">Lägg in ditt</a> så visas det här direkt.</p>')
+           '<a href="evenemang.html#lagg-in">Förbered ett förslag</a> och kontakta arrangören.</p>')
     p = BASE / "evenemang.json"
     if not p.exists():
         return tom
@@ -1193,16 +1284,16 @@ ADMIN = """
       <div class="ok" id="social-status" style="display:none"></div>
       </div>
       <div class="admin-tab-panel" id="admin-logs-panel" role="tabpanel" aria-labelledby="admin-tab-logs" data-admin-tab-panel="logs" hidden>
-        <div class="sec-head"><span class="kicker">Systemlogg</span><h2>Robotens loggar</h2></div>
-        <p class="lead2">Översikten nedan är en ögonblicksbild från senaste sidbygget. Hämta den skyddade, senaste robotloggen här när Apps Script och robotens GitHub-hemligheter har konfigurerats.</p>
+        <div class="sec-head"><span class="kicker">Systemlogg</span><h2>Driftlogg</h2></div>
+        <p class="lead2">Översikten nedan är en ögonblicksbild från senaste sidbygget. Hämta de senaste skyddade driftloggarna här när loggtjänsten och GitHub-kopplingen har konfigurerats.</p>
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0">
-          <button class="btn-sub" id="admin-hamta-live-loggar" type="button">↻ Hämta senaste robotloggen</button>
+          <button class="btn-sub" id="admin-hamta-live-loggar" type="button">↻ Hämta senaste driftloggen</button>
           <span id="admin-live-loggar-status" role="status" aria-live="polite" style="font-size:.9rem;color:#5b7180"></span>
         </div>
-        <div id="admin-live-loggar" class="notice" role="log" aria-live="polite" style="white-space:pre-wrap">Klicka på ”Hämta senaste robotloggen” för att läsa från Apps Script.</div>
+        <div id="admin-live-loggar" class="notice" role="log" aria-live="polite" style="white-space:pre-wrap">Klicka på ”Hämta senaste driftloggen” för att läsa från loggtjänsten.</div>
         <div class="notice blue" id="admin-loggoversikt" style="margin-top:18px">
           <strong>Dagens loggfiler (3, direkt i log/):</strong> {{DAGENS_LOGGAR}}<br>
-          <strong>Senaste robotraden:</strong> <code>{{SENASTE_INFO}}</code>
+          <strong>Senaste loggrad:</strong> <code>{{SENASTE_INFO}}</code>
         </div>
         <div class="sec-head" style="margin-top:30px"><span class="kicker">Fellogg</span><h2>Ej åtgärdade fel</h2></div>
         <div class="notice" id="admin-logg-fel">{{FEL_RADER}}</div>
@@ -1394,10 +1485,10 @@ ADMIN = """
       (d.entries||[]).forEach(function(entry){
         lines.push('['+(entry.timestamp||'okänd tid')+'] ['+(entry.level||'info').toUpperCase()+'] '+(entry.text||''));
       });
-      output.textContent=lines.join('\\n');
-      status.textContent=(d.entries||[]).length?'Live-logg uppdaterad.':'Ingen robotlogg har synkats ännu.';
+      output.textContent=lines.join('\\\\n');
+      status.textContent=(d.entries||[]).length?'Live-logg uppdaterad.':'Inga nya loggrader har kommit in ännu.';
     }).catch(function(){
-      status.textContent='Kunde inte nå Apps Script. Kontrollera URL, nyckel och att backendversionen admin-robot-log-v13 är driftsatt.';
+      status.textContent='Kunde inte nå Apps Script. Kontrollera URL, nyckel och att loggtjänsten är driftsatt.';
     });
   };
   if(ADMIN_TOKEN){
@@ -1705,11 +1796,21 @@ INDEX = """
       <p>Här möts boende, företagare och besökare runt strand, hamn och fritidsby – allt inom promenadavstånd.</p>
     </div>
     <div class="facts">
-      <div class="fact"><b>306</b><span>Invånare (2023)</span></div>
-      <div class="fact"><b>136 ha</b><span>Areal (2023)</span></div>
-      <div class="fact"><b>59.1449° N · 15.6641° E</b><span>Koordinater</span></div>
-      <div class="fact"><b>483 km²</b><span>Hjälmarens yta</span></div>
-      <div class="fact"><b>Riksväg 52</b><span>Genomfart</span></div>
+      <div class="fact"><b>59.1449° N · 15.6641° E</b><span>Kartpunkt i Hampetorp</span></div>
+      <div class="fact"><b>464 km²</b><span>Hjälmarens medelarea</span></div>
+      <div class="fact"><b>5 km</b><span>Vinöleden · cirka 30 min</span></div>
+    </div>
+    <p class="fact-sources">SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad. <a href="https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren" target="_blank" rel="noopener">SMHI, fakta om Hjälmaren</a> och <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Trafikverket, Vinöleden</a>. <a href="https://www.openstreetmap.org/?mlat=59.1449&amp;mlon=15.6641#map=16/59.1449/15.6641" target="_blank" rel="noopener">Visa kartpunkten i OpenStreetMap</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">Bilder från bygden</span><h2>Hampetorp vid Hjälmaren</h2><p class="lead2">Några glimtar från hamnen, banan och sommarens mötesplatser.</p></div>
+    <div class="gallery">
+      <figure><img src="images/hamn.jpg" alt="Småbåtshamnen i Hampetorp med båtar vid Hjälmarens strand" loading="lazy"><figcaption>Småbåtshamnen vid Hjälmaren.</figcaption></figure>
+      <figure><img src="images/discgolf.jpg" alt="Discgolfkorg och bana bland träd i Hampetorp" loading="lazy"><figcaption>Discgolfbanan i grönskan.</figcaption></figure>
+      <figure><img src="images/uteservering.jpg" alt="Uteservering i Hampetorp under sommarkvällen" loading="lazy"><figcaption>Sommarkväll vid serveringen.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -1739,7 +1840,7 @@ INDEX = """
     <div class="sec-head">
       <h2>Nytt från Hampetorp &amp; omnejd</h2>
     </div>
-    <p class="lead">Roboten importerar aktuella nyheter och händelser från källor i Örebroregionen – här visas de senaste träffarna om byn, Hjälmen och omnejden.</p>
+    <p class="lead">Här samlas aktuella nyheter och händelser från källor i Örebroregionen – med de senaste träffarna om byn, Hjälmen och omnejden.</p>
     {{NYTT_RADER}}
     <p style="font-size:.85rem;color:#8aa0ad">Senast kontrollerat: {{NYTT_STAMP}} · Varje artikel länkar till sin källa (öppnas i ny flik).</p>
   </div>
@@ -1852,7 +1953,7 @@ AKTIVITETER = """
       sevärdheterna en bit längre bort.</p>
     </div>
     <div class="cards">
-      <div class="card"><span class="ico">🏝️</span><h3>Vinön</h3><p>Hjälmarens största ö – avgiftsfri färja (Vinöleden, 5 km, ca 20–30 min) från färjeläget. Sandstränder, 4,5 km vandringsled, Vinöns Värdshus och sommarkonserter.</p></div>
+      <div class="card"><span class="ico">🏝️</span><h3>Vinön</h3><p>Hjälmarens största ö – avgiftsfri färja (Vinöleden, 5 km, cirka 30 min) från färjeläget. Sandstränder, 4,5 km vandringsled, Vinöns Värdshus och sommarkonserter.</p></div>
       <div class="card"><span class="ico">🏘️</span><h3>Odensbacken</h3><p>Ca en mil västerut: matbutik, konditori, restauranger, bensin, vårdcentral, apotek och skola – närmaste centrum.</p></div>
       <div class="card"><span class="ico">🏛️</span><h3>Lännäs</h3><p>Socknen Hampetorp hör till: Lännäs kyrka från 1100-talet och Lännäs Forngård med historiska samlingar, öppen sommartid.</p></div>
       <div class="card"><span class="ico">🏰</span><h3>Segersjö herrgård</h3><p>Herrgård med anor från 1200-talet, vackert belägen vid Kvismarekanals utlopp i Hjälmen – ca 5 km nordost om Odensbacken.</p></div>
@@ -1906,23 +2007,33 @@ EVENEMANG = """
   <div class="wrap">
     <span class="kicker">Kalender</span>
     <h1>Evenemang &amp; tillställningar</h1>
-    <p class="lead">Musikkvällar, marknader, möten och lokala träffar – här samlas allt som händer i <strong>Hampetorp med omnejd</strong>: fritidsbyn, campingen, hamnen, föreningarna och grannbygderna. Öppet för alla att lägga in evenemang.</p>
-    <a class="btn" href="#lagg-in">Lägg in ditt evenemang</a>
+    <p class="lead">Musikkvällar, marknader, möten och lokala träffar – här samlas allt som händer i <strong>Hampetorp med omnejd</strong>: fritidsbyn, campingen, hamnen, föreningarna och grannbygderna. Öppet för alla att bidra med evenemangsförslag.</p>
+    <a class="btn" href="#lagg-in">Förbered ett evenemangsförslag</a>
   </div>
 </header>
 
 <section>
   <div class="wrap">
-    <div class="notice">📅 Sidan <strong>uppdateras automatiskt av en robot</strong> – den sorterar kommande evenemang efter datum, tar bort passerade och stämplar uppdateringsdatum. Kalendern täcker <strong>hela Hampetorp med omnejd</strong> – inte bara campingen. Du kan också lägga in evenemang själv med formuläret nedan, oavsett om du är boende eller besökare.</div>
+    <div class="notice">📅 Kalendern uppdateras löpande: kommande evenemang sorteras efter datum och passerade evenemang tas bort. Datum för senaste uppdatering visas på sidan. Kalendern täcker <strong>hela Hampetorp med omnejd</strong> – inte bara campingen. Du kan också förbereda ett utkast nedan och skicka det till arrangören via kontaktuppgifterna.</div>
     <div class="sec-head" style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
       <h2 style="margin-bottom:0">Kommande evenemang</h2>
       <span style="font-size:.85rem;color:#5b7180">Senast uppdaterad: {{SENAST}}</span>
     </div>
     <p style="font-size:.92rem;color:#5b7180;margin:4px 0 0">Från fritidsbyn och hamnen till campingen, föreningsgården och grannbygderna.</p>
-    <table>
-      <tr><th>Datum</th><th>Evenemang</th><th>Plats</th><th>Arrangör</th></tr>
-      {{EVENEMANG_RADER}}
-    </table>
+    <div class="event-filters" role="search" aria-label="Filtrera evenemang">
+      <div class="field filter-search"><label for="event-search">Sök evenemang</label><input id="event-search" type="search" placeholder="Namn, plats eller arrangör"></div>
+      <div class="field"><label for="event-category">Kategori</label><select id="event-category"><option value="alla">Alla kategorier</option><option>Barn &amp; familj</option><option>Musik &amp; kultur</option><option>Förening &amp; möte</option><option>Marknad</option><option>Idrott &amp; friluft</option><option>Övrigt</option></select></div>
+      <div class="field"><label for="event-period">Tidsperiod</label><select id="event-period"><option value="alla">Alla kommande</option><option value="7">Nästa 7 dagar</option><option value="30">Nästa 30 dagar</option></select></div>
+      <button class="btn-sub" id="event-reset" type="button">Rensa filter</button>
+    </div>
+    <p id="event-filter-status" class="event-filter-status" role="status" aria-live="polite"></p>
+    <div style="overflow-x:auto">
+      <table id="evenemang-tabell">
+        <caption class="visually-hidden">Kommande evenemang i Hampetorp med datum, evenemang, plats och arrangör</caption>
+        <thead><tr><th scope="col">Datum</th><th scope="col">Evenemang</th><th scope="col">Plats</th><th scope="col">Arrangör</th></tr></thead>
+        <tbody>{{EVENEMANG_RADER}}</tbody>
+      </table>
+    </div>
   </div>
 </section>
 
@@ -1950,34 +2061,30 @@ EVENEMANG = """
 <section class="sand" id="lagg-in">
   <div class="wrap grid2 wide-left">
     <div class="form-card">
-      <h2 style="margin-top:0">Lägg in ett evenemang</h2>
-      <p style="margin-top:0;color:#5b7180;font-size:.95rem">Öppet för alla – boende, föreningar och besökare. Publicering är kostnadsfri.</p>
-      <form id="skicka-form" novalidate>
-        <div class="field"><label for="ev-titel">Titel / namn på evenemanget</label><input id="ev-titel" name="titel" type="text" required placeholder="T.ex. Julmarknad, möte eller konsert"></div>
+      <h2 style="margin-top:0">Förbered ett evenemangsförslag</h2>
+      <p style="margin-top:0;color:#5b7180;font-size:.95rem">Fyll i titel, datum, kategori, plats och arrangör. Beskriv målgrupp, kostnad och om föranmälan behövs. Funktionen skapar ett utkast lokalt – inget skickas eller publiceras från sidan.</p>
+      <form id="skicka-form">
+        <div class="field"><label for="ev-titel">Titel / namn på evenemanget</label><input id="ev-titel" name="titel" type="text" required maxlength="100" placeholder="T.ex. Loppis vid föreningsgården"></div>
         <div class="form-row">
           <div class="field"><label for="ev-datum">Datum</label><input id="ev-datum" name="datum" type="date" required></div>
-          <div class="field"><label for="ev-tid">Tid (valfritt)</label><input id="ev-tid" name="tid" type="time"></div>
+          <div class="field"><label for="ev-tid">Starttid (valfritt)</label><input id="ev-tid" name="tid" type="time"></div>
         </div>
         <div class="form-row">
-          <div class="field"><label for="ev-plats">Plats</label><input id="ev-plats" name="plats" type="text" placeholder="T.ex. Fritidsbyn, hamnen eller föreningsgården"></div>
-          <div class="field"><label for="ev-arrangor">Arrangör</label><input id="ev-arrangor" name="arrangor" type="text" placeholder="Förening, företag eller privatperson"></div>
+          <div class="field"><label for="ev-kategori">Kategori</label><select id="ev-kategori" name="kategori" required><option value="">Välj kategori</option><option>Barn &amp; familj</option><option>Musik &amp; kultur</option><option>Förening &amp; möte</option><option>Marknad</option><option>Idrott &amp; friluft</option><option>Övrigt</option></select></div>
+          <div class="field"><label for="ev-plats">Plats</label><input id="ev-plats" name="plats" type="text" maxlength="100" placeholder="T.ex. Fritidsbyn, hamnen eller föreningsgården"></div>
         </div>
-        <div class="form-row">
-          <div class="field"><label for="ev-namn">Ditt namn</label><input id="ev-namn" name="namn" type="text" required></div>
-          <div class="field"><label for="ev-epost">E-post</label><input id="ev-epost" name="epost" type="email" required></div>
-        </div>
-        <div class="field"><label for="ev-beskrivning">Kort beskrivning</label><textarea id="ev-beskrivning" name="beskrivning" rows="4" placeholder="Vad händer, ingång, ålder, kontakt..."></textarea></div>
-        <div class="check"><input id="ev-godkann" name="godkann" type="checkbox" required><label for="ev-godkann" style="font-weight:400">Jag godkänner att uppgifterna publiceras på sidan.</label></div>
-        <button class="btn-sub" type="submit">Skicka in evenemanget</button>
-        <div class="ok" id="ok">✅ Tack! Ditt evenemang är skickat och publiceras efter granskning. <strong>Demosida:</strong> i skarp drift går inlämningen till roboten som publicerar det automatiskt.</div>
+        <div class="field"><label for="ev-arrangor">Arrangör</label><input id="ev-arrangor" name="arrangor" type="text" maxlength="100" placeholder="Förening, företag eller privatperson"></div>
+        <div class="field"><label for="ev-beskrivning">Beskrivning</label><textarea id="ev-beskrivning" name="beskrivning" rows="4" maxlength="600" placeholder="Vad händer? För vem? Kostnad, föranmälan och kontaktväg om det behövs."></textarea><small>Undvik att skriva privata telefonnummer eller e-postadresser i den publika beskrivningen.</small></div>
+        <button class="btn-sub" type="submit">Skapa utkast</button>
       </form>
+      <div class="notice blue" id="ev-preview" hidden><strong>Utkast</strong><pre id="ev-preview-text" style="white-space:pre-wrap;font:inherit"></pre><button class="btn-sub" id="ev-copy" type="button">Kopiera utkastet</button><p id="ev-preview-status" role="status" aria-live="polite"></p><p>Skicka det sedan till arrangören via <a href="kontakt.html">kontaktuppgifterna</a>. Utkastet finns kvar på sidan medan den är öppen; kopiera det om du vill spara det.</p></div>
     </div>
     <div>
       <span class="kicker">Så funkar det</span>
       <h2>Från inlämning till kalender</h2>
       <div class="steps">
-        <div class="step"><h4>Du skickar in</h4><p>Titel, datum, plats, arrangör och beskrivning via formuläret – för evenemang i hela Hampetorp med omnejd, öppet för boende och besökare.</p></div>
-        <div class="step"><h4>Roboten publicerar</h4><p>Uppgifterna läggs in i kalendern, sorteras efter datum och passerade evenemang tas bort automatiskt.</p></div>
+        <div class="step"><h4>Du gör ett utkast</h4><p>Fyll i tydliga uppgifter, välj kategori och kopiera sedan utkastet.</p></div>
+        <div class="step"><h4>Kontakta arrangören</h4><p>Utkastet skickas inte automatiskt. Skicka det till ansvarig via kontaktuppgifterna så kan de kontrollera datum och publicering.</p></div>
         <div class="step"><h4>Kostnadsfritt</h4><p>Publicering är gratis – särskilt för ideella föreningar, kommunen och lokala arrangörer.</p></div>
       </div>
       <div class="notice blue">Vill du samverka kring ett evenemang? Gör en <a href="forfragan.html">förfrågan</a> och välj den typ som passar bäst.</div>
@@ -2282,37 +2389,31 @@ KONTAKT = """
         <dt>Koordinater</dt><dd>59.1449° N, 15.6641° E</dd>
         <dt>Bil</dt><dd>Riksväg 52 mot Katrineholm – Hampetorps fritidsby är skyltad. Cirka 1 mil öster om Odensbacken.</dd>
         <dt>Buss</dt><dd>Bussen går inte längre ända till Hampetorp – närmaste hållplats är Odensbacken (ca 1 mil västerut). Behöver du transport resten av vägen? Se <a href="tjanster.html">Tjänster &amp; tips</a> för körtjänser.</dd>
-        <dt>Färja</dt><dd>Färjeläget till Vinön (M/S Sedna) ligger i byn.</dd>
+        <dt>Färja</dt><dd>Vinöleden är avgiftsfri, 5 km lång och tar cirka 30 minuter. <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Se aktuell tidtabell</a> och <a href="https://www.trafikverket.se/trafikinformation/vag/?map_x=539467.02&amp;map_y=6558453.88&amp;map_z=8&amp;map_l=100001000000000" target="_blank" rel="noopener">trafikläge</a>.</dd>
         <dt>Parkering</dt><dd>Parkering finns vid fritidsbyn och badplatsen.</dd>
       </dl>
       <div class="map" style="margin-top:20px">
-        <svg viewBox="0 0 520 300" role="img" aria-label="Skiss karta över Hampetorp vid Hjälmen">
-          <rect x="0" y="0" width="520" height="300" fill="#e9f3e9"/>
-          <path d="M0 0 H520 V110 C430 150 330 95 240 120 C150 145 70 120 0 140 Z" fill="#bfe0f0"/>
-          <text x="40" y="52" font-family="sans-serif" font-size="20" fill="#0b4f6c" font-weight="bold">Hjälmen</text>
-          <path d="M0 205 H520" stroke="#f5e3b3" stroke-width="26"/>
-          <path d="M0 205 H520" stroke="#fff" stroke-width="3" stroke-dasharray="14 10"/>
-          <text x="20" y="245" font-family="sans-serif" font-size="15" fill="#5b7180" font-weight="bold">Riksväg 52</text>
-          <text x="330" y="245" font-family="sans-serif" font-size="13" fill="#5b7180">→ Katrineholm</text>
-          <text x="20" y="180" font-family="sans-serif" font-size="13" fill="#5b7180">← Odensbacken</text>
-          <circle cx="255" cy="160" r="12" fill="#e29a2d" stroke="#063046" stroke-width="3"/>
-          <text x="275" y="166" font-family="sans-serif" font-size="17" fill="#063046" font-weight="bold">Hampetorp</text>
-          <rect x="236" y="120" width="40" height="16" rx="3" fill="#0b4f6c"/>
-          <text x="284" y="133" font-family="sans-serif" font-size="12" fill="#0b4f6c">Färjeläge → Vinön</text>
-          <rect x="150" y="228" width="70" height="34" rx="5" fill="#2e7d5b"/>
-          <text x="158" y="250" font-family="sans-serif" font-size="12" fill="#fff">Fritidsby</text>
-        </svg>
-        <p style="font-size:.8rem;color:#5b7180;margin:10px 0 0">Skisskartan är orienterande – för exakta vägar, använd GPS-koordinaterna ovan.</p>
+        <h3 style="margin-top:0">Interaktiv karta</h3>
+        <iframe title="OpenStreetMap-karta med kartpunkt i Hampetorp" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=15.61%2C59.12%2C15.72%2C59.18&amp;layer=mapnik&amp;marker=59.1449%2C15.6641"></iframe>
+        <p style="font-size:.85rem;color:#5b7180">Kartan visar en orienterande kartpunkt. Välj en plats nedan för att söka efter den på kartan.</p>
+        <ul class="map-links">
+          <li><a href="https://www.openstreetmap.org/search?query=Hampetorp%20badplats" target="_blank" rel="noopener">Badplatsen</a></li>
+          <li><a href="https://www.openstreetmap.org/search?query=Vin%C3%B6leden%20Hampetorp" target="_blank" rel="noopener">Färjeläget</a></li>
+          <li><a href="https://www.openstreetmap.org/search?query=Hampetorp%20g%C3%A4sthamn" target="_blank" rel="noopener">Gästhamnen</a></li>
+          <li><a href="https://www.openstreetmap.org/search?query=Hampetorps%20camping" target="_blank" rel="noopener">Campingen</a></li>
+        </ul>
+        <p><a href="https://www.openstreetmap.org/?mlat=59.1449&amp;mlon=15.6641#map=16/59.1449/15.6641" target="_blank" rel="noopener">Öppna större karta hos OpenStreetMap →</a></p>
       </div>
     </div>
     <div>
       <span class="kicker">Kontakter</span>
       <h2>Vem du kontaktar</h2>
       <div class="actors" style="grid-template-columns:1fr">
-        <div class="actor"><span class="chip">Badplats &amp; service</span><h3>Örebro kommun – Servicecenter</h3><p class="who">019-21 100 00 · 211000@orebro.se</p></div>
-        <div class="actor"><span class="chip">Camping &amp; restaurang</span><h3>Hampetorps restaurang &amp; camping</h3><p class="who">Lännäs 163, Hampetorp · 019-453 015</p></div>
-        <div class="actor"><span class="chip">Hamn</span><h3>Gästhamnen – hamnvärd</h3><p class="who">Torbjörn Axberg · 019-58 33 15 / 0705-58 33 15</p></div>
-        <div class="actor"><span class="chip">Förening</span><h3>Hampetorps Föreningsgård</h3><p class="who">hampetorpsforeningsgard.se · uthyrning av lokal &amp; medlemskap</p></div>
+        <div class="actor"><span class="chip">Badplats &amp; service</span><h3>Örebro kommun – Servicecenter</h3><p class="who"><a href="tel:+46192110000">019-21 100 00</a> · <a href="mailto:211000@orebro.se">211000@orebro.se</a></p><p><a href="https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html" target="_blank" rel="noopener">Badplatsens skötsel och aktuell information →</a></p></div>
+        <div class="actor"><span class="chip">Camping &amp; restaurang</span><h3>Hampetorps restaurang &amp; camping</h3><p class="who">Lännäs 163, Hampetorp · <a href="tel:+4619453015">019-453 015</a></p><p><a href="https://www.openstreetmap.org/search?query=Hampetorps%20camping" target="_blank" rel="noopener">Visa på karta →</a></p></div>
+        <div class="actor"><span class="chip">Hamn</span><h3>Gästhamnen – hamnvärd</h3><p class="who">Torbjörn Axberg · <a href="tel:+4619583315">019-58 33 15</a> / <a href="tel:+46705583315">0705-58 33 15</a></p><p><a href="https://www.maringuiden.se/gasthamnar/;hamn=175" target="_blank" rel="noopener">Hamninformation och aktuella villkor →</a></p></div>
+        <div class="actor"><span class="chip">Förening</span><h3>Hampetorps Föreningsgård</h3><p class="who"><a href="https://www.hampetorpsforeningsgard.se" target="_blank" rel="noopener">Föreningsgårdens webbplats</a></p><p>Information om aktiviteter, lokaluthyrning och medlemskap.</p></div>
+        <div class="actor"><span class="chip">Färja</span><h3>Vinöleden – Trafikverket</h3><p>Avgångar, trafikinformation och resevillkor för färjan mellan Hampetorp och Vinön.</p><p><a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Tidtabell och reseinformation →</a></p></div>
         <div class="actor"><span class="chip">Sidan</span><h3>Annons, evenemang &amp; förfrågan</h3><p>Skicka via <a href="forfragan.html#formular">formuläret på Förfrågningar</a> – vi publicerar och formidlar.</p></div>
       </div>
       <div class="notice">Telefonuppgifter är hämtade från offentliga källor och kan ha ändrats – verifiera hos mottagaren.</div>
@@ -2333,6 +2434,9 @@ KONTAKT = """
         <li><a href="https://www.campingkartan.se/053544/Hampetorps_camping" target="_blank" rel="noopener">Campingkartan – Hampetorps camping<span>Recensioner, aktiviteter och kontakt</span></a></li>
         <li><a href="http://www.hampetorpsforeningsgard.se" target="_blank" rel="noopener">Hampetorps Föreningsgård<span>Aktiviteter, uthyrning och medlemskap</span></a></li>
         <li><a href="https://www.lanstrafiken.se/" target="_blank" rel="noopener">Länstrafiken<span>Buss till Odensbacken – närmaste hållplats till Hampetorp</span></a></li>
+        <li><a href="https://www.scb.se/MI0810" target="_blank" rel="noopener">SCB – tätorter och småorter<span>Officiell statistik om befolkning och landareal</span></a></li>
+        <li><a href="https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren" target="_blank" rel="noopener">SMHI – fakta om Hjälmaren<span>Medelarea, djup och vattenstånd</span></a></li>
+        <li><a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Trafikverket – Vinöleden<span>Tidtabell och aktuell reseinformation</span></a></li>
         <li><a href="https://www.smhi.se/" target="_blank" rel="noopener">SMHI<span>Väderprognos för Hjälmen</span></a></li>
       </ul>
     </div>
@@ -2759,18 +2863,23 @@ def skriv_sitemap_llms(pages, ads_lista):
     annonser_rader = "\n".join(
         f"- [{a.get('rubrik', 'Annons')}]({ad_slug(a)}.html)" for a in ads_lista
     ) or "- (inga annonser publicerade ännu)"
+    try:
+        content_fields = json.loads(SITE_CONTENT.read_text(encoding="utf-8"))["fields"]
+        coord_lat, coord_lon = (part.strip() for part in content_fields["coordinates"]["value"].split(","))
+        service_phone = content_fields["service_phone"]["value"]
+    except (OSError, ValueError, KeyError, TypeError):
+        coord_lat, coord_lon, service_phone = "59.14492", "15.66381", "019-21 100 00"
     llms = f"""# Hampetorp – översiktssida
 
 > En lokal översikt över Hampetorp, tätort vid Hjälmarens södra strand i Örebro kommun, Sverige. Sidan samlar vad som finns att göra, evenemang, affär & bolag, tjänstetips, förfrågningar, köp & sälj och ett upprop till kommunen.
 
-## Viktiga fakta (källa: SCB, Havs- och vattenmyndigheten, Örebro kommun)
+## Fakta med källor (Örebro kommun, SMHI, Trafikverket)
 - Tätort i Örebro kommun, Örebro län, landskapet Närke, Lännäs distrikt
-- Folkmängd: 306 invånare (2023), areal 136 hektar (2023)
-- Koordinater: 59.1449° N, 15.6641° E; genomfart av riksväg 52
-- Badplats vid Hjälmen (Sveriges fjärde största sjö, 483 km²), EU-bad med klassificering ★★★ utmärkt kvalitet (gäller badsäsong 2026)
+- Koordinater: {coord_lat}° N, {coord_lon}° E (Örebro kommun); genomfart av riksväg 52
+- Badplats vid Hjälmaren; Hjälmarens medelarea 464 km² (SMHI)
 - Fritidsby med camping, restaurang, discgolf (9 hål), minigolf och beachvolleyboll
 - Småbåtshamn med gästbrygga (djup ca 1,8 m) och färjeläge
-- Avgiftsfri vägfärja Vinöleden till Vinön (ca 20–30 min)
+- Avgiftsfri vägfärja Vinöleden till Vinön (cirka 30 min, Trafikverket)
 - Närmaste centrum: Odensbacken (ca 1 mil); Örebro ca 25–30 min med bil
 
 ## Sidor
@@ -2783,7 +2892,7 @@ def skriv_sitemap_llms(pages, ads_lista):
 - [Satsa på landsorten – inte på konst ingen frågar efter](upprop.html): öppet upprop till Örebro kommun om skattemedel i landsorten
 
 ## Kontakt
-- Örebro kommun Servicecenter: 019-21 100 00
+- Örebro kommun Servicecenter: {service_phone}
 - Förfrågningar och annons skickas via sidan forfragan.html
 - Strukturerad data (JSON-LD) finns på varje sida: WebSite, TouristAttraction, FAQPage, Event, Product
 """
@@ -2804,7 +2913,7 @@ def main() -> None:
          aktiviteter, HERO),
         ("evenemang.html",
          "Evenemang & tillställningar i Hampetorp | Kalender",
-         "Kalender för evenemang och tillställningar i hela Hampetorp med omnejd – lägg in ditt evenemang, öppet för boende och besökare. Sidan uppdateras automatiskt av en robot.",
+         "Kalender för evenemang och tillställningar i hela Hampetorp med omnejd – lägg in ditt evenemang, öppet för boende och besökare. Kalendern hålls aktuell med kommande evenemang.",
          evenemang, UTESERVER),
         ("foretag.html",
          "Affär & bolag i Hampetorp | Företag, lokaler och etablering",
@@ -2846,6 +2955,7 @@ def main() -> None:
     for p in pages:
         slug, title, desc, body, hero = p[:5]
         robots = p[5] if len(p) > 5 else "index, follow"
+        body = apply_verified_site_content(body)
         build(slug, title, desc, body, hero, robots=robots)
 
     # Egen sida per annons (från kopsalj.json) – rensa bort gamla sidor först

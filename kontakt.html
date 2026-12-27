@@ -77,7 +77,18 @@ p{margin:.55em 0}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-top:24px}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
-.fact span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fact span{display:block;margin-top:5px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fact-sources{font-size:.82rem;color:var(--muted);margin-top:14px}
+.fact-sources a{font-weight:700}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;margin-top:24px}
+.gallery figure{height:100%}
+.gallery img{width:100%;height:230px;object-fit:cover}
+.event-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(180px,1fr) minmax(180px,1fr) auto;gap:12px;align-items:end;background:#f7fafb;border:1px solid var(--line);padding:16px;border-radius:14px;margin:18px 0}
+.event-filter-status{min-height:1.5em;color:var(--muted);font-size:.9rem}
+@media(max-width:760px){.event-filters{grid-template-columns:1fr 1fr}.event-filters .filter-search{grid-column:1/-1}}
+.map iframe{display:block;width:100%;height:360px;border:0;border-radius:10px;background:#e8f2f7}
+.map-links{display:flex;gap:10px 18px;flex-wrap:wrap;margin:12px 0 0;padding-left:20px}
+.map-links a{font-weight:700}
 .admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 26px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .admin-tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--deep);border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
 .admin-tab:hover{background:var(--sky)}
@@ -113,6 +124,12 @@ tr.tom-rad td{padding:36px 24px;text-align:center;color:var(--muted);font-size:1
 label{display:block;font-weight:600;font-size:.9rem;margin-bottom:5px}
 input,select,textarea{width:100%;padding:11px 13px;border:1px solid #cfdde4;border-radius:10px;font:inherit;background:#fff;color:inherit}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--lake);outline-offset:1px;border-color:var(--lake)}
+:focus-visible{outline:3px solid #b45f00;outline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{border-radius:4px}
+.skip-link{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-160%);background:#fff;color:var(--deep);border:2px solid var(--lake);border-radius:8px;padding:10px 14px;font-weight:800}
+.skip-link:focus{transform:translateY(0)}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:.87rem;color:var(--muted)}
 .check input{width:auto;margin-top:4px}
@@ -211,15 +228,17 @@ footer a:hover{color:#fff;text-decoration:underline}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Hoppa till huvudinnehåll</a>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="index.html">
       <img src="brand/hampetorp-logo.svg" alt="Hampetorp – vid Hjälmaren" width="480" height="108">
     </a>
-    <button class="burger" aria-label="Meny">☰</button>
-    <nav class="main-nav"><ul><li><a href="index.html">Hem</a></li><li><a href="aktiviteter.html">Aktiviteter</a></li><li><a href="evenemang.html">Evenemang</a></li><li><a href="foretag.html">Affär & bolag</a></li><li><a href="forfragan.html">Förfrågningar</a></li><li><a href="kopsalj.html">Köp & sälj</a></li><li><a href="annonser.html">Annonstavla</a></li><li><a href="tjanster.html">Tjänster & tips</a></li><li><a href="faq.html">FAQ</a></li><li><a href="upprop.html">Upprop</a></li><li><a href="kontakt.html" class="active">Hitta hit</a></li></ul></nav>
+    <button class="burger" type="button" aria-label="Öppna menyn" aria-controls="primary-navigation" aria-expanded="false">☰</button>
+    <nav class="main-nav" id="primary-navigation"><ul><li><a href="index.html">Hem</a></li><li><a href="aktiviteter.html">Aktiviteter</a></li><li><a href="evenemang.html">Evenemang</a></li><li><a href="foretag.html">Affär & bolag</a></li><li><a href="forfragan.html">Förfrågningar</a></li><li><a href="kopsalj.html">Köp & sälj</a></li><li><a href="annonser.html">Annonstavla</a></li><li><a href="tjanster.html">Tjänster & tips</a></li><li><a href="faq.html">FAQ</a></li><li><a href="upprop.html">Upprop</a></li><li><a href="kontakt.html" class="active">Hitta hit</a></li></ul></nav>
   </div>
 </header>
+<main id="main-content" tabindex="-1">
 
 <header class="hero sub">
   <div class="wrap">
@@ -237,40 +256,34 @@ footer a:hover{color:#fff;text-decoration:underline}
       <h2>Så hittar du till Hampetorp</h2>
       <dl class="dl">
         <dt>Adress</dt><dd>Lännäs 163, 71593 Hampetorp (fritidsby/camping)</dd>
-        <dt>Koordinater</dt><dd>59.1449° N, 15.6641° E</dd>
+        <dt>Koordinater</dt><dd>59.14492° N, 15.66381° E</dd>
         <dt>Bil</dt><dd>Riksväg 52 mot Katrineholm – Hampetorps fritidsby är skyltad. Cirka 1 mil öster om Odensbacken.</dd>
         <dt>Buss</dt><dd>Bussen går inte längre ända till Hampetorp – närmaste hållplats är Odensbacken (ca 1 mil västerut). Behöver du transport resten av vägen? Se <a href="tjanster.html">Tjänster &amp; tips</a> för körtjänser.</dd>
-        <dt>Färja</dt><dd>Färjeläget till Vinön (M/S Sedna) ligger i byn.</dd>
+        <dt>Färja</dt><dd>Vinöleden är avgiftsfri, 5 km lång och tar cirka 30 minuter. <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Se aktuell tidtabell</a> och <a href="https://www.trafikverket.se/trafikinformation/vag/?map_x=539467.02&amp;map_y=6558453.88&amp;map_z=8&amp;map_l=100001000000000" target="_blank" rel="noopener">trafikläge</a>.</dd>
         <dt>Parkering</dt><dd>Parkering finns vid fritidsbyn och badplatsen.</dd>
       </dl>
       <div class="map" style="margin-top:20px">
-        <svg viewBox="0 0 520 300" role="img" aria-label="Skiss karta över Hampetorp vid Hjälmen">
-          <rect x="0" y="0" width="520" height="300" fill="#e9f3e9"/>
-          <path d="M0 0 H520 V110 C430 150 330 95 240 120 C150 145 70 120 0 140 Z" fill="#bfe0f0"/>
-          <text x="40" y="52" font-family="sans-serif" font-size="20" fill="#0b4f6c" font-weight="bold">Hjälmen</text>
-          <path d="M0 205 H520" stroke="#f5e3b3" stroke-width="26"/>
-          <path d="M0 205 H520" stroke="#fff" stroke-width="3" stroke-dasharray="14 10"/>
-          <text x="20" y="245" font-family="sans-serif" font-size="15" fill="#5b7180" font-weight="bold">Riksväg 52</text>
-          <text x="330" y="245" font-family="sans-serif" font-size="13" fill="#5b7180">→ Katrineholm</text>
-          <text x="20" y="180" font-family="sans-serif" font-size="13" fill="#5b7180">← Odensbacken</text>
-          <circle cx="255" cy="160" r="12" fill="#e29a2d" stroke="#063046" stroke-width="3"/>
-          <text x="275" y="166" font-family="sans-serif" font-size="17" fill="#063046" font-weight="bold">Hampetorp</text>
-          <rect x="236" y="120" width="40" height="16" rx="3" fill="#0b4f6c"/>
-          <text x="284" y="133" font-family="sans-serif" font-size="12" fill="#0b4f6c">Färjeläge → Vinön</text>
-          <rect x="150" y="228" width="70" height="34" rx="5" fill="#2e7d5b"/>
-          <text x="158" y="250" font-family="sans-serif" font-size="12" fill="#fff">Fritidsby</text>
-        </svg>
-        <p style="font-size:.8rem;color:#5b7180;margin:10px 0 0">Skisskartan är orienterande – för exakta vägar, använd GPS-koordinaterna ovan.</p>
+        <h3 style="margin-top:0">Interaktiv karta</h3>
+        <iframe title="OpenStreetMap-karta med kartpunkt i Hampetorp" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=15.61%2C59.12%2C15.72%2C59.18&amp;layer=mapnik&amp;marker=59.14492%2C15.66381"></iframe>
+        <p style="font-size:.85rem;color:#5b7180">Kartan visar en orienterande kartpunkt. Välj en plats nedan för att söka efter den på kartan.</p>
+        <ul class="map-links">
+          <li><a href="https://www.openstreetmap.org/search?query=Hampetorp%20badplats" target="_blank" rel="noopener">Badplatsen</a></li>
+          <li><a href="https://www.openstreetmap.org/search?query=Vin%C3%B6leden%20Hampetorp" target="_blank" rel="noopener">Färjeläget</a></li>
+          <li><a href="https://www.openstreetmap.org/search?query=Hampetorp%20g%C3%A4sthamn" target="_blank" rel="noopener">Gästhamnen</a></li>
+          <li><a href="https://www.openstreetmap.org/search?query=Hampetorps%20camping" target="_blank" rel="noopener">Campingen</a></li>
+        </ul>
+        <p><a href="https://www.openstreetmap.org/?mlat=59.14492&amp;mlon=15.66381#map=16/59.14492/15.66381" target="_blank" rel="noopener">Öppna större karta hos OpenStreetMap →</a></p>
       </div>
     </div>
     <div>
       <span class="kicker">Kontakter</span>
       <h2>Vem du kontaktar</h2>
       <div class="actors" style="grid-template-columns:1fr">
-        <div class="actor"><span class="chip">Badplats &amp; service</span><h3>Örebro kommun – Servicecenter</h3><p class="who">019-21 100 00 · 211000@orebro.se</p></div>
-        <div class="actor"><span class="chip">Camping &amp; restaurang</span><h3>Hampetorps restaurang &amp; camping</h3><p class="who">Lännäs 163, Hampetorp · 019-453 015</p></div>
-        <div class="actor"><span class="chip">Hamn</span><h3>Gästhamnen – hamnvärd</h3><p class="who">Torbjörn Axberg · 019-58 33 15 / 0705-58 33 15</p></div>
-        <div class="actor"><span class="chip">Förening</span><h3>Hampetorps Föreningsgård</h3><p class="who">hampetorpsforeningsgard.se · uthyrning av lokal &amp; medlemskap</p></div>
+        <div class="actor"><span class="chip">Badplats &amp; service</span><h3>Örebro kommun – Servicecenter</h3><p class="who"><a href="tel:+46192110000">019-21 100 00</a> · <a href="mailto:211000@orebro.se">211000@orebro.se</a></p><p><a href="https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html" target="_blank" rel="noopener">Badplatsens skötsel och aktuell information →</a></p></div>
+        <div class="actor"><span class="chip">Camping &amp; restaurang</span><h3>Hampetorps restaurang &amp; camping</h3><p class="who">Lännäs 163, Hampetorp · <a href="tel:+4619453015">019-453 015</a></p><p><a href="https://www.openstreetmap.org/search?query=Hampetorps%20camping" target="_blank" rel="noopener">Visa på karta →</a></p></div>
+        <div class="actor"><span class="chip">Hamn</span><h3>Gästhamnen – hamnvärd</h3><p class="who">Torbjörn Axberg · <a href="tel:+4619583315">019-58 33 15</a> / <a href="tel:+46705583315">0705-58 33 15</a></p><p><a href="https://www.maringuiden.se/gasthamnar/;hamn=175" target="_blank" rel="noopener">Hamninformation och aktuella villkor →</a></p></div>
+        <div class="actor"><span class="chip">Förening</span><h3>Hampetorps Föreningsgård</h3><p class="who"><a href="https://www.hampetorpsforeningsgard.se" target="_blank" rel="noopener">Föreningsgårdens webbplats</a></p><p>Information om aktiviteter, lokaluthyrning och medlemskap.</p></div>
+        <div class="actor"><span class="chip">Färja</span><h3>Vinöleden – Trafikverket</h3><p>Avgångar, trafikinformation och resevillkor för färjan mellan Hampetorp och Vinön.</p><p><a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Tidtabell och reseinformation →</a></p></div>
         <div class="actor"><span class="chip">Sidan</span><h3>Annons, evenemang &amp; förfrågan</h3><p>Skicka via <a href="forfragan.html#formular">formuläret på Förfrågningar</a> – vi publicerar och formidlar.</p></div>
       </div>
       <div class="notice">Telefonuppgifter är hämtade från offentliga källor och kan ha ändrats – verifiera hos mottagaren.</div>
@@ -291,6 +304,9 @@ footer a:hover{color:#fff;text-decoration:underline}
         <li><a href="https://www.campingkartan.se/053544/Hampetorps_camping" target="_blank" rel="noopener">Campingkartan – Hampetorps camping<span>Recensioner, aktiviteter och kontakt</span></a></li>
         <li><a href="http://www.hampetorpsforeningsgard.se" target="_blank" rel="noopener">Hampetorps Föreningsgård<span>Aktiviteter, uthyrning och medlemskap</span></a></li>
         <li><a href="https://www.lanstrafiken.se/" target="_blank" rel="noopener">Länstrafiken<span>Buss till Odensbacken – närmaste hållplats till Hampetorp</span></a></li>
+        <li><a href="https://www.scb.se/MI0810" target="_blank" rel="noopener">SCB – tätorter och småorter<span>Officiell statistik om befolkning och landareal</span></a></li>
+        <li><a href="https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren" target="_blank" rel="noopener">SMHI – fakta om Hjälmaren<span>Medelarea, djup och vattenstånd</span></a></li>
+        <li><a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Trafikverket – Vinöleden<span>Tidtabell och aktuell reseinformation</span></a></li>
         <li><a href="https://www.smhi.se/" target="_blank" rel="noopener">SMHI<span>Väderprognos för Hjälmen</span></a></li>
       </ul>
     </div>
@@ -308,6 +324,7 @@ footer a:hover{color:#fff;text-decoration:underline}
   </div>
 </section>
 
+</main>
 <footer class="site-footer">
   <div class="wrap">
     <div class="foot-grid">
@@ -352,14 +369,46 @@ footer a:hover{color:#fff;text-decoration:underline}
 <script>
 document.addEventListener('DOMContentLoaded',function(){
   var b=document.querySelector('.burger'),n=document.querySelector('.main-nav');
-  if(b&&n){b.addEventListener('click',function(){n.classList.toggle('open');});}
+  if(b&&n){b.addEventListener('click',function(){var open=n.classList.toggle('open');b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'Stäng menyn':'Öppna menyn');});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Öppna menyn');b.focus();}});}
   var f=document.getElementById('skicka-form');
-  if(f){f.addEventListener('submit',function(e){
-    e.preventDefault();
-    var ok=document.getElementById('ok');
-    if(ok){ok.style.display='block';ok.scrollIntoView({behavior:'smooth',block:'center'});}
-    f.reset();
-  });}
+  if(f){
+    var dateField=document.getElementById('ev-datum');
+    if(dateField)dateField.min=new Date().toISOString().slice(0,10);
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!f.reportValidity())return;
+      var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
+      var lines=['EVENEMANGSFÖRSLAG',get('ev-titel'),'Datum: '+get('ev-datum')+(get('ev-tid')?' kl. '+get('ev-tid'):''),'Kategori: '+get('ev-kategori'),'Plats: '+(get('ev-plats')||'Ej angiven'),'Arrangör: '+(get('ev-arrangor')||'Ej angiven'),'Beskrivning: '+(get('ev-beskrivning')||'Ej angiven')];
+      document.getElementById('ev-preview-text').textContent=lines.join('\n');
+      var preview=document.getElementById('ev-preview');preview.hidden=false;
+      document.getElementById('ev-preview-status').textContent='Utkastet visas nedan. Det har inte skickats eller publicerats.';
+      preview.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    var copy=document.getElementById('ev-copy');
+    if(copy)copy.addEventListener('click',function(){
+      var text=document.getElementById('ev-preview-text').textContent;
+      function done(ok){document.getElementById('ev-preview-status').textContent=ok?'Utkast kopierat. Skicka det till arrangören via kontaktuppgifterna.':'Markera och kopiera utkastet manuellt.';}
+      if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
+      else{var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}document.body.removeChild(box);done(ok);}
+    });
+  }
+  var eventTable=document.getElementById('evenemang-tabell');
+  if(eventTable){
+    var search=document.getElementById('event-search'),category=document.getElementById('event-category'),period=document.getElementById('event-period'),status=document.getElementById('event-filter-status');
+    function applyEventFilters(){
+      var q=(search.value||'').toLocaleLowerCase('sv-SE').trim(),cat=category.value,days=parseInt(period.value,10),today=new Date();today.setHours(0,0,0,0);
+      var end=Number.isFinite(days)?new Date(today.getTime()+days*86400000):null,shown=0,total=0;
+      eventTable.querySelectorAll('tr[data-datum]').forEach(function(row){
+        total++;var d=new Date(row.getAttribute('data-datum')+'T00:00:00'),matchesDate=d>=today&&(!end||d<=end),matchesCat=cat==='alla'||row.getAttribute('data-kategori')===cat,matchesText=!q||row.textContent.toLocaleLowerCase('sv-SE').indexOf(q)>=0,show=matchesDate&&matchesCat&&matchesText;
+        row.hidden=!show;if(show)shown++;
+      });
+      status.textContent=shown+' av '+total+' kommande evenemang visas.'+(shown===0?' Prova att ändra filtren eller titta senare.':'');
+    }
+    [search,category,period].forEach(function(el){el.addEventListener(el===search?'input':'change',applyEventFilters);});
+    var reset=document.getElementById('event-reset');
+    if(reset)reset.addEventListener('click',function(){search.value='';category.value='alla';period.value='alla';applyEventFilters();search.focus();});
+    applyEventFilters();
+  }
   var rows=document.querySelectorAll('tr[data-datum]');
   rows.forEach(function(r){
     var d=new Date(r.getAttribute('data-datum')+'T00:00:00');
