@@ -38,6 +38,9 @@ class MarketplaceExpiryTests(unittest.TestCase):
         self.assertIn("authorizePublicRequestExpiry", source)
         self.assertIn("https://script.google.com/home", source)
         self.assertIn("https://github.com/Tokke2/Hampetorp/settings/variables/actions", source)
+        self.assertIn("&lt;&gt;</code>-ikonen", source)
+        self.assertIn("Körningen har slutförts", source)
+        self.assertIn("Utlösare", source)
         self.assertIn("annons.html?id=", source)
         self.assertIn("privat", guide)
 
