@@ -737,7 +737,7 @@ KOPSALJ = """
 
 <section>
   <div class="wrap">
-    <div class="notice">🛍️ Här köps och säljs mellan <strong>privatpersoner</strong> i Hampetorp med omnejd. Företagsannonser hör hemma i <a href="foretag.html">Affär &amp; bolag</a> och allmänna erbjudanden i <a href="annonser.html">Annonstavlan</a>. Sidan innehåller inga exempelannonser – allt publiceras från skickade inlägg. <strong>Varje annons ägs av den som la in den</strong> – du kan ladda upp <strong>bilder (max 5 st, optimeras automatiskt)</strong>, alla meddelanden går till annonsens e-postadress, och <strong>endast skaparen</strong> kan markera annonsen som såld.</div>
+    <div class="notice">🛍️ Här köps och säljs mellan <strong>privatpersoner</strong> i Hampetorp med omnejd. Företagsannonser hör hemma i <a href="foretag.html">Affär &amp; bolag</a> och allmänna erbjudanden i <a href="annonser.html">Annonstavlan</a>. Sidan innehåller inga exempelannonser – allt publiceras från skickade inlägg. <strong>Privatpersoner publicerar själva</strong> – varje annons får en egen länk, upp till fem optimerade bilder och ligger ute i sju dagar. Ägarens e-post hålls privat; köparfrågor skickas via formuläret.</div>
     <div class="sec-head"><span class="kicker">Kategorier</span><h2>Vad som köps och säljs</h2></div>
     <div class="cards">
       <div class="card"><span class="ico">🏠</span><h3>Bostäder &amp; tomter</h3><p>Villor, lägenheter, fritidshus, tomter och båtplatser.</p></div>
@@ -762,7 +762,7 @@ KOPSALJ = """
       <tr><th>Annons</th><th>Pris</th><th>Typ</th><th>Ort</th></tr>
       {{ADS_RADER}}
     </table>
-    <p style="font-size:.9rem;color:#5b7180;margin-top:10px"><strong>Livscykel:</strong> en <strong>osåld</strong> annons tas bort automatiskt efter <strong>14 dagar</strong> – du får en <strong>påminnelse på e-post efter 7 dagar</strong> om du sålt den. Har du <strong>markerat den som såld</strong> (endast skaparen kan det) tas den bort <strong>3 dagar</strong> efter markeringen. Annonstavlan hålls aktuell löpande.</p>
+    <p style="font-size:.9rem;color:#5b7180;margin-top:10px"><strong>Livslängd:</strong> varje annons ligger ute i högst <strong>sju dagar</strong>. Då tas den bort och ett mejl skickas till annonsägaren; vill du fortsätta annonsera kan du lägga upp den igen.</p>
   </div>
 </section>
 
@@ -792,19 +792,21 @@ KOPSALJ = """
           <div id="ks-thumbs" class="thumbs"></div>
           <p style="font-size:.82rem;color:#5b7180;margin:6px 0 0">Bilderna skalas ned till max 1200 px och komprimeras i din webbläsare innan de sparas.</p>
         </div>
-        <div class="check"><input id="ks-godkann" name="godkann" type="checkbox" required><label for="ks-godkann" style="font-weight:400">Jag är privatperson och godkänner att annonsen publiceras på sidan.</label></div>
-        <p style="font-size:.85rem;color:#5b7180;margin:8px 0 0">📌 Din e-postadress blir annonsens ägaradress – <strong>alla meddelanden om annonsen</strong> (frågor från köpare, bekräftelse och påminnelse före borttagning) skickas dit.</p>
+        <div class="notice" id="ks-backend-warning" hidden role="status">Självpubliceringstjänsten är inte ansluten ännu. Inga uppgifter skickas från formuläret.</div>
+        <div style="display:none" aria-hidden="true"><label for="ks-website">Lämna tomt</label><input id="ks-website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="check"><input id="ks-godkann" name="godkann" type="checkbox" required><label for="ks-godkann" style="font-weight:400">Jag är privatperson och godkänner att annonsens rubrik, visningsnamn, ort, beskrivning och bilder publiceras öppet i sju dagar. Min e-post visas inte offentligt; den används för frågor och utgångsmejl.</label></div>
+        <p style="font-size:.85rem;color:#5b7180;margin:8px 0 0">📌 Köparfrågor skickas via kontaktformuläret till din privata e-postadress. Skriv inte in hemadress eller känsliga personuppgifter i annonsen.</p>
         <button class="btn-sub" type="submit">Publicera annonsen</button>
-        <div class="ok" id="ok">✅ Tack! Din annons är skickad och du blir ägare av den – dina bilder är optimerade och sparade. Du får alla meddelanden på den e-post du angav. Påminnelse efter 7 dagar, bort efter 14 dagar om osåld – eller 3 dagar efter att du markerat den såld.</div>
+        <div class="ok" id="ok" role="status" aria-live="polite"></div>
       </form>
     </div>
     <div>
       <span class="kicker">Så funkar det</span>
       <h2>Tre steg till köp &amp; sälj</h2>
       <div class="steps">
-        <div class="step"><h4>Du skickar in</h4><p>Rubrik, pris, kategori, beskrivning och upp till 5 bilder (optimeras automatiskt) – endast privatpersoner, gratis.</p></div>
-        <div class="step"><h4>Publiceras</h4><p>Annonsen läggs upp automatiskt – du får bekräftelse till den e-post du angav.</p></div>
-        <div class="step"><h4>Såld eller osåld?</h4><p>Osåld: bort efter 14 dagar, påminnelse på e-post efter 7 dagar. Såld: markera som såld (endast du som skapare) – bort 3 dagar senare.</p></div>
+        <div class="step"><h4>Du publicerar själv</h4><p>Ange annonsuppgifter, kontaktmejl och upp till fem optimerade bilder.</p></div>
+        <div class="step"><h4>Egen annonslänk</h4><p>Annonsen visas direkt och får en unik sida. Din e-postadress visas inte offentligt.</p></div>
+        <div class="step"><h4>Sju dagar</h4><p>Efter sju dagar döljs annonsen, tas bort och ett utgångsmejl skickas. Du kan publicera den igen.</p></div>
       </div>
       <div class="notice blue"><strong>Tryggt köp &amp; sälj:</strong> möt en offentlig plats, betala inte i förväg utan att ha sett varan, kontrollera föremålet och skriv gärna en enkel kvitto. Vid tvivel – avstå.</div>
       <div class="notice">🤝 Behöver du hjälp med handeln? Gör en <a href="forfragan.html">förfrågan</a> och välj <strong>Förmedling (privatpersoner emellan)</strong> – vi förmedlar kontakten.</div>
@@ -814,135 +816,96 @@ KOPSALJ = """
 
 <script>
 (function(){
-  var MAXBILDER=5, MAXDAGAR=14, PAMINN_DAG=7, SALD_BORT_DAG=3;
-  var KEY='hampetorp_annonser', NYCK='hampetorp_ks_nycklar';
-  var Bilder=[], tabell=document.getElementById('ks-tabell');
-  if(!tabell) return;
-  function ladda(){ try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];} }
-  function spara(arr){ try{localStorage.setItem(KEY,JSON.stringify(arr));return true;}catch(e){return false;} }
-  function nycklar(){ try{return JSON.parse(localStorage.getItem(NYCK)||'{}');}catch(e){return {};} }
-  function dagar(mellan){ var d=new Date(mellan), t=new Date(); t.setHours(0,0,0,0); d.setHours(0,0,0,0); return Math.round((t-d)/86400000); }
-  function idag(){ return new Date().toISOString().slice(0,10); }
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-
-  /* ---- bilder: max 5, optimeras i webbläsaren ---- */
-  var falt=document.getElementById('ks-bilder'), thumbs=document.getElementById('ks-thumbs');
-  function ritaThumbs(){
+  var ENDPOINT={{UPPROP_ENDPOINT}},MAXBILDER=5,MAX_BYTES=250000;
+  var bilder=[],form=document.getElementById('ks-form'),table=document.getElementById('ks-tabell');
+  if(!table)return;
+  var fileInput=document.getElementById('ks-bilder'),thumbs=document.getElementById('ks-thumbs');
+  var submit=form.querySelector('button[type="submit"]'),warning=document.getElementById('ks-backend-warning');
+  var status=document.getElementById('ok');
+  function text(el,value){el.textContent=value||'';}
+  function dateText(value){var d=new Date(value);return isNaN(d.getTime())?'':d.toLocaleDateString('sv-SE');}
+  function setStatus(value,error){status.style.display='block';status.textContent=value;status.style.background=error?'#fde8e8':'';status.style.color=error?'#8a1f1f':'';}
+  if(!ENDPOINT){warning.hidden=false;submit.disabled=true;}
+  function drawThumbs(){
     thumbs.innerHTML='';
-    Bilder.forEach(function(src,i){
-      var d=document.createElement('div'); d.className='thumb';
-      var im=document.createElement('img'); im.src=src; im.alt='bild '+(i+1);
-      var b=document.createElement('button'); b.type='button'; b.textContent='×'; b.title='Ta bort bilden';
-      b.onclick=function(){ Bilder.splice(i,1); ritaThumbs(); };
-      d.appendChild(im); d.appendChild(b); thumbs.appendChild(d);
+    bilder.forEach(function(src,index){
+      var box=document.createElement('div');box.className='thumb';
+      var image=document.createElement('img');image.src=src;image.alt='Bild '+(index+1);
+      var remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Ta bort bild '+(index+1));
+      remove.onclick=function(){bilder.splice(index,1);drawThumbs();};
+      box.appendChild(image);box.appendChild(remove);thumbs.appendChild(box);
     });
   }
-  function optimera(file, klara){
-    var img=new Image(), url=URL.createObjectURL(file);
-    img.onload=function(){
-      URL.revokeObjectURL(url);
-      var max=1200, w=img.width, h=img.height;
-      if(w>max||h>max){ if(w>=h){h=Math.round(h*max/w);w=max;} else {w=Math.round(w*max/h);h=max;} }
-      var c=document.createElement('canvas'); c.width=w; c.height=h;
-      c.getContext('2d').drawImage(img,0,0,w,h);
-      try{ klara(c.toDataURL('image/jpeg',0.72)); }catch(e){ klara(null); }
-    };
-    img.onerror=function(){ URL.revokeObjectURL(url); klara(null); };
-    img.src=url;
+  function optimize(file,done){
+    var image=new Image(),url=URL.createObjectURL(file);
+    image.onload=function(){URL.revokeObjectURL(url);var max=1200,w=image.width,h=image.height;
+      if(w>max||h>max){if(w>=h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+      var canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(image,0,0,w,h);
+      try{done(canvas.toDataURL('image/jpeg',0.72));}catch(e){done('');}};
+    image.onerror=function(){URL.revokeObjectURL(url);done('');};image.src=url;
   }
-  if(falt){
-    falt.addEventListener('change',function(){
-      var filer=Array.prototype.slice.call(falt.files||[]);
-      if(!filer.length) return;
-      if(Bilder.length+filer.length>MAXBILDER){ alert('Max '+MAXBILDER+' bilder per annons.'); falt.value=''; return; }
-      var kvar=filer.length, misslyckade=0;
-      filer.forEach(function(fil){
-        if(fil.type.indexOf('image/')!==0){ misslyckade++; if(--kvar===0){falt.value='';} return; }
-        optimera(fil,function(data){
-          if(data){ Bilder.push(data); } else { misslyckade++; }
-          if(--kvar===0){ ritaThumbs(); falt.value=''; if(misslyckade){ alert(misslyckade+' bild(er) kunde inte läsas in.'); } }
-        });
+  if(fileInput)fileInput.addEventListener('change',function(){
+    var files=Array.prototype.slice.call(fileInput.files||[]);
+    if(bilder.length+files.length>MAXBILDER){alert('Max fem bilder per annons.');fileInput.value='';return;}
+    var left=files.length;
+    if(!left)return;
+    files.forEach(function(file){
+      if(file.type.indexOf('image/')!==0){if(!--left){fileInput.value='';drawThumbs();}return;}
+      optimize(file,function(data){
+        if(data&&data.length<=MAX_BYTES)bilder.push(data);
+        else alert('En bild blev för stor efter optimering. Välj en mindre bild.');
+        if(!--left){fileInput.value='';drawThumbs();}
       });
     });
-  }
-
-  /* ---- skapa annons (ägare = skaparen) ---- */
-  var form=document.getElementById('ks-form');
-  if(form){
-    form.addEventListener('submit',function(e){
-      e.preventDefault();
-      var ok=form.querySelector('#ok');
-      var rubrik=form.querySelector('#ks-rubrik').value.trim();
-      var namn=form.querySelector('#ks-namn').value.trim();
-      var epost=form.querySelector('#ks-epost').value.trim();
-      var godk=form.querySelector('#ks-godkann').checked;
-      if(!rubrik||!namn||!epost||!godk){ ok.style.display='block'; ok.style.background='#fde8e8'; ok.style.borderColor='#f5c2c2'; ok.style.color='#8a1f1f'; ok.textContent='⚠️ Fyll i rubrik, namn, e-post och kryssa i rutan.'; return; }
-      var annons={
-        id:'lokal-'+Date.now(), uppsatt:idag(), rubrik:rubrik,
-        kategori:form.querySelector('#ks-kategori').value,
-        pris:form.querySelector('#ks-pris').value.trim(),
-        inriktning:form.querySelector('#ks-inriktning').value==='Jag söker'?'Söker':'Säljer',
-        ort:form.querySelector('#ks-ort').value.trim(), agare:namn, epost:epost,
-        beskrivning:form.querySelector('#ks-beskrivning').value.trim(),
-        bilder:Bilder.slice(0,MAXBILDER), status:'aktiv', markerad_sald:''
-      };
-      var arr=ladda(); arr.unshift(annons);
-      if(JSON.stringify(arr).length>4500000){ alert('Bilderna tar för mycket lagringsplats – ta bort några bilder.'); return; }
-      if(!spara(arr)){ alert('Kunde inte spara – webbläsarens lagringsplats är full.'); return; }
-      var n=nycklar(); n[annons.id]=idag()+':'+Math.random().toString(36).slice(2,10);
-      try{ localStorage.setItem(NYCK,JSON.stringify(n)); }catch(e){}
-      ok.style.display='block'; ok.style.background=''; ok.style.borderColor=''; ok.style.color='';
-      ok.innerHTML='✅ Din annons är publicerad! Du är ägare av den och ser knappen <strong>Markera som såld</strong> bredvid annonsen – alla meddelanden går till '+esc(epost)+'.';
-      form.reset(); Bilder=[]; ritaThumbs(); ritaRader();
+  });
+  function renderAds(ads){
+    Array.prototype.forEach.call(table.querySelectorAll('tr.public-ad'),function(row){row.remove();});
+    var empty=table.querySelector('tr.tom-rad');
+    if(empty)empty.hidden=ads.length>0;
+    ads.forEach(function(ad){
+      var row=document.createElement('tr');row.className='public-ad';
+      var titleCell=document.createElement('td'),heading=document.createElement('strong');heading.textContent=ad.title;titleCell.appendChild(heading);
+      var meta=document.createElement('small');meta.textContent='\\n'+ad.category+(ad.name?' · '+ad.name:'');meta.style.display='block';titleCell.appendChild(meta);
+      if(ad.description){var desc=document.createElement('small');desc.textContent=ad.description;desc.style.display='block';titleCell.appendChild(desc);}
+      (ad.images||[]).slice(0,5).forEach(function(src){
+        if(typeof src!=='string'||src.indexOf('https://drive.google.com/uc?export=view&id=')!==0)return;
+        var img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';img.style.cssText='width:54px;height:42px;object-fit:cover;border-radius:6px;margin:6px 4px 0 0';titleCell.appendChild(img);
+      });
+      var open=document.createElement('a');open.className='more';open.href='annons.html?id='+encodeURIComponent(ad.id);open.textContent='Visa annonsen →';open.style.display='block';titleCell.appendChild(open);
+      var price=document.createElement('td');price.textContent=ad.price||'Enligt överenskommelse';
+      var intent=document.createElement('td');intent.textContent=ad.intent||'Säljer';
+      var place=document.createElement('td');place.textContent=(ad.place||'Hampetorp')+' · utgår '+dateText(ad.expiresAt);
+      row.appendChild(titleCell);row.appendChild(price);row.appendChild(intent);row.appendChild(place);table.appendChild(row);
     });
   }
-
-  /* ---- rita lokalannonser + livscykel ---- */
-  function ritaRader(){
-    var arr=ladda(), kvar=[];
-    arr.forEach(function(a){
-      if(a.markerad_sald){ if(dagar(a.markerad_sald)<SALD_BORT_DAG) kvar.push(a); }
-      else { if(dagar(a.uppsatt)<MAXDAGAR) kvar.push(a); }
-    });
-    if(kvar.length!==arr.length){ spara(kvar); arr=kvar; }
-    Array.prototype.slice.call(tabell.querySelectorAll('tr.lokal')).forEach(function(r){ r.remove(); });
-    var tom=tabell.querySelector('tr.tom-rad');
-    if(tom) tom.style.display=arr.length?'none':'';
-    var nk=nycklar();
-    arr.forEach(function(a){
-      var tr=document.createElement('tr'); tr.className='lokal';
-      var statusHtml='';
-      if(a.markerad_sald){
-        var rd=Math.max(SALD_BORT_DAG-dagar(a.markerad_sald),0);
-        statusHtml='<br><span class="badge-sald">SÅLD ✓ – tas bort om '+rd+' dagar</span>';
-      } else {
-        var d=dagar(a.uppsatt), kvarD=MAXDAGAR-d;
-        if(d>=PAMINN_DAG) statusHtml='<br><span class="badge-pam">📧 Påminnelse skickad efter '+PAMINN_DAG+' dagar – kvar '+kvarD+' dagar</span>';
-        else statusHtml='<br><span class="badge-osald">Osåld – tas bort om '+kvarD+' dagar</span>';
-      }
-      var bildHtml='';
-      if(a.bilder&&a.bilder.length){ bildHtml='<br><span class="mini-bilder">'+a.bilder.map(function(b){ return '<img src="'+b+'" alt="">'; }).join('')+'</span>'; }
-      var knapp='';
-      if(!a.markerad_sald && nk[a.id]){ knapp='<br><button type="button" class="btn-sald" data-id="'+a.id+'">✓ Markera som såld</button><br><small style="color:#8aa0ad">Endast du som skapare kan göra detta</small>'; }
-      tr.innerHTML='<td><strong>'+esc(a.rubrik)+'</strong>'+
-        (a.kategori?'<br><small>'+esc(a.kategori)+'</small>':'')+
-        (a.beskrivning?'<br><small style="color:#5b7180">'+esc(a.beskrivning)+'</small>':'')+
-        (a.agare?'<br><small style="color:#8aa0ad">Ägare: '+esc(a.agare)+'</small>':'')+
-        bildHtml+'<br><a class="more" href="annons.html?id='+encodeURIComponent(a.id)+'" style="font-weight:700">Visa annonsen →</a>'+knapp+'</td>'+
-        '<td>'+esc(a.pris)+'</td><td>'+esc(a.inriktning)+'</td>'+
-        '<td>'+esc(a.ort)+'<br><small style="color:#8aa0ad">Uppsatt '+esc(a.uppsatt)+'</small>'+statusHtml+'</td>';
-      tabell.appendChild(tr);
-    });
-    Array.prototype.slice.call(tabell.querySelectorAll('.btn-sald')).forEach(function(b){
-      b.onclick=function(){
-        if(!confirm('Markera annonsen som såld? Den tas bort 3 dagar efter markeringen.')) return;
-        var arr2=ladda();
-        arr2.forEach(function(a){ if(a.id===b.getAttribute('data-id')){ a.markerad_sald=idag(); a.status='sald'; } });
-        spara(arr2); ritaRader();
-      };
-    });
+  function loadAds(){
+    if(!ENDPOINT)return;
+    fetch(ENDPOINT+'?action=public-ads',{cache:'no-store'}).then(function(r){return r.json();})
+      .then(function(data){if(data&&data.ok)renderAds(data.ads||[]);})
+      .catch(function(){setStatus('Annonser kunde inte hämtas just nu. Försök igen senare.',true);});
   }
-  ritaRader();
+  form.addEventListener('submit',function(event){
+    event.preventDefault();if(!form.reportValidity())return;
+    if(!ENDPOINT){setStatus('Självpubliceringstjänsten är inte ansluten ännu.',true);return;}
+    if(bilder.some(function(image){return image.length>MAX_BYTES;})){setStatus('En eller flera bilder är för stora.',true);return;}
+    var payload={action:'public-ad',title:form.querySelector('#ks-rubrik').value.trim(),
+      category:form.querySelector('#ks-kategori').value,
+      intent:form.querySelector('#ks-inriktning').value==='Jag söker'?'Söker':'Säljer',
+      price:form.querySelector('#ks-pris').value.trim(),place:form.querySelector('#ks-ort').value.trim(),
+      name:form.querySelector('#ks-namn').value.trim(),email:form.querySelector('#ks-epost').value.trim(),
+      description:form.querySelector('#ks-beskrivning').value.trim(),images:bilder,
+      consent:form.querySelector('#ks-godkann').checked,website:form.querySelector('#ks-website').value};
+    submit.disabled=true;setStatus('Publicerar annonsen…',false);
+    fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();}).then(function(data){
+        if(!data.ok)throw new Error(data.fel||'Annonsen kunde inte publiceras.');
+        var share=new URL('annons.html?id='+encodeURIComponent(data.id),location.href).href;
+        setStatus('Annonsen är publicerad och får en egen länk. E-postadressen visas inte offentligt; ett utgångsmejl skickas efter sju dagar. Länk: '+share,false);
+        form.reset();bilder=[];drawThumbs();loadAds();
+      }).catch(function(error){setStatus(error.message||'Kunde inte publicera annonsen. Kontrollera anslutningen och försök igen.',true);})
+      .then(function(){submit.disabled=false;});
+  });
+  loadAds();
 })();
 </script>
 """
@@ -1268,18 +1231,6 @@ def admin_status():
     # Loggrader visas bara via Apps Scripts skyddade API; bädda inte in privata rader i HTML-källan.
     senaste = "Logga in och hämta live-loggen för detaljer."
 
-    paminnelser = 0
-    for ad in ads.get("annonser", []):
-        if ad.get("markerad_sald"):
-            continue
-        try:
-            u = date.fromisoformat(ad.get("uppsatt", ""))
-        except ValueError:
-            continue
-        d = (date.today() - u).days
-        if 7 <= d < 14 and not ad.get("paminnelse_skickad"):
-            paminnelser += 1
-
     if not fel_rader:
         fel_html = "<p>✅ Inga ej åtgärdade fel registrerade vid senaste bygget.</p>"
     else:
@@ -1292,7 +1243,6 @@ def admin_status():
         "ev_arkiv": len(ev.get("arkiv", [])),
         "ad_arkiv": len(ads.get("arkiv", [])),
         "fel": len(fel_rader),
-        "paminnelser": paminnelser,
         "fel_html": fel_html,
         "arkiv_loggar": len(list(arkiv_dir.glob("*.log"))) if arkiv_dir.exists() else 0,
         "dagens": ", ".join(dagens),
@@ -1318,16 +1268,22 @@ ADMIN = """
       <button class="btn-sub" id="admin-url-change" type="button" style="display:none;background:#5b7180">Ändra Apps Script-URL</button>
       <p style="font-size:.85rem;color:#5b7180">Adressen sparas i den här webbläsaren. Nästa gång loggar du normalt in med bara lösenordet.</p>
       <details style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#f7fafb">
-        <summary style="cursor:pointer;font-weight:700;color:var(--deep)">Guide: konfigurera Google Apps Script</summary>
+        <summary style="cursor:pointer;font-weight:700;color:var(--deep)">Steg-för-steg: aktivera självpublicering och Apps Script</summary>
+        <p style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn dark" href="https://script.google.com/home" target="_blank" rel="noopener">Öppna Google Apps Script</a>
+          <a class="btn dark" href="https://github.com/Tokke2/Hampetorp/actions/workflows/apps-script-sync.yml" target="_blank" rel="noopener">Apps Script-synk i GitHub</a>
+          <a class="btn dark" href="https://github.com/Tokke2/Hampetorp/settings/variables/actions" target="_blank" rel="noopener">Ställ in publiceringsadress</a>
+        </p>
         <ol style="padding-left:22px">
-          <li>Öppna <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, skapa ett projekt och ersätt koden med hela <code>upprop-backend/UPPROP.gs</code>. Spara.</li>
-          <li>I editorn väljer du <code>authorizeAdminMail</code> och klickar <strong>Kör</strong>. Godkänn mejlbehörighet med Google-kontot som ska vara avsändare.</li>
-          <li>Öppna <strong>Projektinställningar → Skriptegenskaper</strong>. Lägg till <code>ADMIN_SETUP_KEY</code> med en lång, slumpmässig engångsnyckel. Förvara den tillfälligt i Bitwarden; den tas bort när första lösenordet skapats.</li>
-          <li>Välj <strong>Driftsätt → Ny driftsättning → Webbapp</strong>. Välj <strong>Kör som: Jag</strong> och åtkomst <strong>Alla</strong>. Driftsätt och kopiera URL:en som slutar på <code>/exec</code>.</li>
-          <li>Klistra in URL:en ovan. Under <strong>Första besöket</strong> anger du engångsnyckeln, återställningsadressen och ditt eget lösenord (minst 16 tecken). Låt Bitwarden skapa och spara lösenordet.</li>
-          <li>För global räknare och NA-tips: lägg samma URL i <code>UPPROP_ENDPOINT</code> i <code>build_site.py</code>, bygg om med <code>python3 build_site.py</code> och publicera sajten.</li>
+          <li>Öppna <a href="https://script.google.com/home" target="_blank" rel="noopener">Apps Script-kontot</a> och välj Hampetorps befintliga webbappsprojekt. Koden ska vara samma projekt som redan används av den här adminpanelen.</li>
+          <li>Kontrollera att senaste koden är driftsatt. Om GitHub-synken är ansluten, öppna <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/apps-script-sync.yml" target="_blank" rel="noopener">Apps Script-synken</a> och kör <strong>Run workflow</strong> på <code>main</code>. Annars uppdaterar du källan från <code>upprop-backend/UPPROP.gs</code> och publicerar en ny version av samma webbapp.</li>
+          <li>I Apps Script-editorn väljer du <code>authorizePublicRequestExpiry</code> och klickar <strong>Kör</strong>. Godkänn mejl-, Drive- och tidsstyrda triggerbehörigheter. Funktionen skapar en körning varje timme; utgångna förfrågningar och annonser tas då bort och ägarna får ett mejl.</li>
+          <li>Hämta webbappens befintliga URL som slutar med <code>/exec</code>. Klistra in den i fältet <strong>Apps Script-webbappens URL</strong> ovan för adminanslutningen.</li>
+          <li>Öppna <a href="https://github.com/Tokke2/Hampetorp/settings/variables/actions" target="_blank" rel="noopener">GitHub → Actions Variables</a> och skapa <code>UPPROP_ENDPOINT</code> med samma publika <code>/exec</code>-URL. Detta behövs för att alla besökare ska kunna använda formulären; adressen är inte ett lösenord eller en åtkomstnyckel.</li>
+          <li>Kör <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/daily-robot.yml" target="_blank" rel="noopener">Daily site robot</a> från <code>main</code> eller invänta nästa körning. Efter lyckad ombyggnad fungerar självpublicering av förfrågningar och Köp &amp; sälj-annonser.</li>
+          <li>Prova med en testannons och en testförfrågan. E-postadressen visas öppet på förfrågningar, men hålls privat för Köp &amp; sälj och används där för frågor och utgångsmejl. Båda typerna ligger ute i högst sju dagar.</li>
         </ol>
-        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Utskick till andra är avstängda som standard. Testmejl tillåts bara till administratörens registrerade adress. Efter inloggning väljer du testläge eller skarpt läge direkt här i adminpanelen. Ändrar du <code>UPPROP.gs</code> senare behöver du driftsätta en ny version av webbappen.</p>
+        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Första installationen av adminlösenord kräver en <code>ADMIN_SETUP_KEY</code> i Apps Script → Projektinställningar → Skriptegenskaper; välj sedan <strong>Första besöket</strong> och skapa ett eget lösenord. Utskick till andra mottagare är fortsatt avstängda som standard.</p>
       </details>
       <div class="field"><label for="larm-kod">Lösenord</label><input id="larm-kod" type="password" autocomplete="current-password"></div>
       <button class="btn-sub" id="larm-knapp" type="button">Logga in</button>
@@ -1389,8 +1345,7 @@ ADMIN = """
         <div class="fact"><b>{{ARKIV_EVENEMANG}}</b><span>Evenemang i arkiv</span></div>
         <div class="fact"><b>{{ARKIV_ANNONSER}}</b><span>Annonser i arkiv</span></div>
         <div class="fact"><b>{{FEL_ANTAL}}</b><span>Ej åtgärdade fel</span></div>
-        <div class="fact"><b>{{PAMINNELSER}}</b><span>Väntande påminnelser</span></div>
-        <div class="fact"><b>{{ARKIV_LOGGAR}}</b><span>Arkiverade loggar (7 dagar)</span></div>
+          <div class="fact"><b>{{ARKIV_LOGGAR}}</b><span>Arkiverade loggar (7 dagar)</span></div>
       </div>
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
@@ -1486,7 +1441,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v17-public-requests';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v18-public-marketplace';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -2426,7 +2381,6 @@ FORFRAGAN = """
             <option value="fastighet">Fastighet &amp; mäkleri</option>
             <option value="samakning">Samåkning (erbjuder eller söker skjuts)</option>
             <option value="annons">Annons (erbjudan/eftersökan)</option>
-            <option value="kopsalj">Köp &amp; sälj-annons (privatperson)</option>
             <option value="tjanst">Tips om tjänst (privatpersoner)</option>
             <option value="evenemang">Evenemang</option>
             <option value="faktarattelse">Rättelse av faktauppgift</option>
@@ -2880,7 +2834,7 @@ UPPROP = """
 
 # ============================================================ ANNONS-SIDOR
 def _ad_status_sv(ad: dict) -> str:
-    """Livscykel-status för en annons (14/7/3-dagarsregeln)."""
+    """Livscykel-status för en äldre annons (högst sju dagar)."""
     today = date.today()
     sald = ad.get("markerad_sald") or ""
     if sald:
@@ -2895,16 +2849,12 @@ def _ad_status_sv(ad: dict) -> str:
     try:
         u = date.fromisoformat(ad.get("uppsatt", ""))
         d = (today - u).days
-        kvar = 14 - d
         if d >= 7:
-            return ('<p class="notice"><strong>📧 Påminnelse skickad</strong> till ägarens e-post efter '
-                    f"{PAMINN_DAG_TXT} dagar. Osåld annons tas bort om {kvar} dagar.</p>")
-        return f'<p class="notice">Osåld – tas bort om {kvar} dagar (efter 14 dagar från uppsättning).</p>'
+            return '<p class="notice">Annonsen har löpt ut efter sju dagar.</p>'
+        return f'<p class="notice">Osåld – tas bort om {max(7 - d, 0)} dagar (sju dagar från uppsättning).</p>'
     except ValueError:
         return ""
 
-
-PAMINN_DAG_TXT = "7"
 
 
 def annons_sida(ad: dict) -> str:
@@ -3011,50 +2961,57 @@ def annons_ld(ad: dict) -> str:
 
 ANNONS_DYN = """
 <header class="hero sub">
-  <div class="wrap">
-    <span class="kicker">Köp &amp; sälj</span>
-    <h1>Annonsen</h1>
-    <p>Lokal annons mellan privatpersoner i Hampetorp.</p>
-  </div>
+  <div class="wrap"><span class="kicker">Köp &amp; sälj</span><h1>Annons</h1><p>Privat annons i Hampetorp.</p></div>
 </header>
-<section>
-  <div class="wrap" id="dyn-annons" style="max-width:860px">
-    <p>Laddar annons…</p>
-  </div>
-</section>
+<section><div class="wrap" id="dyn-annons" style="max-width:860px"><p>Laddar annons…</p></div></section>
 <script>
 (function(){
-  var box=document.getElementById('dyn-annons');
-  var m=(location.search||'').match(/[?&]id=([^&]+)/);
-  var id=m?decodeURIComponent(m[1]):'';
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-  var arr=[]; try{ arr=JSON.parse(localStorage.getItem('hampetorp_annonser')||'[]'); }catch(e){}
-  var a=null; arr.forEach(function(x){ if(x.id===id)a=x; });
-  if(!a){
-    box.innerHTML='<div class="notice">❌ Annonsen hittades inte i den här webbläsaren – '+
-      'annonser som lagts in här sparas lokalt i din webbläsare. '+
-      '<a href="kopsalj.html">Tillbaka till Köp &amp; sälj</a>.</div>';
-    return;
-  }
-  var bilder=(a.bilder||[]).map(function(b,i){
-    return '<img src="'+b+'" alt="'+esc(a.rubrik)+' – bild '+(i+1)+'" '+
-      'style="width:150px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in">';
-  }).join('');
-  var status='';
-  if(a.markerad_sald){
-    status='<p class="notice" style="border-color:#bfe3d2;background:#eefaf4"><strong>✅ SÅLD</strong> – markerad '+esc(a.markerad_sald)+'. Tas bort 3 dagar efter markeringen.</p>';
-  } else {
-    status='<p class="notice">Aktiv annons – tas bort 14 dagar efter uppsättning. Påminnelse skickas till ägaren efter 7 dagar.</p>';
-  }
-  box.innerHTML='<article class="card" style="padding:20px 22px">'+
-    '<small style="color:#8aa0ad">'+esc(a.uppsatt)+' · '+esc(a.inriktning||'Säljer')+(a.kategori?' · '+esc(a.kategori):'')+'</small>'+
-    '<h1 style="margin:.25em 0">'+esc(a.rubrik)+'</h1>'+
-    '<p style="font-size:1.15rem;font-weight:700;color:#0b4f6c">'+esc(a.pris||'Pris enligt överenskommelse')+'</p>'+
-    (bilder?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">'+bilder+'</div>':'<p style="color:#8aa0ad"><em>Inga bilder på annonsen.</em></p>')+
-    '<p>'+esc(a.beskrivning||'Ingen beskrivning angiven.')+'</p>'+
-    '<p><strong>Plats:</strong> '+esc(a.ort||'Hampetorp')+'<br><strong>Ägare:</strong> '+esc(a.agare||'–')+'</p>'+
-    status+
-    '<p style="margin-top:14px"><a class="more" href="kopsalj.html">← Tillbaka till Köp &amp; sälj</a></p></article>';
+  var ENDPOINT={{UPPROP_ENDPOINT}},box=document.getElementById('dyn-annons');
+  var id=new URLSearchParams(location.search).get('id')||'';
+  function node(tag,value){var el=document.createElement(tag);if(value)el.textContent=value;return el;}
+  function showMessage(value){box.replaceChildren(node('p',value));}
+  if(!ENDPOINT){showMessage('Annonsvisningen är inte ansluten ännu.');return;}
+  if(!/^[a-f0-9]{32}$/.test(id)){showMessage('Ogiltig annonslänk.');return;}
+  fetch(ENDPOINT+'?action=public-ad&id='+encodeURIComponent(id),{cache:'no-store'})
+    .then(function(r){return r.json();}).then(function(data){
+      if(!data.ok){showMessage(data.expired?'Annonsen har löpt ut och tagits bort.':'Annonsen hittades inte.');return;}
+      var ad=data.ad,article=node('article');article.className='card';article.style.padding='20px 22px';
+      var details=node('small',[ad.intent,ad.category,ad.createdAt?'Publicerad '+new Date(ad.createdAt).toLocaleDateString('sv-SE'):''].filter(Boolean).join(' · '));
+      article.appendChild(details);article.appendChild(node('h1',ad.title));
+      article.appendChild(node('p',(ad.price||'Pris enligt överenskommelse')+' · '+(ad.place||'Hampetorp')));
+      (ad.images||[]).slice(0,5).forEach(function(src){
+        if(typeof src!=='string'||src.indexOf('https://drive.google.com/uc?export=view&id=')!==0)return;
+        var image=node('img');image.src=src;image.alt=ad.title+' – annonsbild';image.loading='lazy';image.style.cssText='display:inline-block;width:min(100%,260px);height:190px;object-fit:cover;border-radius:10px;margin:5px';article.appendChild(image);
+      });
+      var desc=node('p',ad.description||'Ingen beskrivning angiven.');desc.style.whiteSpace='pre-wrap';article.appendChild(desc);
+      article.appendChild(node('p','Ägare: '+(ad.name||'–')+' · Plats: '+(ad.place||'Hampetorp')));
+      article.appendChild(node('p','Annonsen tas bort efter sju dagar, '+new Date(ad.expiresAt).toLocaleString('sv-SE')+'. Ägarens e-post visas inte offentligt.'));
+      var contact=node('details');contact.style.marginTop='18px';var summary=node('summary','📩 Skicka en fråga till annonsägaren');contact.appendChild(summary);
+      var form=node('form');form.className='kontakt-form';form.noValidate=true;
+      var name=node('input');name.type='text';name.required=true;name.maxLength=80;name.placeholder='Ditt namn';
+      var email=node('input');email.type='email';email.required=true;email.maxLength=254;email.placeholder='Din e-postadress';
+      var message=node('textarea');message.required=true;message.maxLength=2000;message.rows=4;message.placeholder='Din fråga om annonsen';
+      var trapWrap=node('div');trapWrap.style.display='none';trapWrap.setAttribute('aria-hidden','true');
+      var trap=node('input');trap.type='text';trap.tabIndex=-1;trap.autocomplete='off';trapWrap.appendChild(trap);
+      var button=node('button','Skicka frågan');button.type='submit';button.className='btn-sub';
+      var result=node('p','');result.setAttribute('role','status');result.setAttribute('aria-live','polite');
+      [name,email,message,trapWrap,button,result].forEach(function(el){form.appendChild(el);});
+      form.addEventListener('submit',function(event){
+        event.preventDefault();if(!form.reportValidity())return;
+        button.disabled=true;result.textContent='Skickar…';
+        fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body:JSON.stringify({action:'public-ad-message',adId:id,name:name.value.trim(),email:email.value.trim(),message:message.value.trim(),website:trap.value})})
+          .then(function(r){return r.json();}).then(function(response){
+            if(!response.ok)throw new Error(response.fel||'Frågan kunde inte skickas.');
+            result.textContent='Frågan skickades till annonsägaren. Din e-post delas endast med annonsägaren för svar.';form.reset();
+          }).catch(function(error){result.textContent=error.message||'Kunde inte skicka frågan just nu.';})
+          .then(function(){button.disabled=false;});
+      });
+      contact.appendChild(form);article.appendChild(contact);
+      var back=node('a','← Tillbaka till Köp & sälj');back.href='kopsalj.html';back.style.display='inline-block';back.style.marginTop='18px';article.appendChild(back);
+      box.replaceChildren(article);document.title=ad.title+' – Köp & sälj i Hampetorp';
+      var robots=document.querySelector('meta[name="robots"]');if(robots)robots.content='noindex, nofollow';
+    }).catch(function(){showMessage('Annonsen kunde inte hämtas just nu. Försök igen senare.');});
 })();
 </script>
 """
@@ -3158,7 +3115,7 @@ def main() -> None:
         ("kopsalj.html",
          "Köp & sälj mellan privatpersoner | Hampetorp",
          "Lokal marknadsplats i Hampetorp: köp och sälj mellan privatpersoner – bostäder, fordon, båtar, möbler och prylar. Gratis att lägga in annons.",
-         KOPSALJ, HERO),
+         KOPSALJ.replace("{{UPPROP_ENDPOINT}}", json.dumps(UPPROP_ENDPOINT)), HERO),
         ("annonser.html",
          "Erbjudan & eftersökan | Annonstavla i Hampetorp",
          "Annonstavla med erbjudanden och eftersökningar från boende, företag och föreningar i Hampetorp. Så lägger du in din annons.",
@@ -3182,7 +3139,7 @@ def main() -> None:
         ("annons.html",
          "Annons | Köp & sälj i Hampetorp",
          "Enskild annons på Köp & sälj i Hampetorp – bilder, pris, ägare och information om annonsens livscykel.",
-         ANNONS_DYN, HERO, "noindex, follow"),
+         ANNONS_DYN.replace("{{UPPROP_ENDPOINT}}", json.dumps(UPPROP_ENDPOINT)), HERO, "noindex, follow"),
     ]
     for p in pages:
         slug, title, desc, body, hero = p[:5]
@@ -3215,7 +3172,6 @@ def main() -> None:
                   .replace("{{ARKIV_EVENEMANG}}", str(st["ev_arkiv"]))
                   .replace("{{ARKIV_ANNONSER}}", str(st["ad_arkiv"]))
                   .replace("{{FEL_ANTAL}}", str(st["fel"]))
-                  .replace("{{PAMINNELSER}}", str(st["paminnelser"]))
                   .replace("{{FEL_RADER}}", st["fel_html"])
                   .replace("{{ARKIV_LOGGAR}}", str(st["arkiv_loggar"]))
                   .replace("{{DAGENS_LOGGAR}}", st["dagens"])

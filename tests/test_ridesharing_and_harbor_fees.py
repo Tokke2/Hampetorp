@@ -86,6 +86,51 @@ if (sent.length !== 1 || store['public_request_' + posted.id]) throw new Error('
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_backend_marketplace_ad_expires_and_keeps_seller_email_private(self):
+        script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const crypto = require('crypto');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+const store = {}, triggers = [], sent = [];
+const properties = {
+  getProperty: key => Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null,
+  setProperty: (key, value) => { store[key] = String(value); },
+  deleteProperty: key => { delete store[key]; }, getProperties: () => Object.assign({}, store)
+};
+const context = {
+  PropertiesService: {getScriptProperties: () => properties},
+  LockService: {getScriptLock: () => ({tryLock: () => true, releaseLock: () => {}})},
+  ScriptApp: {getProjectTriggers: () => triggers,
+    newTrigger: name => ({timeBased: () => ({everyHours: () => ({create: () => triggers.push({getHandlerFunction: () => name})})})})},
+  MailApp: {sendEmail: message => sent.push(message)},
+  Utilities: {DigestAlgorithm: {SHA_256:'sha256'}, Charset:{UTF_8:'utf8'},
+    computeDigest:(algorithm,value)=>crypto.createHash(algorithm).update(value).digest(),
+    base64EncodeWebSafe:value=>Buffer.from(value).toString('base64url'),
+    getUuid:()=> 'abcdefab-cdef-abcd-efab-cdefabcdefab',
+    newBlob:value=>({getBytes:()=>Buffer.from(value)})}
+};
+vm.runInNewContext(source, context);
+const ad=context.postPublicAd({title:'Säljer roddbåt',category:'Båtar & marin',intent:'Säljer',
+  name:'Alex',email:'seller@example.se',place:'Hampetorp',price:'1 000 kr',description:'Fin båt',images:[],consent:true});
+if(!ad.ok)throw new Error(ad.fel||'Ad should publish');
+const publicAd=context.publicAdGet(ad.id);
+if(!publicAd.ok||publicAd.ad.title!=='Säljer roddbåt')throw new Error('Public ad page should resolve');
+if(Object.prototype.hasOwnProperty.call(publicAd.ad,'email'))throw new Error('Seller email must not be public');
+if(context.publicAdsList().ads.length!==1)throw new Error('Public listing should include active ad');
+const msg=context.publicAdMessage({adId:ad.id,name:'Buyer',email:'buyer@example.se',message:'Finns båten kvar?'});
+if(!msg.ok||sent[0].to!=='seller@example.se')throw new Error('Buyer message should route privately to seller');
+store['public_ad_'+ad.id]=JSON.stringify({id:ad.id,title:'Säljer roddbåt',email:'seller@example.se',expiresAt:0,images:[]});
+if(!context.publicAdGet(ad.id).expired)throw new Error('Expired ad must become unavailable');
+context.expirePublicRequests();
+if(store['public_ad_'+ad.id]||sent.length!==2||sent[1].to!=='seller@example.se')throw new Error('Expiry should email the seller and delete the ad');
+"""
+        result = subprocess.run(
+            ["node", "-e", script, str(ROOT / "upprop-backend/UPPROP.gs")],
+            text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_private_fact_corrections_remain_drafts(self):
         source = (ROOT / "build_site.py").read_text(encoding="utf-8")
         self.assertIn("if(correction){\n        var draft=", source)

@@ -67,7 +67,7 @@ begränsad historik i Script Properties. Den statiska ögonblicksbilden finns kv
 
 Engångskonfiguration:
 
-1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v17-public-requests`.
+1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v18-public-marketplace`.
 2. Skapa en slumpmässig nyckel med minst 32 tecken. Lägg den tillfälligt i Apps Script → Projektinställningar → Skriptegenskaper som `ROBOT_LOG_SETUP_KEY`.
 3. Kör funktionen `configureRobotLogKey` en gång från Apps Script-editorn. Den lagrar en hash och raderar den tillfälliga klartext-egenskapen.
 4. I GitHub-repot: Settings → Secrets and variables → Actions. Skapa hemligheterna `UPPROP_BACKEND_URL` (Apps Script-webbappens `/exec`-URL) och `ROBOT_LOG_KEY` (samma nyckel som nyss användes). Lägg aldrig nyckeln i källkod eller i en commit.
@@ -87,37 +87,42 @@ tillfällig `ROBOT_LOG_SETUP_KEY`, köra konfigurationsfunktionen igen och uppda
 - **Glömt lösenord?** Välj den länken på adminsidan. En slumpmässig engångskod skickas till
   den registrerade adminadressen och gäller i 15 minuter; använd den för att själv välja ett
   nytt lösenord på minst 16 tecken. Detta säkerhetsmejl fungerar även när övriga utskick är
-  pausade, utan att kampanjmejl aktiveras. Driftsätt backendversion `admin-robot-log-v17-public-requests` först.
+  pausade, utan att kampanjmejl aktiveras. Driftsätt backendversion `admin-robot-log-v18-public-marketplace` först.
 - Den här chatten kan inte komma åt ditt Google-konto, se lösenord eller återställa det åt dig.
   Jag kan däremot guida dig genom återställningen här; koden ska bara komma till din egen
   återställningsadress och ska aldrig klistras in i chatten.
 
 ## Publika förfrågningar med sju dagars livstid
 
-Förfrågningar av typen förmedling, samåkning, affär, bolag, fastighet, annons, köp/sälj,
-tjänst och evenemang publiceras direkt via Apps Script. Varje inlägg får en delbar unik URL
-med ett ID och sidan hämtar innehållet från backend. Texten och inskickarens e-postadress
-visas offentligt. E-postadressen används även för ett utgångsmejl. När sju dagar har gått blir
-inlägget otillgängligt direkt. Den timvisa tidsstyrda uppgiften skickar mejlet och tar bort posten;
-om e-postsändning misslyckas görs ett nytt försök vid nästa timkörning. Rättelseförslag fortsätter att vara lokala
-utkast så att de kan granskas manuellt.
+Privatpersoner publicerar själva förfrågningar och Köp & sälj-annonser direkt via Apps Script.
+Varje inlägg får en egen delbar länk (`forfragan.html?id=…` respektive `annons.html?id=…`).
+Förfrågningens e-post visas offentligt enligt samtycket. För en Köp & sälj-annons hålls ägarens
+e-post privat; köparfrågor skickas via formuläret på annonsens sida. Annonser kan ha upp till fem
+optimerade foton som lagras i ägarens Google Drive och delas med offentlig läsbehörighet så länge
+annonsen finns. Båda inläggstyperna blir otillgängliga efter sju dagar. Den timvisa tidsstyrda
+uppgiften skickar utgångsmejl och raderar datan samt annonsbilderna. Misslyckade mejl/bildraderingar
+försöks igen nästa timme. Rättelseförslag fortsätter att vara lokala utkast för manuell granskning.
 
-**Innan funktionen kan användas:**
+**Aktivera från Adminpanelen – steg för steg:**
 
-1. Driftsätt den nya `UPPROP.gs`-versionen via den befintliga Apps Script-synken efter merge
-   (om synken inte är ansluten: uppdatera samma webbappens deployment enligt avsnitt 1).
-2. Öppna Apps Script-editorn, kör `authorizePublicRequestExpiry` manuellt och godkänn
-   mejl- och tidsstyrd triggerbehörighet. Funktionen skapar en återkommande körning en gång i
-   timmen. Den körs som skriptägaren.
-3. I GitHub → repository **Settings → Secrets and variables → Actions → Variables**, lägg
-   till variabeln `UPPROP_ENDPOINT` med samma offentliga `/exec`-URL. Det är en webbadress,
-   inte en autentiseringshemlighet. Nästa körning av **Daily site robot** bygger och publicerar
-   sajten med den aktiverade endpointen.
-4. Prova med en testförfrågan, kontrollera att unik länk öppnas och att e-post visas. Använd
-   en adress du själv kontrollerar; användaren måste uttryckligen godkänna offentlig visning.
+1. I Adminpanelen öppna **Steg-för-steg: aktivera självpublicering och Apps Script**. Där finns
+   direktlänkar till <https://script.google.com/home>, Apps Script-synken, Actions-variablerna och
+   Daily site robot.
+2. Välj Hampetorps befintliga Apps Script-projekt. Säkerställ att den nya `UPPROP.gs`-versionen
+   är driftsatt. Om GitHub-synken är konfigurerad, kör arbetsflödet **Sync and deploy Apps Script**
+   på `main`; annars uppdatera befintlig webbappsdeployment.
+3. I Apps Script-editorn kör `authorizePublicRequestExpiry` manuellt som projektägare och godkänn
+   mejl-, Drive- och tidsstyrd triggerbehörighet. Detta skapar en körning varje timme.
+4. Kopiera befintlig publika `/exec`-URL och klistra in den i Adminpanelens Apps Script-URL-fält.
+5. Öppna GitHub **Settings → Secrets and variables → Actions → Variables** och skapa `UPPROP_ENDPOINT`
+   med samma `/exec`-URL. Nästa körning av **Daily site robot** bygger om sajten; kör den manuellt
+   från `main` om du vill aktivera funktionen direkt.
+6. Testa en förfrågan och en Köp & sälj-annons. Kontrollera deras unika länkar, att utgångsdatum
+   visas och att ägarmejlet är privat på annonsen. Använd e-postadresser du själv kontrollerar.
 
-Tavlan har en per-e-post-begränsning på en publicering per dygn, ett honeypotfält och en
-begränsning till 40 aktiva poster (med en textgräns på 2 000 tecken). Detta är grundläggande skydd, inte fullständig spamfiltrering.
+Publicering begränsas till en post per e-postadress och dygn, ett honeypotfält och högst 40 aktiva
+poster per typ. Annonsbeskrivning är högst 2 000 tecken och bilduppladdning begränsas till fem
+optimerade JPEG-bilder. Detta är grundskydd, inte fullständig spamfiltrering.
 
 ## 6. Anslut den publika uppropsräknaren
 

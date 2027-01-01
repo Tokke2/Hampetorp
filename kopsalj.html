@@ -261,7 +261,7 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 <section>
   <div class="wrap">
-    <div class="notice">🛍️ Här köps och säljs mellan <strong>privatpersoner</strong> i Hampetorp med omnejd. Företagsannonser hör hemma i <a href="foretag.html">Affär &amp; bolag</a> och allmänna erbjudanden i <a href="annonser.html">Annonstavlan</a>. Sidan innehåller inga exempelannonser – allt publiceras från skickade inlägg. <strong>Varje annons ägs av den som la in den</strong> – du kan ladda upp <strong>bilder (max 5 st, optimeras automatiskt)</strong>, alla meddelanden går till annonsens e-postadress, och <strong>endast skaparen</strong> kan markera annonsen som såld.</div>
+    <div class="notice">🛍️ Här köps och säljs mellan <strong>privatpersoner</strong> i Hampetorp med omnejd. Företagsannonser hör hemma i <a href="foretag.html">Affär &amp; bolag</a> och allmänna erbjudanden i <a href="annonser.html">Annonstavlan</a>. Sidan innehåller inga exempelannonser – allt publiceras från skickade inlägg. <strong>Privatpersoner publicerar själva</strong> – varje annons får en egen länk, upp till fem optimerade bilder och ligger ute i sju dagar. Ägarens e-post hålls privat; köparfrågor skickas via formuläret.</div>
     <div class="sec-head"><span class="kicker">Kategorier</span><h2>Vad som köps och säljs</h2></div>
     <div class="cards">
       <div class="card"><span class="ico">🏠</span><h3>Bostäder &amp; tomter</h3><p>Villor, lägenheter, fritidshus, tomter och båtplatser.</p></div>
@@ -286,7 +286,7 @@ footer a:hover{color:#fff;text-decoration:underline}
       <tr><th>Annons</th><th>Pris</th><th>Typ</th><th>Ort</th></tr>
       <tr class="tom-rad"><td colspan="4">🛍️ <strong>Inga annonser publicerade ännu.</strong> När någon köper eller säljer i byn visas det här.</td></tr>
     </table>
-    <p style="font-size:.9rem;color:#5b7180;margin-top:10px"><strong>Livscykel:</strong> en <strong>osåld</strong> annons tas bort automatiskt efter <strong>14 dagar</strong> – du får en <strong>påminnelse på e-post efter 7 dagar</strong> om du sålt den. Har du <strong>markerat den som såld</strong> (endast skaparen kan det) tas den bort <strong>3 dagar</strong> efter markeringen. Annonstavlan hålls aktuell löpande.</p>
+    <p style="font-size:.9rem;color:#5b7180;margin-top:10px"><strong>Livslängd:</strong> varje annons ligger ute i högst <strong>sju dagar</strong>. Då tas den bort och ett mejl skickas till annonsägaren; vill du fortsätta annonsera kan du lägga upp den igen.</p>
   </div>
 </section>
 
@@ -316,19 +316,21 @@ footer a:hover{color:#fff;text-decoration:underline}
           <div id="ks-thumbs" class="thumbs"></div>
           <p style="font-size:.82rem;color:#5b7180;margin:6px 0 0">Bilderna skalas ned till max 1200 px och komprimeras i din webbläsare innan de sparas.</p>
         </div>
-        <div class="check"><input id="ks-godkann" name="godkann" type="checkbox" required><label for="ks-godkann" style="font-weight:400">Jag är privatperson och godkänner att annonsen publiceras på sidan.</label></div>
-        <p style="font-size:.85rem;color:#5b7180;margin:8px 0 0">📌 Din e-postadress blir annonsens ägaradress – <strong>alla meddelanden om annonsen</strong> (frågor från köpare, bekräftelse och påminnelse före borttagning) skickas dit.</p>
+        <div class="notice" id="ks-backend-warning" hidden role="status">Självpubliceringstjänsten är inte ansluten ännu. Inga uppgifter skickas från formuläret.</div>
+        <div style="display:none" aria-hidden="true"><label for="ks-website">Lämna tomt</label><input id="ks-website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="check"><input id="ks-godkann" name="godkann" type="checkbox" required><label for="ks-godkann" style="font-weight:400">Jag är privatperson och godkänner att annonsens rubrik, visningsnamn, ort, beskrivning och bilder publiceras öppet i sju dagar. Min e-post visas inte offentligt; den används för frågor och utgångsmejl.</label></div>
+        <p style="font-size:.85rem;color:#5b7180;margin:8px 0 0">📌 Köparfrågor skickas via kontaktformuläret till din privata e-postadress. Skriv inte in hemadress eller känsliga personuppgifter i annonsen.</p>
         <button class="btn-sub" type="submit">Publicera annonsen</button>
-        <div class="ok" id="ok">✅ Tack! Din annons är skickad och du blir ägare av den – dina bilder är optimerade och sparade. Du får alla meddelanden på den e-post du angav. Påminnelse efter 7 dagar, bort efter 14 dagar om osåld – eller 3 dagar efter att du markerat den såld.</div>
+        <div class="ok" id="ok" role="status" aria-live="polite"></div>
       </form>
     </div>
     <div>
       <span class="kicker">Så funkar det</span>
       <h2>Tre steg till köp &amp; sälj</h2>
       <div class="steps">
-        <div class="step"><h4>Du skickar in</h4><p>Rubrik, pris, kategori, beskrivning och upp till 5 bilder (optimeras automatiskt) – endast privatpersoner, gratis.</p></div>
-        <div class="step"><h4>Publiceras</h4><p>Annonsen läggs upp automatiskt – du får bekräftelse till den e-post du angav.</p></div>
-        <div class="step"><h4>Såld eller osåld?</h4><p>Osåld: bort efter 14 dagar, påminnelse på e-post efter 7 dagar. Såld: markera som såld (endast du som skapare) – bort 3 dagar senare.</p></div>
+        <div class="step"><h4>Du publicerar själv</h4><p>Ange annonsuppgifter, kontaktmejl och upp till fem optimerade bilder.</p></div>
+        <div class="step"><h4>Egen annonslänk</h4><p>Annonsen visas direkt och får en unik sida. Din e-postadress visas inte offentligt.</p></div>
+        <div class="step"><h4>Sju dagar</h4><p>Efter sju dagar döljs annonsen, tas bort och ett utgångsmejl skickas. Du kan publicera den igen.</p></div>
       </div>
       <div class="notice blue"><strong>Tryggt köp &amp; sälj:</strong> möt en offentlig plats, betala inte i förväg utan att ha sett varan, kontrollera föremålet och skriv gärna en enkel kvitto. Vid tvivel – avstå.</div>
       <div class="notice">🤝 Behöver du hjälp med handeln? Gör en <a href="forfragan.html">förfrågan</a> och välj <strong>Förmedling (privatpersoner emellan)</strong> – vi förmedlar kontakten.</div>
@@ -338,135 +340,96 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 <script>
 (function(){
-  var MAXBILDER=5, MAXDAGAR=14, PAMINN_DAG=7, SALD_BORT_DAG=3;
-  var KEY='hampetorp_annonser', NYCK='hampetorp_ks_nycklar';
-  var Bilder=[], tabell=document.getElementById('ks-tabell');
-  if(!tabell) return;
-  function ladda(){ try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];} }
-  function spara(arr){ try{localStorage.setItem(KEY,JSON.stringify(arr));return true;}catch(e){return false;} }
-  function nycklar(){ try{return JSON.parse(localStorage.getItem(NYCK)||'{}');}catch(e){return {};} }
-  function dagar(mellan){ var d=new Date(mellan), t=new Date(); t.setHours(0,0,0,0); d.setHours(0,0,0,0); return Math.round((t-d)/86400000); }
-  function idag(){ return new Date().toISOString().slice(0,10); }
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-
-  /* ---- bilder: max 5, optimeras i webbläsaren ---- */
-  var falt=document.getElementById('ks-bilder'), thumbs=document.getElementById('ks-thumbs');
-  function ritaThumbs(){
+  var ENDPOINT="",MAXBILDER=5,MAX_BYTES=250000;
+  var bilder=[],form=document.getElementById('ks-form'),table=document.getElementById('ks-tabell');
+  if(!table)return;
+  var fileInput=document.getElementById('ks-bilder'),thumbs=document.getElementById('ks-thumbs');
+  var submit=form.querySelector('button[type="submit"]'),warning=document.getElementById('ks-backend-warning');
+  var status=document.getElementById('ok');
+  function text(el,value){el.textContent=value||'';}
+  function dateText(value){var d=new Date(value);return isNaN(d.getTime())?'':d.toLocaleDateString('sv-SE');}
+  function setStatus(value,error){status.style.display='block';status.textContent=value;status.style.background=error?'#fde8e8':'';status.style.color=error?'#8a1f1f':'';}
+  if(!ENDPOINT){warning.hidden=false;submit.disabled=true;}
+  function drawThumbs(){
     thumbs.innerHTML='';
-    Bilder.forEach(function(src,i){
-      var d=document.createElement('div'); d.className='thumb';
-      var im=document.createElement('img'); im.src=src; im.alt='bild '+(i+1);
-      var b=document.createElement('button'); b.type='button'; b.textContent='×'; b.title='Ta bort bilden';
-      b.onclick=function(){ Bilder.splice(i,1); ritaThumbs(); };
-      d.appendChild(im); d.appendChild(b); thumbs.appendChild(d);
+    bilder.forEach(function(src,index){
+      var box=document.createElement('div');box.className='thumb';
+      var image=document.createElement('img');image.src=src;image.alt='Bild '+(index+1);
+      var remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Ta bort bild '+(index+1));
+      remove.onclick=function(){bilder.splice(index,1);drawThumbs();};
+      box.appendChild(image);box.appendChild(remove);thumbs.appendChild(box);
     });
   }
-  function optimera(file, klara){
-    var img=new Image(), url=URL.createObjectURL(file);
-    img.onload=function(){
-      URL.revokeObjectURL(url);
-      var max=1200, w=img.width, h=img.height;
-      if(w>max||h>max){ if(w>=h){h=Math.round(h*max/w);w=max;} else {w=Math.round(w*max/h);h=max;} }
-      var c=document.createElement('canvas'); c.width=w; c.height=h;
-      c.getContext('2d').drawImage(img,0,0,w,h);
-      try{ klara(c.toDataURL('image/jpeg',0.72)); }catch(e){ klara(null); }
-    };
-    img.onerror=function(){ URL.revokeObjectURL(url); klara(null); };
-    img.src=url;
+  function optimize(file,done){
+    var image=new Image(),url=URL.createObjectURL(file);
+    image.onload=function(){URL.revokeObjectURL(url);var max=1200,w=image.width,h=image.height;
+      if(w>max||h>max){if(w>=h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+      var canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(image,0,0,w,h);
+      try{done(canvas.toDataURL('image/jpeg',0.72));}catch(e){done('');}};
+    image.onerror=function(){URL.revokeObjectURL(url);done('');};image.src=url;
   }
-  if(falt){
-    falt.addEventListener('change',function(){
-      var filer=Array.prototype.slice.call(falt.files||[]);
-      if(!filer.length) return;
-      if(Bilder.length+filer.length>MAXBILDER){ alert('Max '+MAXBILDER+' bilder per annons.'); falt.value=''; return; }
-      var kvar=filer.length, misslyckade=0;
-      filer.forEach(function(fil){
-        if(fil.type.indexOf('image/')!==0){ misslyckade++; if(--kvar===0){falt.value='';} return; }
-        optimera(fil,function(data){
-          if(data){ Bilder.push(data); } else { misslyckade++; }
-          if(--kvar===0){ ritaThumbs(); falt.value=''; if(misslyckade){ alert(misslyckade+' bild(er) kunde inte läsas in.'); } }
-        });
+  if(fileInput)fileInput.addEventListener('change',function(){
+    var files=Array.prototype.slice.call(fileInput.files||[]);
+    if(bilder.length+files.length>MAXBILDER){alert('Max fem bilder per annons.');fileInput.value='';return;}
+    var left=files.length;
+    if(!left)return;
+    files.forEach(function(file){
+      if(file.type.indexOf('image/')!==0){if(!--left){fileInput.value='';drawThumbs();}return;}
+      optimize(file,function(data){
+        if(data&&data.length<=MAX_BYTES)bilder.push(data);
+        else alert('En bild blev för stor efter optimering. Välj en mindre bild.');
+        if(!--left){fileInput.value='';drawThumbs();}
       });
     });
-  }
-
-  /* ---- skapa annons (ägare = skaparen) ---- */
-  var form=document.getElementById('ks-form');
-  if(form){
-    form.addEventListener('submit',function(e){
-      e.preventDefault();
-      var ok=form.querySelector('#ok');
-      var rubrik=form.querySelector('#ks-rubrik').value.trim();
-      var namn=form.querySelector('#ks-namn').value.trim();
-      var epost=form.querySelector('#ks-epost').value.trim();
-      var godk=form.querySelector('#ks-godkann').checked;
-      if(!rubrik||!namn||!epost||!godk){ ok.style.display='block'; ok.style.background='#fde8e8'; ok.style.borderColor='#f5c2c2'; ok.style.color='#8a1f1f'; ok.textContent='⚠️ Fyll i rubrik, namn, e-post och kryssa i rutan.'; return; }
-      var annons={
-        id:'lokal-'+Date.now(), uppsatt:idag(), rubrik:rubrik,
-        kategori:form.querySelector('#ks-kategori').value,
-        pris:form.querySelector('#ks-pris').value.trim(),
-        inriktning:form.querySelector('#ks-inriktning').value==='Jag söker'?'Söker':'Säljer',
-        ort:form.querySelector('#ks-ort').value.trim(), agare:namn, epost:epost,
-        beskrivning:form.querySelector('#ks-beskrivning').value.trim(),
-        bilder:Bilder.slice(0,MAXBILDER), status:'aktiv', markerad_sald:''
-      };
-      var arr=ladda(); arr.unshift(annons);
-      if(JSON.stringify(arr).length>4500000){ alert('Bilderna tar för mycket lagringsplats – ta bort några bilder.'); return; }
-      if(!spara(arr)){ alert('Kunde inte spara – webbläsarens lagringsplats är full.'); return; }
-      var n=nycklar(); n[annons.id]=idag()+':'+Math.random().toString(36).slice(2,10);
-      try{ localStorage.setItem(NYCK,JSON.stringify(n)); }catch(e){}
-      ok.style.display='block'; ok.style.background=''; ok.style.borderColor=''; ok.style.color='';
-      ok.innerHTML='✅ Din annons är publicerad! Du är ägare av den och ser knappen <strong>Markera som såld</strong> bredvid annonsen – alla meddelanden går till '+esc(epost)+'.';
-      form.reset(); Bilder=[]; ritaThumbs(); ritaRader();
+  });
+  function renderAds(ads){
+    Array.prototype.forEach.call(table.querySelectorAll('tr.public-ad'),function(row){row.remove();});
+    var empty=table.querySelector('tr.tom-rad');
+    if(empty)empty.hidden=ads.length>0;
+    ads.forEach(function(ad){
+      var row=document.createElement('tr');row.className='public-ad';
+      var titleCell=document.createElement('td'),heading=document.createElement('strong');heading.textContent=ad.title;titleCell.appendChild(heading);
+      var meta=document.createElement('small');meta.textContent='\n'+ad.category+(ad.name?' · '+ad.name:'');meta.style.display='block';titleCell.appendChild(meta);
+      if(ad.description){var desc=document.createElement('small');desc.textContent=ad.description;desc.style.display='block';titleCell.appendChild(desc);}
+      (ad.images||[]).slice(0,5).forEach(function(src){
+        if(typeof src!=='string'||src.indexOf('https://drive.google.com/uc?export=view&id=')!==0)return;
+        var img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';img.style.cssText='width:54px;height:42px;object-fit:cover;border-radius:6px;margin:6px 4px 0 0';titleCell.appendChild(img);
+      });
+      var open=document.createElement('a');open.className='more';open.href='annons.html?id='+encodeURIComponent(ad.id);open.textContent='Visa annonsen →';open.style.display='block';titleCell.appendChild(open);
+      var price=document.createElement('td');price.textContent=ad.price||'Enligt överenskommelse';
+      var intent=document.createElement('td');intent.textContent=ad.intent||'Säljer';
+      var place=document.createElement('td');place.textContent=(ad.place||'Hampetorp')+' · utgår '+dateText(ad.expiresAt);
+      row.appendChild(titleCell);row.appendChild(price);row.appendChild(intent);row.appendChild(place);table.appendChild(row);
     });
   }
-
-  /* ---- rita lokalannonser + livscykel ---- */
-  function ritaRader(){
-    var arr=ladda(), kvar=[];
-    arr.forEach(function(a){
-      if(a.markerad_sald){ if(dagar(a.markerad_sald)<SALD_BORT_DAG) kvar.push(a); }
-      else { if(dagar(a.uppsatt)<MAXDAGAR) kvar.push(a); }
-    });
-    if(kvar.length!==arr.length){ spara(kvar); arr=kvar; }
-    Array.prototype.slice.call(tabell.querySelectorAll('tr.lokal')).forEach(function(r){ r.remove(); });
-    var tom=tabell.querySelector('tr.tom-rad');
-    if(tom) tom.style.display=arr.length?'none':'';
-    var nk=nycklar();
-    arr.forEach(function(a){
-      var tr=document.createElement('tr'); tr.className='lokal';
-      var statusHtml='';
-      if(a.markerad_sald){
-        var rd=Math.max(SALD_BORT_DAG-dagar(a.markerad_sald),0);
-        statusHtml='<br><span class="badge-sald">SÅLD ✓ – tas bort om '+rd+' dagar</span>';
-      } else {
-        var d=dagar(a.uppsatt), kvarD=MAXDAGAR-d;
-        if(d>=PAMINN_DAG) statusHtml='<br><span class="badge-pam">📧 Påminnelse skickad efter '+PAMINN_DAG+' dagar – kvar '+kvarD+' dagar</span>';
-        else statusHtml='<br><span class="badge-osald">Osåld – tas bort om '+kvarD+' dagar</span>';
-      }
-      var bildHtml='';
-      if(a.bilder&&a.bilder.length){ bildHtml='<br><span class="mini-bilder">'+a.bilder.map(function(b){ return '<img src="'+b+'" alt="">'; }).join('')+'</span>'; }
-      var knapp='';
-      if(!a.markerad_sald && nk[a.id]){ knapp='<br><button type="button" class="btn-sald" data-id="'+a.id+'">✓ Markera som såld</button><br><small style="color:#8aa0ad">Endast du som skapare kan göra detta</small>'; }
-      tr.innerHTML='<td><strong>'+esc(a.rubrik)+'</strong>'+
-        (a.kategori?'<br><small>'+esc(a.kategori)+'</small>':'')+
-        (a.beskrivning?'<br><small style="color:#5b7180">'+esc(a.beskrivning)+'</small>':'')+
-        (a.agare?'<br><small style="color:#8aa0ad">Ägare: '+esc(a.agare)+'</small>':'')+
-        bildHtml+'<br><a class="more" href="annons.html?id='+encodeURIComponent(a.id)+'" style="font-weight:700">Visa annonsen →</a>'+knapp+'</td>'+
-        '<td>'+esc(a.pris)+'</td><td>'+esc(a.inriktning)+'</td>'+
-        '<td>'+esc(a.ort)+'<br><small style="color:#8aa0ad">Uppsatt '+esc(a.uppsatt)+'</small>'+statusHtml+'</td>';
-      tabell.appendChild(tr);
-    });
-    Array.prototype.slice.call(tabell.querySelectorAll('.btn-sald')).forEach(function(b){
-      b.onclick=function(){
-        if(!confirm('Markera annonsen som såld? Den tas bort 3 dagar efter markeringen.')) return;
-        var arr2=ladda();
-        arr2.forEach(function(a){ if(a.id===b.getAttribute('data-id')){ a.markerad_sald=idag(); a.status='sald'; } });
-        spara(arr2); ritaRader();
-      };
-    });
+  function loadAds(){
+    if(!ENDPOINT)return;
+    fetch(ENDPOINT+'?action=public-ads',{cache:'no-store'}).then(function(r){return r.json();})
+      .then(function(data){if(data&&data.ok)renderAds(data.ads||[]);})
+      .catch(function(){setStatus('Annonser kunde inte hämtas just nu. Försök igen senare.',true);});
   }
-  ritaRader();
+  form.addEventListener('submit',function(event){
+    event.preventDefault();if(!form.reportValidity())return;
+    if(!ENDPOINT){setStatus('Självpubliceringstjänsten är inte ansluten ännu.',true);return;}
+    if(bilder.some(function(image){return image.length>MAX_BYTES;})){setStatus('En eller flera bilder är för stora.',true);return;}
+    var payload={action:'public-ad',title:form.querySelector('#ks-rubrik').value.trim(),
+      category:form.querySelector('#ks-kategori').value,
+      intent:form.querySelector('#ks-inriktning').value==='Jag söker'?'Söker':'Säljer',
+      price:form.querySelector('#ks-pris').value.trim(),place:form.querySelector('#ks-ort').value.trim(),
+      name:form.querySelector('#ks-namn').value.trim(),email:form.querySelector('#ks-epost').value.trim(),
+      description:form.querySelector('#ks-beskrivning').value.trim(),images:bilder,
+      consent:form.querySelector('#ks-godkann').checked,website:form.querySelector('#ks-website').value};
+    submit.disabled=true;setStatus('Publicerar annonsen…',false);
+    fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();}).then(function(data){
+        if(!data.ok)throw new Error(data.fel||'Annonsen kunde inte publiceras.');
+        var share=new URL('annons.html?id='+encodeURIComponent(data.id),location.href).href;
+        setStatus('Annonsen är publicerad och får en egen länk. E-postadressen visas inte offentligt; ett utgångsmejl skickas efter sju dagar. Länk: '+share,false);
+        form.reset();bilder=[];drawThumbs();loadAds();
+      }).catch(function(error){setStatus(error.message||'Kunde inte publicera annonsen. Kontrollera anslutningen och försök igen.',true);})
+      .then(function(){submit.disabled=false;});
+  });
+  loadAds();
 })();
 </script>
 
