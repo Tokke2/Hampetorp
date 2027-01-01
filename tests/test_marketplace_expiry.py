@@ -44,11 +44,14 @@ class MarketplaceExpiryTests(unittest.TestCase):
         self.assertIn("annons.html?id=", source)
         self.assertIn('id="ks-telefon" name="telefon" type="tel" required', source)
         self.assertIn("phone:form.querySelector('#ks-telefon').value.trim()", source)
+        self.assertIn("emailPublic:form.querySelector('#ks-epost-offentlig').checked", source)
+        self.assertIn('id="ks-epost-offentlig" type="checkbox"', source)
         self.assertIn("Telefonnummer (visas offentligt)", source)
         self.assertIn("publicRequestGet", backend)
         self.assertIn("phone: String(record.phone || '')", backend)
-        self.assertIn("phone: String(record.phone || '')", backend)
+        self.assertIn("if (record.emailPublic === true)", backend)
         self.assertIn("visas offentligt som klickbar ringlänk", guide)
+        self.assertIn("E-postadressen är privat som standard för båda typerna", guide)
         self.assertIn("privat", guide)
 
 
