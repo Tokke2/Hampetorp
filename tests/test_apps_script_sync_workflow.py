@@ -17,6 +17,8 @@ class AppsScriptSyncWorkflowTests(unittest.TestCase):
     def test_sync_compares_source_and_redeploys_existing_deployment_only_when_needed(self):
         workflow = (ROOT / ".github/workflows/apps-script-sync.yml").read_text(encoding="utf-8")
         self.assertIn("clasp pull", workflow)
+        self.assertIn("-name '*.gs' -o -name '*.js'", workflow)
+        self.assertIn("BACKEND_VERSION", workflow)
         self.assertIn("cmp -s", workflow)
         self.assertIn("clasp push --force", workflow)
         self.assertIn("clasp create-deployment --deploymentId", workflow)
