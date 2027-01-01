@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-robot-log-v19-public-contact-phone';
+var BACKEND_VERSION = 'admin-robot-log-v21-email-opt-in-public';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -1034,12 +1034,14 @@ function publicRequestGet(id) {
   var record;
   try { record = JSON.parse(raw); } catch (err) { return {ok: false, fel: 'förfrågan finns inte'}; }
   if (Number(record.expiresAt) <= new Date().getTime()) return {ok: false, expired: true};
-  return {ok: true, request: {
+  var request = {
     typeLabel: String(record.typeLabel || ''), name: String(record.name || ''),
     place: String(record.place || ''), text: String(record.text || ''),
-    email: String(record.email || ''), phone: String(record.phone || ''),
+    phone: String(record.phone || ''),
     createdAt: record.createdAt, expiresAt: record.expiresAt
-  }};
+  };
+  if (record.emailPublic === true) request.email = String(record.email || '');
+  return {ok: true, request: request};
 }
 
 function postPublicRequest(d) {
@@ -1048,6 +1050,7 @@ function postPublicRequest(d) {
   var place = String(d.place || '').trim().slice(0, 100);
   var email = String(d.email || '').trim().toLowerCase();
   var phone = String(d.phone || '').trim();
+  var emailPublic = d.emailPublic === true;
   var text = String(d.text || '').trim();
   if (String(d.website || '').trim()) return {ok: false, fel: 'publiceringen kunde inte godkännas'};
   if (!PUBLIC_REQUEST_TYPES[type]) return {ok: false, fel: 'okänd förfrågningstyp'};
@@ -1075,7 +1078,7 @@ function postPublicRequest(d) {
     if (now - lastPost < 24 * 60 * 60 * 1000) return {ok: false, fel: 'en förfrågan per e-postadress kan publiceras per dygn'};
     var id = Utilities.getUuid().replace(/-/g, '').toLowerCase();
     var record = {type: type, typeLabel: PUBLIC_REQUEST_TYPES[type], name: name, place: place,
-      email: email, phone: phone, text: text, createdAt: new Date(now).toISOString(),
+      email: email, emailPublic: emailPublic, phone: phone, text: text, createdAt: new Date(now).toISOString(),
       expiresAt: now + PUBLIC_REQUEST_TTL_MS};
     var serialized = JSON.stringify(record);
     if (Utilities.newBlob(serialized, 'application/json').getBytes().length > 8000) {
@@ -1097,7 +1100,7 @@ var PUBLIC_AD_TYPES = ['Bostäder & tomter', 'Fordon', 'Båtar & marin', 'Möble
   'Verktyg & maskiner', 'Elektronik', 'Barn & leksaker', 'Annat'];
 
 function publicAdSummary(record) {
-  return {
+  var summary = {
     id: String(record.id || ''), title: String(record.title || ''),
     category: String(record.category || ''), intent: String(record.intent || 'Säljer'),
     price: String(record.price || ''), place: String(record.place || ''),
@@ -1106,6 +1109,8 @@ function publicAdSummary(record) {
     images: (record.images || []).map(function (image) { return String(image.url || ''); }),
     createdAt: record.createdAt, expiresAt: record.expiresAt
   };
+  if (record.emailPublic === true) summary.email = String(record.email || '');
+  return summary;
 }
 
 function publicAdsList() {
@@ -1139,6 +1144,7 @@ function postPublicAd(d) {
   var name = String(d.name || '').trim().slice(0, 80);
   var email = String(d.email || '').trim().toLowerCase();
   var phone = String(d.phone || '').trim();
+  var emailPublic = d.emailPublic === true;
   var place = String(d.place || '').trim().slice(0, 100);
   var price = String(d.price || '').trim().slice(0, 80);
   var description = String(d.description || '').trim();
@@ -1184,7 +1190,7 @@ function postPublicAd(d) {
       storedImages.push({id: file.getId(), url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId())});
     });
     var record = {id: id, title: title, category: category, intent: intent, name: name,
-      email: email, phone: phone, place: place, price: price, description: description, images: storedImages,
+      email: email, emailPublic: emailPublic, phone: phone, place: place, price: price, description: description, images: storedImages,
       createdAt: new Date(now).toISOString(), expiresAt: now + PUBLIC_REQUEST_TTL_MS};
     var serialized = JSON.stringify(record);
     if (Utilities.newBlob(serialized, 'application/json').getBytes().length > 8000) throw new Error('annonsen är för lång');

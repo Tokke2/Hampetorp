@@ -13,7 +13,11 @@ class RidesharingAndHarborFeeTests(unittest.TestCase):
         self.assertIn("REQUEST_API_ENDPOINT", source)
         self.assertIn("personalRows.forEach(function(row){row.hidden=correction||rideShare;});", source)
         self.assertIn("id=\'+encodeURIComponent(d.id)", source)
-        self.assertIn("e-postadressen och telefonnumret du anger visas", source)
+        self.assertIn("E-postadress (privat som standard", source)
+        self.assertIn("emailPublic:requestEmailPublic.checked", source)
+        self.assertIn("if(d.request.email)", source)
+        self.assertIn("telefonnumret du anger visas", source)
+        self.assertIn("E-postadressen är privat som standard", source)
         self.assertIn("hemadress", source)
         self.assertIn("sju dagar", source)
         self.assertIn('id="request-phone" name="phone" type="tel" required', source)
@@ -78,6 +82,11 @@ const posted = context.postPublicRequest({type:'formedling', name:'Alex', place:
 if (!posted.ok || !/^[a-f0-9]{32}$/.test(posted.id)) throw new Error('Valid request should publish with unique ID');
 const publicRequest = context.publicRequestGet(posted.id);
 if (!publicRequest.ok || publicRequest.request.phone !== '070-123 45 67') throw new Error('Published phone number should be visible');
+if (Object.prototype.hasOwnProperty.call(publicRequest.request, 'email')) throw new Error('Request email must remain private by default');
+const optInId = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+store['public_request_' + optInId] = JSON.stringify({email:'show@example.se',emailPublic:true,expiresAt:Date.now()+60000});
+const emailOptIn = context.publicRequestGet(optInId);
+if (emailOptIn.request.email !== 'show@example.se') throw new Error('Request email should appear only after opt-in');
 const duplicate = context.postPublicRequest({type:'formedling', email:'person@example.se', phone:'070-123 45 67', text:'Igen', consent:true});
 if (duplicate.ok) throw new Error('Same email must be rate limited');
 store['public_request_' + posted.id] = JSON.stringify({email:'person@example.se', expiresAt:0});
@@ -125,7 +134,9 @@ if(!ad.ok)throw new Error(ad.fel||'Ad should publish');
 const publicAd=context.publicAdGet(ad.id);
 if(!publicAd.ok||publicAd.ad.title!=='Säljer roddbåt')throw new Error('Public ad page should resolve');
 if(publicAd.ad.phone!=='070-123 45 67')throw new Error('Public ad phone number should be visible');
-if(Object.prototype.hasOwnProperty.call(publicAd.ad,'email'))throw new Error('Seller email must not be public');
+if(Object.prototype.hasOwnProperty.call(publicAd.ad,'email'))throw new Error('Seller email must be private by default');
+const adEmailOptIn=context.publicAdSummary({id:'other',email:'show@example.se',emailPublic:true});
+if(adEmailOptIn.email!=='show@example.se')throw new Error('Seller email should be public only after opt-in');
 if(context.publicAdsList().ads.length!==1)throw new Error('Public listing should include active ad');
 const msg=context.publicAdMessage({adId:ad.id,name:'Buyer',email:'buyer@example.se',message:'Finns båten kvar?'});
 if(!msg.ok||sent[0].to!=='seller@example.se')throw new Error('Buyer message should route privately to seller');
