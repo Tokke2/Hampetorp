@@ -61,7 +61,7 @@ jobs:
           printf '{"scriptId":"%s"}\n' "$CLASP_SCRIPT_ID" > .clasp.json
           clasp pull
 
-          mapfile -d '' script_files < <(find . -type f -name '*.gs' -print0)
+          mapfile -d '' script_files < <(find . -type f \( -name '*.gs' -o -name '*.js' \) -print0)
           matches=()
           for file in "${script_files[@]}"; do
             if grep -qE '^var BACKEND_VERSION[[:space:]]*=' "$file"; then
@@ -69,7 +69,7 @@ jobs:
             fi
           done
           if [ "${#matches[@]}" -ne 1 ]; then
-            echo "Expected exactly one Apps Script .gs file declaring BACKEND_VERSION; found ${#matches[@]}. No deployment made."
+            echo "Expected exactly one Apps Script server-side .gs/.js file declaring BACKEND_VERSION; found ${#matches[@]}. No deployment made."
             exit 1
           fi
 
