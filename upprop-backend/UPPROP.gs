@@ -747,7 +747,8 @@ function hamta(d) {
   if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var anv = '';
   try { anv = Session.getActiveUser().getEmail() || 'okänd'; } catch (err) {}
-  return {ok: true, info: anv + ', ' + lasSignaturer().length + ' underskrifter', version: BACKEND_VERSION};
+  return {ok: true, info: anv + ', ' + lasSignaturer().length + ' underskrifter',
+    email: props().getProperty('admin_email') || '', version: BACKEND_VERSION};
 }
 
 function testmail(d) {

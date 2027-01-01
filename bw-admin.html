@@ -365,8 +365,8 @@ footer a:hover{color:#fff;text-decoration:underline}
           <input id="server-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
         </div>
         <div class="form-row">
-          <div class="field"><label for="server-testmail-till">Testmail till</label>
-          <input id="server-testmail-till" placeholder="din@adress.se" autocomplete="off"></div>
+          <div class="field"><label for="server-testmail-till">Testmail till (registrerad admin)</label>
+          <input id="server-testmail-till" type="email" placeholder="Fylls i automatiskt från adminadressen" autocomplete="email"></div>
           <div class="field"><label for="server-testmail-typ">Förhandsvisa det här mejlet</label>
           <select id="server-testmail-typ"><option value="politiker">Politikeruppdatering vid 500</option>
           <option value="na">NA-tipset vid 1 000 underskrifter</option>
@@ -506,12 +506,15 @@ footer a:hover{color:#fff;text-decoration:underline}
     entries.forEach(function(e){var li=document.createElement('li');li.textContent=e[0]+' – '+e[1]+' visningar';ul.appendChild(li);});
     box.appendChild(ul);
   }
-  function showAdmin(){
+  function showAdmin(adminEmail){
+    adminEmail=adminEmail||sessionStorage.getItem('htp_admin_email')||'';
+    if(adminEmail)document.getElementById('server-testmail-till').value=adminEmail;
+    if(adminEmail)sessionStorage.setItem('htp_admin_email',adminEmail);
     wrap.style.display='none';inl.style.display='block';
     render();hamtaServer();hamtaSocial();
   }
   function clearSession(){
-    ADMIN_TOKEN='';sessionStorage.removeItem('htp_admin_token');
+    ADMIN_TOKEN='';sessionStorage.removeItem('htp_admin_token');sessionStorage.removeItem('htp_admin_email');
     inl.style.display='none';wrap.style.display='block';
     document.getElementById('rotate-fields').style.display='none';
     document.getElementById('current-password').value='';document.getElementById('new-password').value='';
@@ -529,6 +532,10 @@ footer a:hover{color:#fff;text-decoration:underline}
     try{publicCall('admin-login',{password:password}).then(function(d){
       if(!d.ok){message(d.fel||'Inloggningen misslyckades.',true);return;}
       ADMIN_TOKEN=d.token;sessionStorage.setItem('htp_admin_token',ADMIN_TOKEN);
+      if(d.email){
+        document.getElementById('server-testmail-till').value=d.email;
+        sessionStorage.setItem('htp_admin_email',d.email);
+      }
       document.getElementById('larm-kod').value='';
       if(d.rotationRequired){
         document.getElementById('rotate-fields').style.display='block';
@@ -536,7 +543,7 @@ footer a:hover{color:#fff;text-decoration:underline}
         document.getElementById('reset-fields').style.display='none';
         message('Lösenordet är 30 dagar gammalt – byt det för att fortsätta.',false);return;
       }
-      showAdmin();
+      showAdmin(d.email);
     }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
     catch(e){message(e.message,true);}
   };
@@ -622,7 +629,7 @@ footer a:hover{color:#fff;text-decoration:underline}
   };
   if(ADMIN_TOKEN){
     try{api('/api/hamta',{}).then(function(d){
-      if(d.ok)showAdmin();else clearSession();
+      if(d.ok)showAdmin(d.email);else clearSession();
     }).catch(clearSession);}catch(e){clearSession();}
   }
 
@@ -680,7 +687,10 @@ footer a:hover{color:#fff;text-decoration:underline}
     var url=localStorage.getItem('htp_server_url')||'';
     if(!url){serverStatus('Ingen server ansluten – klistra in din Apps Script-URL och klicka Anslut.',true);return;}
     api('/api/hamta',{}).then(function(d){
-      if(d.ok){checkBackendVersion(d.version);serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);hamtaMailMode();}
+      if(d.ok){
+        if(d.email){document.getElementById('server-testmail-till').value=d.email;sessionStorage.setItem('htp_admin_email',d.email);}
+        checkBackendVersion(d.version);serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);hamtaMailMode();
+      }
       else serverStatus('Fel: '+(d.fel||'okänt'),true);
     }).catch(function(){serverStatus('Kunde inte nå servern – kontrollera URL:en.',true);});
   }
