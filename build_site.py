@@ -412,14 +412,16 @@ document.addEventListener('DOMContentLoaded',function(){
     if(preset==='faktarattelse')requestType.value='faktarattelse';
     function configureRequestType(){
       var correction=requestType.value==='faktarattelse';
-      requestName.required=!correction;requestEmail.required=!correction;requestSource.required=correction;
-      personalRows.forEach(function(row){row.hidden=correction;});
-      if(correction){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
-      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':'Beskrivning';
-      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
+      var rideShare=requestType.value==='samakning';
+      requestName.required=!correction&&!rideShare;requestEmail.required=!correction&&!rideShare;requestSource.required=correction;
+      personalRows.forEach(function(row){row.hidden=correction||rideShare;});
+      if(correction||rideShare){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':rideShare?'Resa och samåkningsönskemål':'Beskrivning';
+      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':rideShare?'Skriv om du erbjuder eller söker skjuts, start- och målort, datum/tid, antal platser och en offentlig mötespunkt.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
       requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
       requestHelp.textContent=correction?
-        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':
+        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':rideShare?
+        'Samåkningsutkastet innehåller inte namn, e-post eller telefon. Ange inte hemadress eller privata kontaktuppgifter; ärenden blir offentliga. Utkastet skickas inte automatiskt.':
         'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
     }
     requestType.addEventListener('change',configureRequestType);
@@ -429,9 +431,11 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!requestForm.reportValidity())return;
       var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
       var label=requestType.options[requestType.selectedIndex].text;
-      var lines=['HAMPETORP – '+(requestType.value==='faktarattelse'?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
-      var fields=requestType.value==='faktarattelse'?
-        [['Beskrivning','text'],['Källa','source-url']]:
+      var correction=requestType.value==='faktarattelse',rideShare=requestType.value==='samakning';
+      var lines=['HAMPETORP – '+(correction?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
+      var fields=correction?
+        [['Beskrivning','text'],['Källa','source-url']]:rideShare?
+        [['Resa och samåkningsönskemål','text']]:
         [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
       fields.forEach(function(item){
         var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
@@ -652,7 +656,7 @@ FAQ = """
     <div>
       <span class="kicker">Båt &amp; boende</span>
       <h2>Hamn, fiske &amp; bo</h2>
-      <details><summary>Finns gästplats i hamnen?</summary><p>Ja – småbåtshamnen har 5 platser vid gästbrygga plus boj, djup ca 1,8 m, cirka 500 m väster om färjeläget. Hamnavgift cirka 35 kr/dygn (tre dygn per säsong utan kostnad enligt Maringuiden). Kontakta hamnvärden för aktuella villkor.</p></details>
+      <details><summary>Finns gästplats i hamnen?</summary><p>Ja – Maringuiden listar fem gästplatser vid brygga plus boj, med cirka 1,8 m djup, ungefär 500 m väster om färjeläget. Maringuiden uppger 35 kr/dygn, tre avgiftsfria dygn per säsong samt extra avgifter för el, tvätt och dusch, men dessa katalogpriser har inte kunnat bekräftas som aktuella av hamnägaren. Kontrollera aktuella villkor med <a href="https://www.shb-klubb.com/kontakt/" target="_blank" rel="noopener">Södra Hjälmarens Båtklubb och hamnchefen</a>. <a href="https://www.maringuiden.se/gasthamnar/;hamn=175" target="_blank" rel="noopener">Se Maringuidens hamnuppgift</a>.</p></details>
       <details><summary>Kan man fiska och paddla?</summary><p>Ja – Hjälmen är känd för gott om fisk, och längs stranden finns fina paddlingsturer. Angöring längs stranden öster om badbryggan.</p></details>
       <details><summary>Finns camping och stugor?</summary><p>Ja – Hampetorps restaurang &amp; camping har stugby, campingplatser, restaurang med fullständiga rättigheter och minilivs. Tel 019-453 015.</p></details>
       <details><summary>Vad finns att göra för barn?</summary><p>Lekpark, hoppborg, minigolf, beachvolleyboll, fotbollsplan, roddbåt och naturligtvis stranden. Discgolfbanan med 9 hål är också populär.</p></details>
@@ -1980,7 +1984,7 @@ INDEX = """
       <div class="card"><span class="ico">🏖️</span><h3>Aktiviteter</h3><p>Badplats, discgolf, campingaktiviteter, paddling, fiske och natur – året runt.</p><a class="more" href="aktiviteter.html">Läs mer →</a></div>
       <div class="card"><span class="ico">🎉</span><h3>Evenemang</h3><p>Kalender för allt som händer i Hampetorp med omnejd – tillställningar, möten och höjdpunkter.</p><a class="more" href="evenemang.html">Se kalendern →</a></div>
       <div class="card"><span class="ico">🏢</span><h3>Affär &amp; bolag</h3><p>Företagskatalog, lediga lokaler, fastigheter och så etablerar du verksamhet här.</p><a class="more" href="foretag.html">Till katalogen →</a></div>
-      <div class="card"><span class="ico">🤝</span><h3>Förfrågningar</h3><p>Medhandling mellan privatpersoner, affär, bolag och fastighet – skicka in din förfrågan.</p><a class="more" href="forfragan.html">Gör en förfrågan →</a></div>
+      <div class="card"><span class="ico">🤝</span><h3>Förfrågningar</h3><p>Samåkning, medhandling, affär, bolag och fastighet – skicka in en förfrågan.</p><a class="more" href="forfragan.html">Gör en förfrågan →</a></div>
       <div class="card"><span class="ico">🛍️</span><h3>Köp &amp; sälj</h3><p>Varor mellan privatpersoner – bostäder, fordon, båtar, möbler och prylar.</p><a class="more" href="kopsalj.html">Till marknadsplatsen →</a></div>
       <div class="card"><span class="ico">📋</span><h3>Annonstavla</h3><p>Erbjudanden och eftersökningar från boende, företag och föreningar.</p><a class="more" href="annonser.html">Se tavlan →</a></div>
       <div class="card"><span class="ico">🧰</span><h3>Tjänster &amp; tips</h3><p>Privattips om snickare, bygg, VVS, el och andra tjänster i byn.</p><a class="more" href="tjanster.html">Se tipsen →</a></div>
@@ -2105,7 +2109,7 @@ AKTIVITETER = """
       <h2>Båt, paddling och färja</h2>
       <ul class="list">
         <li><strong>Gästhamn:</strong> 5 platser vid gästbrygga plus boj, djup ca 1,8 m, cirka 500 m väster om färjeläget</li>
-        <li><strong>Hamnavgift:</strong> ca 35 kr/dygn – tre dygn per säsong utan kostnad (enligt Maringuiden). El, tvätt och dusch mot extra avgift</li>
+        <li><strong>Hamnavgift:</strong> Maringuiden listar 35 kr/dygn, tre avgiftsfria dygn per säsong och tillägg för el (20 kr), tvätt (50 kr) och dusch (5 kr). Uppgifterna är katalogpriser och har inte kunnat verifieras som aktuella av hamnägaren – <a href="https://www.shb-klubb.com/kontakt/" target="_blank" rel="noopener">kontrollera med Södra Hjälmarens Båtklubb</a>. <a href="https://www.maringuiden.se/gasthamnar/;hamn=175" target="_blank" rel="noopener">Källuppgift hos Maringuiden</a></li>
         <li><strong>Paddling &amp; fiske:</strong> Hjälmen bjuder på fina paddlingsturer och gott om fisk</li>
         <li><strong>Fåran:</strong> naturområde med badvikar och klippor längs stranden</li>
         <li><strong>Färja till Vinön:</strong> M/S Sedna trafikerar färjeläget – kontrollera tidtabell och avgift hos trafikanten</li>
@@ -2346,7 +2350,7 @@ FORFRAGAN = """
   <div class="wrap">
     <span class="kicker">Kontakt &amp; formidling</span>
     <h1>Förfrågningar</h1>
-    <p class="lead">Skapa ett kopierbart utkast för medhandling, affär, bolag, fastighet eller en rättelse av en faktauppgift.</p>
+    <p class="lead">Skapa ett kopierbart utkast om samåkning, medhandling, affär, bolag, fastighet eller rättelse av en faktauppgift.</p>
     <a class="btn" href="#formular">Gå till formuläret</a>
   </div>
 </header>
@@ -2355,20 +2359,21 @@ FORFRAGAN = """
   <div class="wrap">
     <div class="sec-head">
       <span class="kicker">Vad du kan fråga om</span>
-      <h2>Fyra typer av förfrågningar</h2>
+      <h2>Vad kan du fråga om?</h2>
     </div>
     <div class="cards">
       <div class="card"><span class="ico">🤝</span><h3>Medhandling – privatpersoner emellan</h3><p>Formidling mellan privatpersoner: köp, försäljning, byte och tjänster – t.ex. bostad, fordon, båt, möbler eller hjälp att komma i kontakt med rätt part.</p></div>
       <div class="card"><span class="ico">💰</span><h3>Affär &amp; uppdrag</h3><p>Köp, försäljning, inköp, mellanhand och uppdrag. Behöver du någon som köper, säljer eller förmedlar åt dig?</p></div>
       <div class="card"><span class="ico">🏢</span><h3>Bolag &amp; etablering</h3><p>Starta eller flytta verksamhet, hitta lokalpartner, investeringar och gemensamma bolagsprojekt.</p></div>
-      <div class="card"><span class="ico">🏡</span><h3>Fastighet &amp; mäkları</h3><p>Köp, försäljning, uthyrning och värdering av bostäder, tomt, fritidshus och lokaler i Hampetorp.</p></div>
+      <div class="card"><span class="ico">🏡</span><h3>Fastighet &amp; mäkleri</h3><p>Köp, försäljning, uthyrning och värdering av bostäder, tomt, fritidshus och lokaler i Hampetorp.</p></div>
+      <div class="card"><span class="ico">🚗</span><h3>Samåkning</h3><p>Erbjud eller efterfråga skjuts. Ange resmål, datum och tid, antal platser och en offentlig mötesplats – inte hemadress eller privata kontaktuppgifter.</p></div>
     </div>
     <div class="steps">
       <div class="step"><h4>Fyll i ett utkast</h4><p>Beskriv vad förfrågan gäller och bifoga en källa om du föreslår en rättelse.</p></div>
       <div class="step"><h4>Kopiera och skicka själv</h4><p>Utkastet lämnar inte webbläsaren; välj själv lämplig mottagare och skicka det.</p></div>
       <div class="step"><h4>Granskning före ändring</h4><p>Faktauppgifter ändras inte automatiskt från ett inskickat förslag.</p></div>
     </div>
-      <div class="notice blue">Det här formuläret skapar ett lokalt, kopierbart utkast. Inget skickas eller sparas automatiskt. För att rapportera en felaktig uppgift kan du klistra in utkastet i <a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">webbplatsens ärendehanterare</a>; ärenden är offentliga och kräver GitHub-konto. Skicka inte personuppgifter. Förslag granskas manuellt före ändring. Vill du annonsera i stället? Använd <a href="annonser.html">annonstavlan</a>.</div>
+      <div class="notice blue">Det här formuläret skapar ett lokalt, kopierbart utkast. Inget skickas, matchas eller sparas automatiskt. För samåkning: ange bara allmän start- och målort, datum/tid, platser och en offentlig mötespunkt – aldrig hemadress eller privata kontaktuppgifter i ett offentligt ärende. För att rapportera en felaktig uppgift kan du klistra in utkastet i <a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">webbplatsens ärendehanterare</a>; ärenden är offentliga och kräver GitHub-konto. Skicka inte personuppgifter. Förslag granskas manuellt före ändring. Vill du annonsera i stället? Använd <a href="annonser.html">annonstavlan</a>.</div>
   </div>
 </section>
 
@@ -2392,6 +2397,7 @@ FORFRAGAN = """
             <option value="affar">Affär &amp; uppdrag</option>
             <option value="bolag">Bolag &amp; etablering</option>
             <option value="fastighet">Fastighet &amp; mäkleri</option>
+            <option value="samakning">Samåkning (erbjuder eller söker skjuts)</option>
             <option value="annons">Annons (erbjudan/eftersökan)</option>
             <option value="kopsalj">Köp &amp; sälj-annons (privatperson)</option>
             <option value="tjanst">Tips om tjänst (privatpersoner)</option>
@@ -3115,8 +3121,8 @@ def main() -> None:
          "Företagskatalog, lediga lokaler, fastigheter och information om att etablera verksamhet i Hampetorp.",
          FORETAG, HAMN),
         ("forfragan.html",
-         "Förfrågningar – medhandling mellan privatpersoner, affär, bolag och fastighet | Hampetorp",
-         "Skicka en förfrågan om medhandling mellan privatpersoner, affär, bolag eller fastighet i Hampetorp. Formidlar kontakter mellan privatpersoner, boende, företag och föreningar.",
+         "Förfrågningar – samåkning, medhandling, affär, bolag och fastighet | Hampetorp",
+         "Skapa ett kopierbart utkast om samåkning, medhandling mellan privatpersoner, affär, bolag eller fastighet i Hampetorp. Utkast granskas och skickas manuellt.",
          FORFRAGAN, HERO),
         ("kopsalj.html",
          "Köp & sälj mellan privatpersoner | Hampetorp",

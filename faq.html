@@ -284,7 +284,7 @@ footer a:hover{color:#fff;text-decoration:underline}
     <div>
       <span class="kicker">Båt &amp; boende</span>
       <h2>Hamn, fiske &amp; bo</h2>
-      <details><summary>Finns gästplats i hamnen?</summary><p>Ja – småbåtshamnen har 5 platser vid gästbrygga plus boj, djup ca 1,8 m, cirka 500 m väster om färjeläget. Hamnavgift cirka 35 kr/dygn (tre dygn per säsong utan kostnad enligt Maringuiden). Kontakta hamnvärden för aktuella villkor.</p></details>
+      <details><summary>Finns gästplats i hamnen?</summary><p>Ja – Maringuiden listar fem gästplatser vid brygga plus boj, med cirka 1,8 m djup, ungefär 500 m väster om färjeläget. Maringuiden uppger 35 kr/dygn, tre avgiftsfria dygn per säsong samt extra avgifter för el, tvätt och dusch, men dessa katalogpriser har inte kunnat bekräftas som aktuella av hamnägaren. Kontrollera aktuella villkor med <a href="https://www.shb-klubb.com/kontakt/" target="_blank" rel="noopener">Södra Hjälmarens Båtklubb och hamnchefen</a>. <a href="https://www.maringuiden.se/gasthamnar/;hamn=175" target="_blank" rel="noopener">Se Maringuidens hamnuppgift</a>.</p></details>
       <details><summary>Kan man fiska och paddla?</summary><p>Ja – Hjälmen är känd för gott om fisk, och längs stranden finns fina paddlingsturer. Angöring längs stranden öster om badbryggan.</p></details>
       <details><summary>Finns camping och stugor?</summary><p>Ja – Hampetorps restaurang &amp; camping har stugby, campingplatser, restaurang med fullständiga rättigheter och minilivs. Tel 019-453 015.</p></details>
       <details><summary>Vad finns att göra för barn?</summary><p>Lekpark, hoppborg, minigolf, beachvolleyboll, fotbollsplan, roddbåt och naturligtvis stranden. Discgolfbanan med 9 hål är också populär.</p></details>
@@ -469,14 +469,16 @@ document.addEventListener('DOMContentLoaded',function(){
     if(preset==='faktarattelse')requestType.value='faktarattelse';
     function configureRequestType(){
       var correction=requestType.value==='faktarattelse';
-      requestName.required=!correction;requestEmail.required=!correction;requestSource.required=correction;
-      personalRows.forEach(function(row){row.hidden=correction;});
-      if(correction){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
-      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':'Beskrivning';
-      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
+      var rideShare=requestType.value==='samakning';
+      requestName.required=!correction&&!rideShare;requestEmail.required=!correction&&!rideShare;requestSource.required=correction;
+      personalRows.forEach(function(row){row.hidden=correction||rideShare;});
+      if(correction||rideShare){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':rideShare?'Resa och samåkningsönskemål':'Beskrivning';
+      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':rideShare?'Skriv om du erbjuder eller söker skjuts, start- och målort, datum/tid, antal platser och en offentlig mötespunkt.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
       requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
       requestHelp.textContent=correction?
-        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':
+        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':rideShare?
+        'Samåkningsutkastet innehåller inte namn, e-post eller telefon. Ange inte hemadress eller privata kontaktuppgifter; ärenden blir offentliga. Utkastet skickas inte automatiskt.':
         'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
     }
     requestType.addEventListener('change',configureRequestType);
@@ -486,9 +488,11 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!requestForm.reportValidity())return;
       var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
       var label=requestType.options[requestType.selectedIndex].text;
-      var lines=['HAMPETORP – '+(requestType.value==='faktarattelse'?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
-      var fields=requestType.value==='faktarattelse'?
-        [['Beskrivning','text'],['Källa','source-url']]:
+      var correction=requestType.value==='faktarattelse',rideShare=requestType.value==='samakning';
+      var lines=['HAMPETORP – '+(correction?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
+      var fields=correction?
+        [['Beskrivning','text'],['Källa','source-url']]:rideShare?
+        [['Resa och samåkningsönskemål','text']]:
         [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
       fields.forEach(function(item){
         var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
