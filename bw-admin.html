@@ -267,16 +267,22 @@ footer a:hover{color:#fff;text-decoration:underline}
       <button class="btn-sub" id="admin-url-change" type="button" style="display:none;background:#5b7180">Ändra Apps Script-URL</button>
       <p style="font-size:.85rem;color:#5b7180">Adressen sparas i den här webbläsaren. Nästa gång loggar du normalt in med bara lösenordet.</p>
       <details style="margin:12px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#f7fafb">
-        <summary style="cursor:pointer;font-weight:700;color:var(--deep)">Guide: konfigurera Google Apps Script</summary>
+        <summary style="cursor:pointer;font-weight:700;color:var(--deep)">Steg-för-steg: aktivera självpublicering och Apps Script</summary>
+        <p style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn dark" href="https://script.google.com/home" target="_blank" rel="noopener">Öppna Google Apps Script</a>
+          <a class="btn dark" href="https://github.com/Tokke2/Hampetorp/actions/workflows/apps-script-sync.yml" target="_blank" rel="noopener">Apps Script-synk i GitHub</a>
+          <a class="btn dark" href="https://github.com/Tokke2/Hampetorp/settings/variables/actions" target="_blank" rel="noopener">Ställ in publiceringsadress</a>
+        </p>
         <ol style="padding-left:22px">
-          <li>Öppna <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a>, skapa ett projekt och ersätt koden med hela <code>upprop-backend/UPPROP.gs</code>. Spara.</li>
-          <li>I editorn väljer du <code>authorizeAdminMail</code> och klickar <strong>Kör</strong>. Godkänn mejlbehörighet med Google-kontot som ska vara avsändare.</li>
-          <li>Öppna <strong>Projektinställningar → Skriptegenskaper</strong>. Lägg till <code>ADMIN_SETUP_KEY</code> med en lång, slumpmässig engångsnyckel. Förvara den tillfälligt i Bitwarden; den tas bort när första lösenordet skapats.</li>
-          <li>Välj <strong>Driftsätt → Ny driftsättning → Webbapp</strong>. Välj <strong>Kör som: Jag</strong> och åtkomst <strong>Alla</strong>. Driftsätt och kopiera URL:en som slutar på <code>/exec</code>.</li>
-          <li>Klistra in URL:en ovan. Under <strong>Första besöket</strong> anger du engångsnyckeln, återställningsadressen och ditt eget lösenord (minst 16 tecken). Låt Bitwarden skapa och spara lösenordet.</li>
-          <li>För global räknare och NA-tips: lägg samma URL i <code>UPPROP_ENDPOINT</code> i <code>build_site.py</code>, bygg om med <code>python3 build_site.py</code> och publicera sajten.</li>
+          <li>Öppna <a href="https://script.google.com/home" target="_blank" rel="noopener">Apps Script-kontot</a> och välj Hampetorps befintliga webbappsprojekt. Koden ska vara samma projekt som redan används av den här adminpanelen.</li>
+          <li>Kontrollera att senaste koden är driftsatt. Om GitHub-synken är ansluten, öppna <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/apps-script-sync.yml" target="_blank" rel="noopener">Apps Script-synken</a> och kör <strong>Run workflow</strong> på <code>main</code>. Annars uppdaterar du källan från <code>upprop-backend/UPPROP.gs</code> och publicerar en ny version av samma webbapp.</li>
+          <li>I Apps Script-editorn väljer du <code>authorizePublicRequestExpiry</code> och klickar <strong>Kör</strong>. Godkänn mejl-, Drive- och tidsstyrda triggerbehörigheter. Funktionen skapar en körning varje timme; utgångna förfrågningar och annonser tas då bort och ägarna får ett mejl.</li>
+          <li>Hämta webbappens befintliga URL som slutar med <code>/exec</code>. Klistra in den i fältet <strong>Apps Script-webbappens URL</strong> ovan för adminanslutningen.</li>
+          <li>Öppna <a href="https://github.com/Tokke2/Hampetorp/settings/variables/actions" target="_blank" rel="noopener">GitHub → Actions Variables</a> och skapa <code>UPPROP_ENDPOINT</code> med samma publika <code>/exec</code>-URL. Detta behövs för att alla besökare ska kunna använda formulären; adressen är inte ett lösenord eller en åtkomstnyckel.</li>
+          <li>Kör <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/daily-robot.yml" target="_blank" rel="noopener">Daily site robot</a> från <code>main</code> eller invänta nästa körning. Efter lyckad ombyggnad fungerar självpublicering av förfrågningar och Köp &amp; sälj-annonser.</li>
+          <li>Prova med en testannons och en testförfrågan. E-postadressen visas öppet på förfrågningar, men hålls privat för Köp &amp; sälj och används där för frågor och utgångsmejl. Båda typerna ligger ute i högst sju dagar.</li>
         </ol>
-        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Utskick till andra är avstängda som standard. Testmejl tillåts bara till administratörens registrerade adress. Efter inloggning väljer du testläge eller skarpt läge direkt här i adminpanelen. Ändrar du <code>UPPROP.gs</code> senare behöver du driftsätta en ny version av webbappen.</p>
+        <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Första installationen av adminlösenord kräver en <code>ADMIN_SETUP_KEY</code> i Apps Script → Projektinställningar → Skriptegenskaper; välj sedan <strong>Första besöket</strong> och skapa ett eget lösenord. Utskick till andra mottagare är fortsatt avstängda som standard.</p>
       </details>
       <div class="field"><label for="larm-kod">Lösenord</label><input id="larm-kod" type="password" autocomplete="current-password"></div>
       <button class="btn-sub" id="larm-knapp" type="button">Logga in</button>
@@ -338,8 +344,7 @@ footer a:hover{color:#fff;text-decoration:underline}
         <div class="fact"><b>0</b><span>Evenemang i arkiv</span></div>
         <div class="fact"><b>0</b><span>Annonser i arkiv</span></div>
         <div class="fact"><b>0</b><span>Ej åtgärdade fel</span></div>
-        <div class="fact"><b>0</b><span>Väntande påminnelser</span></div>
-        <div class="fact"><b>0</b><span>Arkiverade loggar (7 dagar)</span></div>
+          <div class="fact"><b>0</b><span>Arkiverade loggar (7 dagar)</span></div>
       </div>
       <div class="sec-head" style="margin-top:36px"><span class="kicker">Server</span><h2>Google Apps Script (JavaScript)</h2></div>
       <div class="notice" style="margin-bottom:14px">
@@ -435,7 +440,7 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v17-public-requests';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v18-public-marketplace';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');

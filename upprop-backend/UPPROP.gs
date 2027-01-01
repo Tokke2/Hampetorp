@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-robot-log-v17-public-requests';
+var BACKEND_VERSION = 'admin-robot-log-v18-public-marketplace';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -1008,7 +1008,8 @@ var PUBLIC_REQUEST_TYPES = {
 function authorizePublicRequestExpiry() {
   ensurePublicRequestExpiryTrigger();
   MailApp.getRemainingDailyQuota();
-  return 'Timvis rensning av förfrågningar och mejlbehörighet är godkända.';
+  DriveApp.getRootFolder().getId();
+  return 'Timvis rensning, utgångsmejl och lagring av annonsbilder är godkända.';
 }
 
 function ensurePublicRequestExpiryTrigger() {
@@ -1079,33 +1080,202 @@ function postPublicRequest(d) {
   }
 }
 
+var PUBLIC_AD_PREFIX = 'public_ad_';
+var PUBLIC_AD_RATE_PREFIX = 'public_rate_ad_';
+var PUBLIC_AD_MESSAGE_RATE_PREFIX = 'public_rate_ad_message_';
+var PUBLIC_AD_MAX_RECORDS = 40;
+var PUBLIC_AD_TYPES = ['Bostäder & tomter', 'Fordon', 'Båtar & marin', 'Möbler & inredning',
+  'Verktyg & maskiner', 'Elektronik', 'Barn & leksaker', 'Annat'];
+
+function publicAdSummary(record) {
+  return {
+    id: String(record.id || ''), title: String(record.title || ''),
+    category: String(record.category || ''), intent: String(record.intent || 'Säljer'),
+    price: String(record.price || ''), place: String(record.place || ''),
+    name: String(record.name || ''), description: String(record.description || ''),
+    images: (record.images || []).map(function (image) { return String(image.url || ''); }),
+    createdAt: record.createdAt, expiresAt: record.expiresAt
+  };
+}
+
+function publicAdsList() {
+  var all = props().getProperties(), now = new Date().getTime(), ads = [];
+  Object.keys(all).forEach(function (key) {
+    if (key.indexOf(PUBLIC_AD_PREFIX) !== 0) return;
+    try {
+      var record = JSON.parse(all[key]);
+      if (Number(record.expiresAt) > now) ads.push(publicAdSummary(record));
+    } catch (err) {}
+  });
+  ads.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  return {ok: true, ads: ads};
+}
+
+function publicAdGet(id) {
+  id = String(id || '');
+  if (!/^[a-f0-9]{32}$/.test(id)) return {ok: false, fel: 'ogiltig länk'};
+  var raw = props().getProperty(PUBLIC_AD_PREFIX + id);
+  if (!raw) return {ok: false, fel: 'annonsen finns inte'};
+  var record;
+  try { record = JSON.parse(raw); } catch (err) { return {ok: false, fel: 'annonsen finns inte'}; }
+  if (Number(record.expiresAt) <= new Date().getTime()) return {ok: false, expired: true};
+  return {ok: true, ad: publicAdSummary(record)};
+}
+
+function postPublicAd(d) {
+  var title = String(d.title || '').trim().slice(0, 120);
+  var category = String(d.category || '');
+  var intent = String(d.intent || '');
+  var name = String(d.name || '').trim().slice(0, 80);
+  var email = String(d.email || '').trim().toLowerCase();
+  var place = String(d.place || '').trim().slice(0, 100);
+  var price = String(d.price || '').trim().slice(0, 80);
+  var description = String(d.description || '').trim();
+  var images = d.images || [];
+  if (String(d.website || '').trim()) return {ok: false, fel: 'publiceringen kunde inte godkännas'};
+  if (!title || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return {ok: false, fel: 'rubrik, namn och giltig e-post krävs'};
+  }
+  if (PUBLIC_AD_TYPES.indexOf(category) < 0) return {ok: false, fel: 'ogiltig kategori'};
+  if (intent !== 'Säljer' && intent !== 'Söker') return {ok: false, fel: 'välj säljer eller söker'};
+  if (description.length > 2000) return {ok: false, fel: 'beskrivningen får vara högst 2 000 tecken'};
+  if (Object.prototype.toString.call(images) !== '[object Array]' || images.length > 5) {
+    return {ok: false, fel: 'högst fem bilder kan bifogas'};
+  }
+  if (d.consent !== true) return {ok: false, fel: 'samtycke till publicering krävs'};
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return {ok: false, fel: 'tjänsten är upptagen – försök igen'};
+  var createdFiles = [];
+  try {
+    ensurePublicRequestExpiryTrigger();
+    var p = props(), all = p.getProperties(), now = new Date().getTime(), active = 0;
+    Object.keys(all).forEach(function (key) {
+      if (key.indexOf(PUBLIC_AD_PREFIX) !== 0) return;
+      try { if (Number(JSON.parse(all[key]).expiresAt) > now) active++; }
+      catch (err) { p.deleteProperty(key); }
+    });
+    if (active >= PUBLIC_AD_MAX_RECORDS) return {ok: false, fel: 'marknadsplatsen är full just nu'};
+    var rateKey = PUBLIC_AD_RATE_PREFIX + Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, email, Utilities.Charset.UTF_8)).replace(/=+$/, '');
+    var lastPost = Number(p.getProperty(rateKey) || 0);
+    if (now - lastPost < 24 * 60 * 60 * 1000) return {ok: false, fel: 'en annons per e-postadress kan publiceras per dygn'};
+    var id = Utilities.getUuid().replace(/-/g, '').toLowerCase(), storedImages = [], totalImageChars = 0;
+    images.forEach(function (data, index) {
+      if (typeof data !== 'string' || data.indexOf('data:image/jpeg;base64,') !== 0) throw new Error('Bilder måste vara optimerade JPEG-filer.');
+      var encoded = data.slice('data:image/jpeg;base64,'.length);
+      totalImageChars += encoded.length;
+      if (encoded.length > 250000 || totalImageChars > 800000) throw new Error('Bilderna är för stora. Minska storleken och försök igen.');
+      var blob = Utilities.newBlob(Utilities.base64Decode(encoded), 'image/jpeg', 'hampetorp-annons-' + id + '-' + (index + 1) + '.jpg');
+      var file = DriveApp.createFile(blob);
+      createdFiles.push(file);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      storedImages.push({id: file.getId(), url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId())});
+    });
+    var record = {id: id, title: title, category: category, intent: intent, name: name,
+      email: email, place: place, price: price, description: description, images: storedImages,
+      createdAt: new Date(now).toISOString(), expiresAt: now + PUBLIC_REQUEST_TTL_MS};
+    var serialized = JSON.stringify(record);
+    if (Utilities.newBlob(serialized, 'application/json').getBytes().length > 8000) throw new Error('annonsen är för lång');
+    p.setProperty(PUBLIC_AD_PREFIX + id, serialized);
+    p.setProperty(rateKey, String(now));
+    return {ok: true, id: id, expiresAt: record.expiresAt};
+  } catch (err) {
+    createdFiles.forEach(function (file) { try { file.setTrashed(true); } catch (ignored) {} });
+    return {ok: false, fel: String(err).slice(0, 240)};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function publicAdMessage(d) {
+  var id = String(d.adId || ''), name = String(d.name || '').trim().slice(0, 80);
+  var email = String(d.email || '').trim().toLowerCase(), message = String(d.message || '').trim();
+  if (String(d.website || '').trim()) return {ok: false, fel: 'meddelandet kunde inte skickas'};
+  if (!/^[a-f0-9]{32}$/.test(id) || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {ok: false, fel: 'ange namn och en giltig e-postadress'};
+  }
+  if (!message || message.length > 2000) return {ok: false, fel: 'meddelandet måste vara 1–2 000 tecken'};
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return {ok: false, fel: 'tjänsten är upptagen – försök igen'};
+  try {
+    var p = props(), raw = p.getProperty(PUBLIC_AD_PREFIX + id);
+    if (!raw) return {ok: false, fel: 'annonsen finns inte längre'};
+    var record = JSON.parse(raw);
+    if (Number(record.expiresAt) <= new Date().getTime()) return {ok: false, fel: 'annonsen har löpt ut'};
+    var rateHash = Utilities.base64EncodeWebSafe(Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_256, email + '|' + id, Utilities.Charset.UTF_8)).replace(/=+$/, '');
+    var rateKey = PUBLIC_AD_MESSAGE_RATE_PREFIX + rateHash;
+    if (new Date().getTime() - Number(p.getProperty(rateKey) || 0) < 24 * 60 * 60 * 1000) {
+      return {ok: false, fel: 'du har redan skickat en fråga om annonsen idag'};
+    }
+    MailApp.sendEmail({to: record.email,
+      subject: 'Fråga om annonsen: ' + String(record.title || '').replace(/[\r\n]/g, ' ').slice(0, 100),
+      body: 'Meddelande om annonsen "' + String(record.title || '') + '" på Hampetorp:\n\n' + message +
+        '\n\nFrån: ' + name + '\nE-post för svar: ' + email});
+    p.setProperty(rateKey, String(new Date().getTime()));
+    return {ok: true};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function expirePublicRequests() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return 'förfrågningsstädningen kör redan';
   try {
     var p = props(), all = p.getProperties(), now = new Date().getTime(), removed = 0;
     Object.keys(all).forEach(function (key) {
-      if (key.indexOf(PUBLIC_REQUEST_PREFIX) !== 0) return;
+      var isRequest = key.indexOf(PUBLIC_REQUEST_PREFIX) === 0;
+      var isAd = key.indexOf(PUBLIC_AD_PREFIX) === 0;
+      if (!isRequest && !isAd) return;
       var record;
       try { record = JSON.parse(all[key]); } catch (err) { p.deleteProperty(key); return; }
       if (Number(record.expiresAt) > now) return;
-      try {
-        MailApp.sendEmail({
-          to: String(record.email || ''),
-          subject: 'Din förfrågan på Hampetorp har löpt ut',
-          body: 'Hej!\n\nDin förfrågan på Hampetorps webbplats har nu legat ute i sju dagar och har tagits bort. Vill du fortfarande få kontakt kan du lägga upp den på nytt via https://tokke2.github.io/Hampetorp/forfragan.html.\n\nDet här är ett automatiskt utgångsmeddelande.'
+      if (isAd && record.images && record.images.length) {
+        var imageFailure = false;
+        record.images.forEach(function (image) {
+          if (image.deleted || !image.id) return;
+          try {
+            DriveApp.getFileById(image.id).setTrashed(true);
+            image.deleted = true;
+            p.setProperty(key, JSON.stringify(record));
+          } catch (err) {
+            imageFailure = true;
+            console.error('Annonsbild kunde inte tas bort: ' + image.id + ' ' + String(err));
+          }
         });
+        if (imageFailure) return;
+      }
+      try {
+        if (!record.expiryEmailSent) {
+          var isMarketAd = isAd;
+          var relistUrl = isMarketAd ?
+            'https://tokke2.github.io/Hampetorp/kopsalj.html#lagg-in' :
+            'https://tokke2.github.io/Hampetorp/forfragan.html#formular';
+          MailApp.sendEmail({
+            to: String(record.email || ''),
+            subject: isMarketAd ? 'Din köp- och säljannons på Hampetorp har löpt ut' : 'Din förfrågan på Hampetorp har löpt ut',
+            body: 'Hej!\n\nDin ' + (isMarketAd ? 'annons' : 'förfrågan') +
+              ' på Hampetorps webbplats har legat ute i sju dagar och har tagits bort. Vill du fortfarande få kontakt kan du lägga upp den på nytt här: ' +
+              relistUrl + '\n\nDet här är ett automatiskt utgångsmeddelande.'
+          });
+          record.expiryEmailSent = true;
+          p.setProperty(key, JSON.stringify(record));
+        }
         p.deleteProperty(key);
         removed++;
       } catch (err) {
-        // Keep the expired record for a later hourly retry if email delivery fails.
-        console.error('Utgångsmejl för förfrågan misslyckades: ' + key + ' ' + String(err));
+        // Keep expired content private/unavailable and retry delivery at the next hourly run.
+        console.error('Utgångsmejl för publicerat innehåll misslyckades: ' + key + ' ' + String(err));
       }
     });
     Object.keys(all).forEach(function (key) {
-      if (key.indexOf(PUBLIC_REQUEST_RATE_PREFIX) === 0 && now - Number(all[key] || 0) > 8 * 24 * 60 * 60 * 1000) p.deleteProperty(key);
+      if ((key.indexOf(PUBLIC_REQUEST_RATE_PREFIX) === 0 ||
+          key.indexOf(PUBLIC_AD_RATE_PREFIX) === 0 ||
+          key.indexOf(PUBLIC_AD_MESSAGE_RATE_PREFIX) === 0) &&
+          now - Number(all[key] || 0) > 8 * 24 * 60 * 60 * 1000) p.deleteProperty(key);
     });
-    return 'tog bort ' + removed + ' utgångna förfrågningar';
+    return 'tog bort ' + removed + ' utgångna förfrågningar och annonser';
   } finally {
     lock.releaseLock();
   }
@@ -1116,6 +1286,8 @@ function doGet(e) {
   var d = (e && e.parameter) || {};
   if (d.action === 'antal') return svar(antal());
   if (d.action === 'public-request') return svar(publicRequestGet(d.id));
+  if (d.action === 'public-ads') return svar(publicAdsList());
+  if (d.action === 'public-ad') return svar(publicAdGet(d.id));
   return svar({ok: false, fel: 'okänd åtgärd'});
 }
 
@@ -1125,6 +1297,8 @@ function doPost(e) {
     var action = d.action || '';
     if (action === 'robot-logs-ingest') return svar(ingestRobotLogs(d));
     if (action === 'public-request') return svar(postPublicRequest(d));
+    if (action === 'public-ad') return svar(postPublicAd(d));
+    if (action === 'public-ad-message') return svar(publicAdMessage(d));
     if (action === 'admin-setup') return svar(adminSetup(d));
     if (action === 'admin-login') return svar(adminLogin(d));
     if (action === 'admin-mail-mode') return svar(adminMailMode(d));

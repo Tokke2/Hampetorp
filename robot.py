@@ -4,10 +4,8 @@
 
 Håller sidorna uppdaterade:
   * evenemang.html – sorterar kommande, tar bort passerade (3 dagars grace)
-  * kopsalj.html   – livscykel för köp & sälj:
-        - osåld annons: påminnelse till ägarens e-post efter 7 dagar,
-                        borttagning efter 14 dagar
-        - såld annons (markerad av skaparen): borttagning 3 dagar efter markeringen
+  * kopsalj.html   – köp & sälj-annonser tas bort efter högst 7 dagar
+        - markerad såld annons får tas bort tidigare, efter 3 dagar
   * loggning via logg.py: dagens 3 loggfiler direkt i log/, arkiv/ (7 dagar),
     samlad fel-logg med automatisk rensning av åtgärdade fel
 
@@ -51,8 +49,7 @@ UPPROP_GS = BASE / "upprop-backend" / "UPPROP.gs"
 REG_URL = ("https://orebro.tromanpublik.se/organisation/"
            "59a7d59a-4f7b-4bde-997f-9f0d45255b44")
 EVENT_GRACE_DAYS = 3    # evenemang tas bort när de är mer än 3 dagar passerade
-REMINDER_DAYS = 7       # påminnelse på e-post efter 7 dagar (osåld)
-UNSOLD_DAYS = 14        # osåld annons tas bort efter 14 dagar
+UNSOLD_DAYS = 7         # annons tas bort efter sju dagar
 SOLD_DAYS = 3           # såld annons tas bort 3 dagar efter markeringen
 NYHETER_UTESLUTNA = ("askersund",)  # utanför det bevakade lokala området
 
@@ -88,7 +85,7 @@ def prune_events(data: dict) -> int:
 
 
 def prune_ads(data: dict) -> int:
-    """Livscykel för köp & sälj: 7-dagars påminnelse, 14 dagar osåld, 3 dagar såld."""
+    """Livscykel för Köp & sälj: högst sju dagar, eller tre dagar efter såldmarkering."""
     today = date.today()
     keep, gone = [], []
     for ad in data.get("annonser", []):
@@ -111,16 +108,8 @@ def prune_ads(data: dict) -> int:
             continue
         age = (today - u).days
         if age >= UNSOLD_DAYS:
-            gone.append(ad)              # 14 dagar osåld -> bort
+            gone.append(ad)              # 7 dagar osåld -> bort
             continue
-        if age >= REMINDER_DAYS and not ad.get("paminnelse_skickad"):
-            ad["paminnelse_skickad"] = True
-            logg.logga(
-                "varning",
-                f"PÅMINNELSE till {ad.get('epost', '?')}: har du sålt "
-                f"'{ad.get('rubrik', '')}'? Osåld annons tas bort efter {UNSOLD_DAYS} dagar.",
-            )
-            # I skarp drift: skicka e-post till ad['epost'] här.
         keep.append(ad)
     keep.sort(key=lambda a: a.get("uppsatt", ""), reverse=True)
     data["annonser"] = keep
