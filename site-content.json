@@ -1,24 +1,26 @@
 {
   "version": 1,
-  "checked_at": "2026-12-13",
+  "checked_at": "2027-01-01T11:13:01+00:00",
   "fields": {
     "coordinates": {
       "value": "59.14492, 15.66381",
       "source": "https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html",
-      "checked_at": "2026-12-13",
+      "checked_at": "2027-01-01T11:13:01+00:00",
       "status": "verified",
       "policy": "Replace only when exactly one GPS coordinate pair is extracted from the official Hampetorp page."
     },
     "service_phone": {
       "value": "019-21 100 00",
       "source": "https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html",
-      "status": "manual",
+      "checked_at": "2027-01-01T11:13:01+00:00",
+      "status": "source_unavailable",
       "policy": "Only update from a phone number explicitly adjacent to Servicecenter in the official source; otherwise retain and flag for review."
     },
     "service_email": {
       "value": "211000@orebro.se",
       "source": "https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html",
-      "status": "manual",
+      "checked_at": "2027-01-01T11:13:01+00:00",
+      "status": "source_unavailable",
       "policy": "Only update from an orebro.se address explicitly adjacent to Servicecenter in the official source; otherwise retain and flag for review."
     },
     "hjalmaren_mean_area": {
@@ -56,5 +58,6 @@
       "status": "source_link",
       "policy": "Use the authority's page for the current season; do not copy old sample results as current."
     }
-  }
+  },
+  "last_error": null
 }

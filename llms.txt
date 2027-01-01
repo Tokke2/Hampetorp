@@ -4,7 +4,7 @@
 
 ## Fakta med källor (Örebro kommun, SMHI, Trafikverket)
 - Tätort i Örebro kommun, Örebro län, landskapet Närke, Lännäs distrikt
-- Koordinater: 59.14492° N, 15.66381° E (Örebro kommun; kontrollerad 2026-12-13); genomfart av riksväg 52
+- Koordinater: 59.14492° N, 15.66381° E (Örebro kommun; kontrollerad 2027-01-01); genomfart av riksväg 52
 - Badplats vid Hjälmaren; Hjälmarens medelarea 464 km² (SMHI; kontrollerad 2026-12-13)
 - Fritidsby med camping, restaurang, discgolf (9 hål), minigolf och beachvolleyboll
 - Småbåtshamn med gästbrygga (djup ca 1,8 m) och färjeläge
