@@ -1315,7 +1315,7 @@ ADMIN = """
       </div>
       <div id="rotate-fields" class="notice" style="display:none;margin-top:16px">
         <strong>Lösenordet måste bytas</strong>
-        <p>Av säkerhetsskäl krävs lösenordsbyte var 30:e dag innan du kan fortsätta.</p>
+        <p>Av säkerhetsskäl krävs lösenordsbyte var 60:e dag (ungefär varannan månad) innan du kan fortsätta.</p>
         <div class="field"><label for="current-password">Nuvarande lösenord</label><input id="current-password" type="password" autocomplete="current-password"></div>
         <div class="field"><label for="new-password">Nytt lösenord (minst 16 tecken)</label><input id="new-password" type="password" autocomplete="new-password"></div>
         <div class="field"><label for="new-confirm">Bekräfta lösenordet</label><input id="new-confirm" type="password" autocomplete="new-password"></div>
@@ -1450,7 +1450,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v15';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v16';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -1552,7 +1552,7 @@ ADMIN = """
         document.getElementById('rotate-fields').style.display='block';
         document.getElementById('setup-fields').style.display='none';
         document.getElementById('reset-fields').style.display='none';
-        message('Lösenordet är 30 dagar gammalt – byt det för att fortsätta.',false);return;
+        message('Lösenordet är 60 dagar gammalt – byt det för att fortsätta.',false);return;
       }
       showAdmin(d.email);
     }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}

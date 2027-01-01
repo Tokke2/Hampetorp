@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-robot-log-v15';
+var BACKEND_VERSION = 'admin-robot-log-v16';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -53,9 +53,11 @@ function validPassword(p) {
   return typeof p === 'string' && p.length >= 16 && p.length <= 256;
 }
 
+var PASSWORD_ROTATION_DAYS = 60;
+
 function passwordDue() {
   var changed = Number(props().getProperty('admin_password_changed') || 0);
-  return !changed || new Date().getTime() - changed >= 30 * 24 * 60 * 60 * 1000;
+  return !changed || new Date().getTime() - changed >= PASSWORD_ROTATION_DAYS * 24 * 60 * 60 * 1000;
 }
 
 function sessionValid(d, allowRotation) {
