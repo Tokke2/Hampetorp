@@ -24,7 +24,7 @@ class AdminRecoveryTests(unittest.TestCase):
         self.assertIn("now + 15 * 60 * 1000", source)
         self.assertIn("attempts > 5", source)
         self.assertIn("'admin_reset_hash','admin_reset_salt','admin_reset_expiry','admin_reset_attempts'", source)
-        self.assertIn("admin-robot-log-v18-public-marketplace", source)
+        self.assertIn("admin-robot-log-v19-public-contact-phone", source)
 
 
 if __name__ == "__main__":

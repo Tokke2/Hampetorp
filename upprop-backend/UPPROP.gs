@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-robot-log-v18-public-marketplace';
+var BACKEND_VERSION = 'admin-robot-log-v19-public-contact-phone';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -1020,6 +1020,12 @@ function ensurePublicRequestExpiryTrigger() {
   if (!exists) ScriptApp.newTrigger('expirePublicRequests').timeBased().everyHours(1).create();
 }
 
+function validPublicPhone(phone) {
+  var value = String(phone || '').trim();
+  var digits = value.replace(/\D/g, '');
+  return /^\+?[0-9][0-9() .-]{5,22}$/.test(value) && digits.length >= 7 && digits.length <= 15;
+}
+
 function publicRequestGet(id) {
   id = String(id || '');
   if (!/^[a-f0-9]{32}$/.test(id)) return {ok: false, fel: 'ogiltig länk'};
@@ -1031,7 +1037,8 @@ function publicRequestGet(id) {
   return {ok: true, request: {
     typeLabel: String(record.typeLabel || ''), name: String(record.name || ''),
     place: String(record.place || ''), text: String(record.text || ''),
-    email: String(record.email || ''), createdAt: record.createdAt, expiresAt: record.expiresAt
+    email: String(record.email || ''), phone: String(record.phone || ''),
+    createdAt: record.createdAt, expiresAt: record.expiresAt
   }};
 }
 
@@ -1040,10 +1047,12 @@ function postPublicRequest(d) {
   var name = String(d.name || '').trim().slice(0, 80);
   var place = String(d.place || '').trim().slice(0, 100);
   var email = String(d.email || '').trim().toLowerCase();
+  var phone = String(d.phone || '').trim();
   var text = String(d.text || '').trim();
   if (String(d.website || '').trim()) return {ok: false, fel: 'publiceringen kunde inte godkännas'};
   if (!PUBLIC_REQUEST_TYPES[type]) return {ok: false, fel: 'okänd förfrågningstyp'};
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return {ok: false, fel: 'ange en giltig e-postadress'};
+  if (!validPublicPhone(phone)) return {ok: false, fel: 'ange ett giltigt telefonnummer som visas offentligt'};
   if (!text || text.length > 2000) return {ok: false, fel: 'beskrivningen måste vara 1–2 000 tecken'};
   if (d.consent !== true) return {ok: false, fel: 'samtycke till offentlig publicering krävs'};
   var lock = LockService.getScriptLock();
@@ -1066,7 +1075,7 @@ function postPublicRequest(d) {
     if (now - lastPost < 24 * 60 * 60 * 1000) return {ok: false, fel: 'en förfrågan per e-postadress kan publiceras per dygn'};
     var id = Utilities.getUuid().replace(/-/g, '').toLowerCase();
     var record = {type: type, typeLabel: PUBLIC_REQUEST_TYPES[type], name: name, place: place,
-      email: email, text: text, createdAt: new Date(now).toISOString(),
+      email: email, phone: phone, text: text, createdAt: new Date(now).toISOString(),
       expiresAt: now + PUBLIC_REQUEST_TTL_MS};
     var serialized = JSON.stringify(record);
     if (Utilities.newBlob(serialized, 'application/json').getBytes().length > 8000) {
@@ -1092,7 +1101,8 @@ function publicAdSummary(record) {
     id: String(record.id || ''), title: String(record.title || ''),
     category: String(record.category || ''), intent: String(record.intent || 'Säljer'),
     price: String(record.price || ''), place: String(record.place || ''),
-    name: String(record.name || ''), description: String(record.description || ''),
+    name: String(record.name || ''), phone: String(record.phone || ''),
+    description: String(record.description || ''),
     images: (record.images || []).map(function (image) { return String(image.url || ''); }),
     createdAt: record.createdAt, expiresAt: record.expiresAt
   };
@@ -1128,6 +1138,7 @@ function postPublicAd(d) {
   var intent = String(d.intent || '');
   var name = String(d.name || '').trim().slice(0, 80);
   var email = String(d.email || '').trim().toLowerCase();
+  var phone = String(d.phone || '').trim();
   var place = String(d.place || '').trim().slice(0, 100);
   var price = String(d.price || '').trim().slice(0, 80);
   var description = String(d.description || '').trim();
@@ -1136,6 +1147,7 @@ function postPublicAd(d) {
   if (!title || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return {ok: false, fel: 'rubrik, namn och giltig e-post krävs'};
   }
+  if (!validPublicPhone(phone)) return {ok: false, fel: 'ange ett giltigt telefonnummer som visas offentligt'};
   if (PUBLIC_AD_TYPES.indexOf(category) < 0) return {ok: false, fel: 'ogiltig kategori'};
   if (intent !== 'Säljer' && intent !== 'Söker') return {ok: false, fel: 'välj säljer eller söker'};
   if (description.length > 2000) return {ok: false, fel: 'beskrivningen får vara högst 2 000 tecken'};
@@ -1172,7 +1184,7 @@ function postPublicAd(d) {
       storedImages.push({id: file.getId(), url: 'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(file.getId())});
     });
     var record = {id: id, title: title, category: category, intent: intent, name: name,
-      email: email, place: place, price: price, description: description, images: storedImages,
+      email: email, phone: phone, place: place, price: price, description: description, images: storedImages,
       createdAt: new Date(now).toISOString(), expiresAt: now + PUBLIC_REQUEST_TTL_MS};
     var serialized = JSON.stringify(record);
     if (Utilities.newBlob(serialized, 'application/json').getBytes().length > 8000) throw new Error('annonsen är för lång');

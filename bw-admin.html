@@ -279,7 +279,7 @@ footer a:hover{color:#fff;text-decoration:underline}
           <li>Kontrollera att senaste koden är driftsatt. Om GitHub-synken är ansluten, öppna <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/apps-script-sync.yml" target="_blank" rel="noopener">Apps Script-synken</a> och kör <strong>Run workflow</strong> på <code>main</code>. Den ska slutföras utan fel och uppdatera den befintliga webbappen.</li>
           <li>Kopiera webbappens URL som slutar med <code>/exec</code>. Klistra in samma URL i fältet <strong>Apps Script-webbappens URL</strong> ovan. Öppna därefter <a href="https://github.com/Tokke2/Hampetorp/settings/variables/actions" target="_blank" rel="noopener">GitHub → Actions Variables</a> och skapa <code>UPPROP_ENDPOINT</code> med adressen. Den är en publik webbadress, inte ett lösenord.</li>
           <li>Kör <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/daily-robot.yml" target="_blank" rel="noopener">Daily site robot</a> från <code>main</code>. Vänta tills körningen visar lyckad byggning och publicering; då byggs sajten med Apps Script-adressen.</li>
-          <li><strong>Verifiera:</strong> öppna Förfrågningar och Köp &amp; sälj. Varningen om oansluten tjänst ska vara borta och knapparna aktiva. Testa med en adress du själv kontrollerar. En förfrågan visar e-postadressen offentligt; Köp &amp; sälj håller säljarens e-post privat och skickar köparfrågor via formuläret. Båda tas bort efter sju dagar och ägaren får utgångsmejl.</li>
+          <li><strong>Verifiera:</strong> öppna Förfrågningar och Köp &amp; sälj. Varningen om oansluten tjänst ska vara borta och knapparna aktiva. Testa med kontaktuppgifter du själv kontrollerar. Telefonnumret visas offentligt för båda inläggstyperna; en förfrågan visar också e-postadressen offentligt, medan Köp &amp; sälj håller säljarens e-post privat och skickar köparfrågor via formuläret. Båda tas bort efter sju dagar och ägaren får utgångsmejl.</li>
         </ol>
         <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Första installationen av adminlösenord kräver en <code>ADMIN_SETUP_KEY</code> i Apps Script → Projektinställningar → Skriptegenskaper; välj sedan <strong>Första besöket</strong> och skapa ett eget lösenord. Utskick till andra mottagare är fortsatt avstängda som standard.</p>
       </details>
@@ -439,7 +439,7 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v18-public-marketplace';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v19-public-contact-phone';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -969,6 +969,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var requestHelp=document.getElementById('request-help'),requestTextLabel=document.getElementById('request-text-label');
     var requestName=document.getElementById('namn'),requestEmail=document.getElementById('epost');
     var requestEmailField=document.getElementById('request-email-field');
+    var requestPhone=document.getElementById('request-phone'),requestPhoneField=document.getElementById('request-phone-field');
     var requestSubmit=requestForm.querySelector('button[type="submit"]');
     var requestBackendWarning=document.getElementById('request-backend-warning');
     if(!REQUEST_API_ENDPOINT){requestBackendWarning.hidden=false;requestSubmit.disabled=true;}
@@ -979,22 +980,22 @@ document.addEventListener('DOMContentLoaded',function(){
     function configureRequestType(){
       var correction=requestType.value==='faktarattelse';
       var rideShare=requestType.value==='samakning';
-      requestName.required=false;requestEmail.required=!correction;requestSource.required=correction;
+      requestName.required=false;requestEmail.required=!correction;requestPhone.required=!correction;requestSource.required=correction;
       personalRows.forEach(function(row){row.hidden=correction||rideShare;});
-      requestEmailField.hidden=correction;
+      requestEmailField.hidden=correction;requestPhoneField.hidden=correction;
       requestSubmit.disabled=!correction&&!REQUEST_API_ENDPOINT;
       requestBackendWarning.hidden=correction||!!REQUEST_API_ENDPOINT;
       document.getElementById('godkann').required=!correction;
       document.getElementById('godkann').parentElement.hidden=correction;
-      if(correction){requestName.value='';requestEmail.value='';document.getElementById('ort').value='';}
+      if(correction){requestName.value='';requestEmail.value='';requestPhone.value='';document.getElementById('ort').value='';}
       requestSubmit.textContent=correction?'Skapa kopierbart rättelseförslag':'Publicera förfrågan';
       requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':rideShare?'Resa och samåkningsönskemål':'Beskrivning';
       document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':rideShare?'Skriv om du erbjuder eller söker skjuts, start- och målort, datum/tid, antal platser och en offentlig mötespunkt.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
       requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
       requestHelp.textContent=correction?
         'Rättelseförslag granskas manuellt och publiceras inte via detta formulär.':rideShare?
-        'Förfrågan och e-postadressen publiceras öppet i sju dagar. Ange inte hemadress eller privata kontaktuppgifter i texten.':
-        'Förfrågan och e-postadressen publiceras öppet i sju dagar; läs informationen före publicering.';
+        'Förfrågan, e-postadressen och telefonnumret publiceras öppet i sju dagar. Ange inte hemadress eller andra privata uppgifter i texten.':
+        'Förfrågan, e-postadressen och telefonnumret publiceras öppet i sju dagar; läs informationen före publicering.';
     }
     requestType.addEventListener('change',configureRequestType);
     configureRequestType();
@@ -1012,7 +1013,8 @@ document.addEventListener('DOMContentLoaded',function(){
           document.getElementById('public-request-title').textContent=d.request.typeLabel;
           document.getElementById('public-request-meta').textContent=[d.request.name,d.request.place,d.request.createdAt?'Publicerad '+new Date(d.request.createdAt).toLocaleDateString('sv-SE'):''].filter(Boolean).join(' · ');
           document.getElementById('public-request-text').textContent=d.request.text;
-          var mail=document.getElementById('public-request-email'),link=document.createElement('a');link.href='mailto:'+d.request.email;link.textContent=d.request.email;mail.textContent='Kontakt: ';mail.appendChild(link);
+          var mail=document.getElementById('public-request-email'),link=document.createElement('a');link.href='mailto:'+d.request.email;link.textContent=d.request.email;mail.textContent='E-post: ';mail.appendChild(link);
+          var phone=document.getElementById('public-request-phone');phone.textContent='';if(d.request.phone){phone.textContent='Telefon: ';var phoneLink=document.createElement('a');phoneLink.href='tel:'+d.request.phone.replace(/[^+0-9]/g,'');phoneLink.textContent=d.request.phone;phone.appendChild(phoneLink);}
           document.getElementById('public-request-expiry').textContent='Tas bort efter '+new Date(d.request.expiresAt).toLocaleString('sv-SE')+'.';
           document.title=d.request.typeLabel+' – Förfrågan i Hampetorp';
         }).catch(function(){document.getElementById('public-request-title').textContent='Förfrågan kunde inte hämtas just nu. Försök igen senare.';});
@@ -1033,13 +1035,13 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!REQUEST_API_ENDPOINT){
         requestPreview.hidden=false;document.getElementById('request-status').textContent='Publicering är inte ansluten ännu. Försök igen senare; inget har skickats.';return;
       }
-      var submitData={action:'public-request',type:requestType.value,name:get('namn'),place:get('ort'),email:get('epost'),text:get('text'),consent:document.getElementById('godkann').checked,website:get('website')};
+      var submitData={action:'public-request',type:requestType.value,name:get('namn'),place:get('ort'),email:get('epost'),phone:get('request-phone'),text:get('text'),consent:document.getElementById('godkann').checked,website:get('website')};
       requestSubmit.disabled=true;document.getElementById('request-status').textContent='Publicerar förfrågan…';requestPreview.hidden=false;
       fetch(REQUEST_API_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(submitData)})
         .then(function(r){return r.json();}).then(function(d){
           if(!d.ok)throw new Error(d.fel||'Publiceringen misslyckades.');
           var shareUrl=new URL('forfragan.html?id='+encodeURIComponent(d.id),location.href).href;
-          document.getElementById('request-status').textContent='Förfrågan publicerad. Din e-postadress är synlig för alla på sidan.';
+          document.getElementById('request-status').textContent='Förfrågan publicerad. Din e-postadress och ditt telefonnummer är synliga för alla på sidan.';
           var share=document.getElementById('request-share'),link=document.getElementById('request-share-link');link.href=shareUrl;link.textContent=shareUrl;share.hidden=false;
           document.getElementById('request-expiry').textContent='Tas bort efter sju dagar. Ett meddelande skickas till '+get('epost')+' när den löpt ut; därefter kan du publicera på nytt.';
           requestForm.reset();configureRequestType();requestPreview.scrollIntoView({behavior:'smooth',block:'center'});

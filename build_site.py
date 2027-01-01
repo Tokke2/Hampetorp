@@ -409,6 +409,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var requestHelp=document.getElementById('request-help'),requestTextLabel=document.getElementById('request-text-label');
     var requestName=document.getElementById('namn'),requestEmail=document.getElementById('epost');
     var requestEmailField=document.getElementById('request-email-field');
+    var requestPhone=document.getElementById('request-phone'),requestPhoneField=document.getElementById('request-phone-field');
     var requestSubmit=requestForm.querySelector('button[type="submit"]');
     var requestBackendWarning=document.getElementById('request-backend-warning');
     if(!REQUEST_API_ENDPOINT){requestBackendWarning.hidden=false;requestSubmit.disabled=true;}
@@ -419,22 +420,22 @@ document.addEventListener('DOMContentLoaded',function(){
     function configureRequestType(){
       var correction=requestType.value==='faktarattelse';
       var rideShare=requestType.value==='samakning';
-      requestName.required=false;requestEmail.required=!correction;requestSource.required=correction;
+      requestName.required=false;requestEmail.required=!correction;requestPhone.required=!correction;requestSource.required=correction;
       personalRows.forEach(function(row){row.hidden=correction||rideShare;});
-      requestEmailField.hidden=correction;
+      requestEmailField.hidden=correction;requestPhoneField.hidden=correction;
       requestSubmit.disabled=!correction&&!REQUEST_API_ENDPOINT;
       requestBackendWarning.hidden=correction||!!REQUEST_API_ENDPOINT;
       document.getElementById('godkann').required=!correction;
       document.getElementById('godkann').parentElement.hidden=correction;
-      if(correction){requestName.value='';requestEmail.value='';document.getElementById('ort').value='';}
+      if(correction){requestName.value='';requestEmail.value='';requestPhone.value='';document.getElementById('ort').value='';}
       requestSubmit.textContent=correction?'Skapa kopierbart rättelseförslag':'Publicera förfrågan';
       requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':rideShare?'Resa och samåkningsönskemål':'Beskrivning';
       document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':rideShare?'Skriv om du erbjuder eller söker skjuts, start- och målort, datum/tid, antal platser och en offentlig mötespunkt.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
       requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
       requestHelp.textContent=correction?
         'Rättelseförslag granskas manuellt och publiceras inte via detta formulär.':rideShare?
-        'Förfrågan och e-postadressen publiceras öppet i sju dagar. Ange inte hemadress eller privata kontaktuppgifter i texten.':
-        'Förfrågan och e-postadressen publiceras öppet i sju dagar; läs informationen före publicering.';
+        'Förfrågan, e-postadressen och telefonnumret publiceras öppet i sju dagar. Ange inte hemadress eller andra privata uppgifter i texten.':
+        'Förfrågan, e-postadressen och telefonnumret publiceras öppet i sju dagar; läs informationen före publicering.';
     }
     requestType.addEventListener('change',configureRequestType);
     configureRequestType();
@@ -452,7 +453,8 @@ document.addEventListener('DOMContentLoaded',function(){
           document.getElementById('public-request-title').textContent=d.request.typeLabel;
           document.getElementById('public-request-meta').textContent=[d.request.name,d.request.place,d.request.createdAt?'Publicerad '+new Date(d.request.createdAt).toLocaleDateString('sv-SE'):''].filter(Boolean).join(' · ');
           document.getElementById('public-request-text').textContent=d.request.text;
-          var mail=document.getElementById('public-request-email'),link=document.createElement('a');link.href='mailto:'+d.request.email;link.textContent=d.request.email;mail.textContent='Kontakt: ';mail.appendChild(link);
+          var mail=document.getElementById('public-request-email'),link=document.createElement('a');link.href='mailto:'+d.request.email;link.textContent=d.request.email;mail.textContent='E-post: ';mail.appendChild(link);
+          var phone=document.getElementById('public-request-phone');phone.textContent='';if(d.request.phone){phone.textContent='Telefon: ';var phoneLink=document.createElement('a');phoneLink.href='tel:'+d.request.phone.replace(/[^+0-9]/g,'');phoneLink.textContent=d.request.phone;phone.appendChild(phoneLink);}
           document.getElementById('public-request-expiry').textContent='Tas bort efter '+new Date(d.request.expiresAt).toLocaleString('sv-SE')+'.';
           document.title=d.request.typeLabel+' – Förfrågan i Hampetorp';
         }).catch(function(){document.getElementById('public-request-title').textContent='Förfrågan kunde inte hämtas just nu. Försök igen senare.';});
@@ -473,13 +475,13 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!REQUEST_API_ENDPOINT){
         requestPreview.hidden=false;document.getElementById('request-status').textContent='Publicering är inte ansluten ännu. Försök igen senare; inget har skickats.';return;
       }
-      var submitData={action:'public-request',type:requestType.value,name:get('namn'),place:get('ort'),email:get('epost'),text:get('text'),consent:document.getElementById('godkann').checked,website:get('website')};
+      var submitData={action:'public-request',type:requestType.value,name:get('namn'),place:get('ort'),email:get('epost'),phone:get('request-phone'),text:get('text'),consent:document.getElementById('godkann').checked,website:get('website')};
       requestSubmit.disabled=true;document.getElementById('request-status').textContent='Publicerar förfrågan…';requestPreview.hidden=false;
       fetch(REQUEST_API_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(submitData)})
         .then(function(r){return r.json();}).then(function(d){
           if(!d.ok)throw new Error(d.fel||'Publiceringen misslyckades.');
           var shareUrl=new URL('forfragan.html?id='+encodeURIComponent(d.id),location.href).href;
-          document.getElementById('request-status').textContent='Förfrågan publicerad. Din e-postadress är synlig för alla på sidan.';
+          document.getElementById('request-status').textContent='Förfrågan publicerad. Din e-postadress och ditt telefonnummer är synliga för alla på sidan.';
           var share=document.getElementById('request-share'),link=document.getElementById('request-share-link');link.href=shareUrl;link.textContent=shareUrl;share.hidden=false;
           document.getElementById('request-expiry').textContent='Tas bort efter sju dagar. Ett meddelande skickas till '+get('epost')+' när den löpt ut; därefter kan du publicera på nytt.';
           requestForm.reset();configureRequestType();requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
@@ -785,6 +787,7 @@ KOPSALJ = """
           <div class="field"><label for="ks-namn">Ditt namn (annonsägare)</label><input id="ks-namn" name="namn" type="text" required></div>
           <div class="field"><label for="ks-epost">E-post (dina meddelanden)</label><input id="ks-epost" name="epost" type="email" required></div>
         </div>
+        <div class="field"><label for="ks-telefon">Telefonnummer (visas offentligt)</label><input id="ks-telefon" name="telefon" type="tel" required maxlength="24" autocomplete="tel" inputmode="tel" pattern="[+0-9() .-]{7,24}" title="Ange 7–15 siffror, med valfritt +, mellanslag, parentes eller bindestreck" placeholder="t.ex. 070-123 45 67"></div>
         <div class="field"><label for="ks-beskrivning">Beskrivning</label><textarea id="ks-beskrivning" name="beskrivning" rows="4" placeholder="Skick, mättal, anledning till försäljning..."></textarea></div>
         <div class="field">
           <label for="ks-bilder">Bilder – max 5 st (optimeras automatiskt)</label>
@@ -794,8 +797,8 @@ KOPSALJ = """
         </div>
         <div class="notice" id="ks-backend-warning" hidden role="status">Självpubliceringstjänsten är inte ansluten ännu. Inga uppgifter skickas från formuläret.</div>
         <div style="display:none" aria-hidden="true"><label for="ks-website">Lämna tomt</label><input id="ks-website" type="text" tabindex="-1" autocomplete="off"></div>
-        <div class="check"><input id="ks-godkann" name="godkann" type="checkbox" required><label for="ks-godkann" style="font-weight:400">Jag är privatperson och godkänner att annonsens rubrik, visningsnamn, ort, beskrivning och bilder publiceras öppet i sju dagar. Min e-post visas inte offentligt; den används för frågor och utgångsmejl.</label></div>
-        <p style="font-size:.85rem;color:#5b7180;margin:8px 0 0">📌 Köparfrågor skickas via kontaktformuläret till din privata e-postadress. Skriv inte in hemadress eller känsliga personuppgifter i annonsen.</p>
+        <div class="check"><input id="ks-godkann" name="godkann" type="checkbox" required><label for="ks-godkann" style="font-weight:400">Jag är privatperson och godkänner att annonsens rubrik, visningsnamn, ort, beskrivning, bilder och telefonnummer publiceras öppet i sju dagar. Min e-post visas inte offentligt; den används för frågor och utgångsmejl.</label></div>
+        <p style="font-size:.85rem;color:#5b7180;margin:8px 0 0">📌 Telefonnummer visas öppet som direkt kontaktväg. Köparfrågor kan också skickas via formuläret till din privata e-postadress. Skriv inte in hemadress eller känsliga personuppgifter i annonsen.</p>
         <button class="btn-sub" type="submit">Publicera annonsen</button>
         <div class="ok" id="ok" role="status" aria-live="polite"></div>
       </form>
@@ -805,7 +808,7 @@ KOPSALJ = """
       <h2>Tre steg till köp &amp; sälj</h2>
       <div class="steps">
         <div class="step"><h4>Du publicerar själv</h4><p>Ange annonsuppgifter, kontaktmejl och upp till fem optimerade bilder.</p></div>
-        <div class="step"><h4>Egen annonslänk</h4><p>Annonsen visas direkt och får en unik sida. Din e-postadress visas inte offentligt.</p></div>
+        <div class="step"><h4>Egen annonslänk</h4><p>Annonsen visas direkt och får en unik sida. Telefonnummer visas öppet; e-postadressen hålls privat.</p></div>
         <div class="step"><h4>Sju dagar</h4><p>Efter sju dagar döljs annonsen, tas bort och ett utgångsmejl skickas. Du kan publicera den igen.</p></div>
       </div>
       <div class="notice blue"><strong>Tryggt köp &amp; sälj:</strong> möt en offentlig plats, betala inte i förväg utan att ha sett varan, kontrollera föremålet och skriv gärna en enkel kvitto. Vid tvivel – avstå.</div>
@@ -866,6 +869,7 @@ KOPSALJ = """
       var row=document.createElement('tr');row.className='public-ad';
       var titleCell=document.createElement('td'),heading=document.createElement('strong');heading.textContent=ad.title;titleCell.appendChild(heading);
       var meta=document.createElement('small');meta.textContent='\\n'+ad.category+(ad.name?' · '+ad.name:'');meta.style.display='block';titleCell.appendChild(meta);
+      if(ad.phone){var phoneLink=document.createElement('a');phoneLink.href='tel:'+ad.phone.replace(/[^+0-9]/g,'');phoneLink.textContent='☎ '+ad.phone;phoneLink.style.display='block';titleCell.appendChild(phoneLink);}
       if(ad.description){var desc=document.createElement('small');desc.textContent=ad.description;desc.style.display='block';titleCell.appendChild(desc);}
       (ad.images||[]).slice(0,5).forEach(function(src){
         if(typeof src!=='string'||src.indexOf('https://drive.google.com/uc?export=view&id=')!==0)return;
@@ -893,7 +897,7 @@ KOPSALJ = """
       intent:form.querySelector('#ks-inriktning').value==='Jag söker'?'Söker':'Säljer',
       price:form.querySelector('#ks-pris').value.trim(),place:form.querySelector('#ks-ort').value.trim(),
       name:form.querySelector('#ks-namn').value.trim(),email:form.querySelector('#ks-epost').value.trim(),
-      description:form.querySelector('#ks-beskrivning').value.trim(),images:bilder,
+      phone:form.querySelector('#ks-telefon').value.trim(),description:form.querySelector('#ks-beskrivning').value.trim(),images:bilder,
       consent:form.querySelector('#ks-godkann').checked,website:form.querySelector('#ks-website').value};
     submit.disabled=true;setStatus('Publicerar annonsen…',false);
     fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
@@ -1280,7 +1284,7 @@ ADMIN = """
           <li>Kontrollera att senaste koden är driftsatt. Om GitHub-synken är ansluten, öppna <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/apps-script-sync.yml" target="_blank" rel="noopener">Apps Script-synken</a> och kör <strong>Run workflow</strong> på <code>main</code>. Den ska slutföras utan fel och uppdatera den befintliga webbappen.</li>
           <li>Kopiera webbappens URL som slutar med <code>/exec</code>. Klistra in samma URL i fältet <strong>Apps Script-webbappens URL</strong> ovan. Öppna därefter <a href="https://github.com/Tokke2/Hampetorp/settings/variables/actions" target="_blank" rel="noopener">GitHub → Actions Variables</a> och skapa <code>UPPROP_ENDPOINT</code> med adressen. Den är en publik webbadress, inte ett lösenord.</li>
           <li>Kör <a href="https://github.com/Tokke2/Hampetorp/actions/workflows/daily-robot.yml" target="_blank" rel="noopener">Daily site robot</a> från <code>main</code>. Vänta tills körningen visar lyckad byggning och publicering; då byggs sajten med Apps Script-adressen.</li>
-          <li><strong>Verifiera:</strong> öppna Förfrågningar och Köp &amp; sälj. Varningen om oansluten tjänst ska vara borta och knapparna aktiva. Testa med en adress du själv kontrollerar. En förfrågan visar e-postadressen offentligt; Köp &amp; sälj håller säljarens e-post privat och skickar köparfrågor via formuläret. Båda tas bort efter sju dagar och ägaren får utgångsmejl.</li>
+          <li><strong>Verifiera:</strong> öppna Förfrågningar och Köp &amp; sälj. Varningen om oansluten tjänst ska vara borta och knapparna aktiva. Testa med kontaktuppgifter du själv kontrollerar. Telefonnumret visas offentligt för båda inläggstyperna; en förfrågan visar också e-postadressen offentligt, medan Köp &amp; sälj håller säljarens e-post privat och skickar köparfrågor via formuläret. Båda tas bort efter sju dagar och ägaren får utgångsmejl.</li>
         </ol>
         <p style="font-size:.9rem;color:#5b7180;margin-bottom:0">Första installationen av adminlösenord kräver en <code>ADMIN_SETUP_KEY</code> i Apps Script → Projektinställningar → Skriptegenskaper; välj sedan <strong>Första besöket</strong> och skapa ett eget lösenord. Utskick till andra mottagare är fortsatt avstängda som standard.</p>
       </details>
@@ -1440,7 +1444,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v18-public-marketplace';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v19-public-contact-phone';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -2354,7 +2358,7 @@ FORFRAGAN = """
     </div>
     <div class="steps">
       <div class="step"><h4>Publiceras direkt</h4><p>Kontrollera texten före inskick – varje förfrågan får en egen delbar sida utan förhandsgranskning.</p></div>
-      <div class="step"><h4>Synlig kontakt</h4><p>E-postadressen visas offentligt och används för utgångsmejl efter sju dagar.</p></div>
+      <div class="step"><h4>Synlig kontakt</h4><p>E-postadress och telefonnummer visas offentligt. E-posten används också för utgångsmejl efter sju dagar.</p></div>
       <div class="step"><h4>Automatisk utgång</h4><p>Efter sju dagar tas förfrågan bort; därefter kan den läggas upp på nytt.</p></div>
     </div>
       <div class="notice blue">Förfrågningar publiceras omedelbart utan förhandsgranskning. Kontrollera därför texten noga före publicering. Samåkning: ange allmän start- och målort samt offentlig mötesplats, aldrig hemadress eller privata kontaktuppgifter. Rättelseförslag skickas inte publikt via detta formulär; de granskas manuellt via <a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">ärendehanteraren</a>.</div>
@@ -2371,6 +2375,7 @@ FORFRAGAN = """
           <div class="field"><label for="ort">Ort (valfritt)</label><input id="ort" name="ort" type="text" placeholder="T.ex. Hampetorp"></div>
         </div>
         <div class="field" id="request-email-field"><label for="epost">E-postadress (visas offentligt)</label><input id="epost" name="epost" type="email" required autocomplete="email" placeholder="namn@example.se"></div>
+        <div class="field" id="request-phone-field"><label for="request-phone">Telefonnummer (visas offentligt)</label><input id="request-phone" name="phone" type="tel" required maxlength="24" autocomplete="tel" inputmode="tel" pattern="[+0-9() .-]{7,24}" title="Ange 7–15 siffror, med valfritt +, mellanslag, parentes eller bindestreck" placeholder="t.ex. 070-123 45 67"></div>
         <div class="field">
           <label for="typ">Typ av förfrågning</label>
           <select id="typ" name="typ">
@@ -2395,11 +2400,11 @@ FORFRAGAN = """
           <label for="source-url">Källa eller belägg (krävs för faktarättelse)</label>
           <input id="source-url" name="source_url" type="url" placeholder="https://…">
         </div>
-        <div class="notice" style="margin:14px 0"><strong>Offentlig publicering:</strong> förfråganstexten och din e-postadress visas för alla via en egen länk. Skriv inte hemadress, personnummer, känsliga uppgifter eller annat du inte vill sprida. E-postadressen används också för ett meddelande när inlägget löper ut efter sju dagar. Förfrågan tas då bort och du kan publicera den på nytt.</div>
+        <div class="notice" style="margin:14px 0"><strong>Offentlig publicering:</strong> förfråganstexten, e-postadressen och telefonnumret du anger visas för alla via en egen länk. Telefonnummer krävs för kontakt. Skriv inte hemadress, personnummer, känsliga uppgifter eller annat du inte vill sprida. E-postadressen används också för ett meddelande när inlägget löper ut efter sju dagar. Förfrågan tas då bort och du kan publicera den på nytt.</div>
         <div class="notice" id="request-backend-warning" hidden role="status">Publiceringstjänsten är inte ansluten ännu. Inga uppgifter skickas från det här formuläret just nu.</div>
         <div class="check">
           <input id="godkann" name="godkann" type="checkbox" required>
-          <label for="godkann" style="font-weight:400">Jag samtycker till att texten och min e-postadress publiceras öppet i sju dagar, och att ett utgångsmejl skickas till adressen.</label>
+          <label for="godkann" style="font-weight:400">Jag samtycker till att texten, min e-postadress och mitt telefonnummer publiceras öppet i sju dagar, och att ett utgångsmejl skickas till adressen.</label>
         </div>
         <div style="display:none" aria-hidden="true"><label for="website">Lämna tomt</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
         <button class="btn-sub" type="submit">Publicera förfrågan</button>
@@ -2409,7 +2414,7 @@ FORFRAGAN = """
           <p id="request-expiry"></p>
           <pre id="request-preview-text" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
         </div>
-        <div class="notice" id="request-public-view" hidden style="margin-top:14px"><h2 id="public-request-title"></h2><p id="public-request-meta"></p><div id="public-request-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><p id="public-request-email"></p><p id="public-request-expiry"></p></div>
+        <div class="notice" id="request-public-view" hidden style="margin-top:14px"><h2 id="public-request-title"></h2><p id="public-request-meta"></p><div id="public-request-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><p id="public-request-email"></p><p id="public-request-phone"></p><p id="public-request-expiry"></p></div>
       </form>
     </div>
     <div>
@@ -2984,7 +2989,8 @@ ANNONS_DYN = """
       });
       var desc=node('p',ad.description||'Ingen beskrivning angiven.');desc.style.whiteSpace='pre-wrap';article.appendChild(desc);
       article.appendChild(node('p','Ägare: '+(ad.name||'–')+' · Plats: '+(ad.place||'Hampetorp')));
-      article.appendChild(node('p','Annonsen tas bort efter sju dagar, '+new Date(ad.expiresAt).toLocaleString('sv-SE')+'. Ägarens e-post visas inte offentligt.'));
+      if(ad.phone){var phoneLine=node('p','Telefon: '),phoneLink=node('a',ad.phone);phoneLink.href='tel:'+ad.phone.replace(/[^+0-9]/g,'');phoneLine.appendChild(phoneLink);article.appendChild(phoneLine);}
+      article.appendChild(node('p','Annonsen tas bort efter sju dagar, '+new Date(ad.expiresAt).toLocaleString('sv-SE')+'. Telefonnumret visas offentligt; ägarens e-post visas inte offentligt.'));
       var contact=node('details');contact.style.marginTop='18px';var summary=node('summary','📩 Skicka en fråga till annonsägaren');contact.appendChild(summary);
       var form=node('form');form.className='kontakt-form';form.noValidate=true;
       var name=node('input');name.type='text';name.required=true;name.maxLength=80;name.placeholder='Ditt namn';

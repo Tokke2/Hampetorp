@@ -6,17 +6,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RidesharingAndHarborFeeTests(unittest.TestCase):
-    def test_ridesharing_is_public_with_contact_email_and_no_private_phone_field(self):
+    def test_ridesharing_and_requests_show_required_public_phone_contact(self):
         source = (ROOT / "build_site.py").read_text(encoding="utf-8")
         self.assertIn('option value="samakning"', source)
         self.assertIn("<h3>Samåkning</h3>", source)
         self.assertIn("REQUEST_API_ENDPOINT", source)
         self.assertIn("personalRows.forEach(function(row){row.hidden=correction||rideShare;});", source)
         self.assertIn("id=\'+encodeURIComponent(d.id)", source)
-        self.assertIn("E-postadressen visas offentligt", source)
+        self.assertIn("e-postadressen och telefonnumret du anger visas", source)
         self.assertIn("hemadress", source)
         self.assertIn("sju dagar", source)
-        self.assertNotIn('id="tel" name="tel"', source)
+        self.assertIn('id="request-phone" name="phone" type="tel" required', source)
+        self.assertIn("Telefonnummer (visas offentligt)", source)
+        self.assertIn("telefonnumret publiceras öppet", source)
 
     def test_request_form_uses_unique_public_url_and_expiry_mail_backend(self):
         frontend = (ROOT / "build_site.py").read_text(encoding="utf-8")
@@ -68,12 +70,15 @@ const context = {
   }
 };
 vm.runInNewContext(source, context);
-const rejected = context.postPublicRequest({type:'formedling', email:'person@example.se', text:'Hej', consent:false});
+const rejected = context.postPublicRequest({type:'formedling', email:'person@example.se', phone:'070-123 45 67', text:'Hej', consent:false});
 if (rejected.ok) throw new Error('Must require explicit publication consent');
-const posted = context.postPublicRequest({type:'formedling', name:'Alex', place:'Hampetorp', email:'person@example.se', text:'Hej', consent:true});
+const missingPhone = context.postPublicRequest({type:'formedling', email:'person@example.se', text:'Hej', consent:true});
+if (missingPhone.ok) throw new Error('Must require a public phone number');
+const posted = context.postPublicRequest({type:'formedling', name:'Alex', place:'Hampetorp', email:'person@example.se', phone:'070-123 45 67', text:'Hej', consent:true});
 if (!posted.ok || !/^[a-f0-9]{32}$/.test(posted.id)) throw new Error('Valid request should publish with unique ID');
-if (!context.publicRequestGet(posted.id).ok) throw new Error('Published request should be retrievable');
-const duplicate = context.postPublicRequest({type:'formedling', email:'person@example.se', text:'Igen', consent:true});
+const publicRequest = context.publicRequestGet(posted.id);
+if (!publicRequest.ok || publicRequest.request.phone !== '070-123 45 67') throw new Error('Published phone number should be visible');
+const duplicate = context.postPublicRequest({type:'formedling', email:'person@example.se', phone:'070-123 45 67', text:'Igen', consent:true});
 if (duplicate.ok) throw new Error('Same email must be rate limited');
 store['public_request_' + posted.id] = JSON.stringify({email:'person@example.se', expiresAt:0});
 if (!context.publicRequestGet(posted.id).expired) throw new Error('Expired request should no longer be public');
@@ -111,11 +116,15 @@ const context = {
     newBlob:value=>({getBytes:()=>Buffer.from(value)})}
 };
 vm.runInNewContext(source, context);
-const ad=context.postPublicAd({title:'Säljer roddbåt',category:'Båtar & marin',intent:'Säljer',
+const missingPhone=context.postPublicAd({title:'Säljer roddbåt',category:'Båtar & marin',intent:'Säljer',
   name:'Alex',email:'seller@example.se',place:'Hampetorp',price:'1 000 kr',description:'Fin båt',images:[],consent:true});
+if(missingPhone.ok)throw new Error('Marketplace publishing must require a public phone number');
+const ad=context.postPublicAd({title:'Säljer roddbåt',category:'Båtar & marin',intent:'Säljer',
+  name:'Alex',email:'seller@example.se',phone:'070-123 45 67',place:'Hampetorp',price:'1 000 kr',description:'Fin båt',images:[],consent:true});
 if(!ad.ok)throw new Error(ad.fel||'Ad should publish');
 const publicAd=context.publicAdGet(ad.id);
 if(!publicAd.ok||publicAd.ad.title!=='Säljer roddbåt')throw new Error('Public ad page should resolve');
+if(publicAd.ad.phone!=='070-123 45 67')throw new Error('Public ad phone number should be visible');
 if(Object.prototype.hasOwnProperty.call(publicAd.ad,'email'))throw new Error('Seller email must not be public');
 if(context.publicAdsList().ads.length!==1)throw new Error('Public listing should include active ad');
 const msg=context.publicAdMessage({adId:ad.id,name:'Buyer',email:'buyer@example.se',message:'Finns båten kvar?'});
