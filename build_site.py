@@ -1450,7 +1450,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v14';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v15';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');

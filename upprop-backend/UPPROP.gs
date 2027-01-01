@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-robot-log-v14';
+var BACKEND_VERSION = 'admin-robot-log-v15';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -486,10 +486,26 @@ function forskningsHamta(url, host) {
   } catch (err) { return ''; }
 }
 function forskningsRenText(v) {
+  var named = {
+    '&aring;': 'å', '&Aring;': 'Å', '&auml;': 'ä', '&Auml;': 'Ä',
+    '&ouml;': 'ö', '&Ouml;': 'Ö', '&nbsp;': ' ', '&amp;': '&', '&quot;': '"',
+    '&apos;': "'", '&lt;': '<', '&gt;': '>', '&ndash;': '–', '&mdash;': '—',
+    '&rsquo;': '’', '&lsquo;': '‘', '&rdquo;': '”', '&ldquo;': '“',
+    '&hellip;': '…', '&bull;': '•', '&middot;': '·', '&copy;': '©',
+    '&reg;': '®', '&deg;': '°'
+  };
   return String(v || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/gi, ' ')
-    .replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
-    .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/\s+/g, ' ').trim();
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(?:Aring|aring|Auml|auml|Ouml|ouml|nbsp|amp|quot|apos|lt|gt|ndash|mdash|rsquo|lsquo|rdquo|ldquo|hellip|bull|middot|copy|reg|deg);/g,
+      function (entity) { return Object.prototype.hasOwnProperty.call(named, entity) ? named[entity] : entity; })
+    .replace(/&#(x[0-9a-f]{1,6}|[0-9]{1,7});?/gi, function (entity, digits) {
+      var code = /^x/i.test(digits) ? parseInt(digits.slice(1), 16) : parseInt(digits, 10);
+      if (!isFinite(code) || code < 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) return entity;
+      if (code <= 0xFFFF) return String.fromCharCode(code);
+      code -= 0x10000;
+      return String.fromCharCode(0xD800 + (code >> 10), 0xDC00 + (code & 0x3FF));
+    })
+    .replace(/\s+/g, ' ').trim();
 }
 function forskningsTag(text, tag) {
   var re = new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/' + tag + '>', 'i');
@@ -577,8 +593,8 @@ function forskningsDatumAktuellt(iso) {
 function forskningsSida(source, row) {
   var page = forskningsHamta(row.url, source.host);
   if (!page) return null;
-  var title = forskningsMeta(page, 'property', 'og:title') || forskningsTag(page, 'title');
-  var summary = forskningsMeta(page, 'property', 'og:description') || forskningsMeta(page, 'name', 'description');
+  var title = forskningsRenText(forskningsMeta(page, 'property', 'og:title') || forskningsTag(page, 'title'));
+  var summary = forskningsRenText(forskningsMeta(page, 'property', 'og:description') || forskningsMeta(page, 'name', 'description'));
   var date = forskningsDatum(forskningsMeta(page, 'property', 'article:published_time') ||
     forskningsMeta(page, 'name', 'date') || row.datum);
   if (!title || !date || !forskningsDatumAktuellt(date) ||
