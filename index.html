@@ -340,7 +340,7 @@ footer a:hover{color:#fff;text-decoration:underline}
       <div class="card"><span class="ico">🏖️</span><h3>Aktiviteter</h3><p>Badplats, discgolf, campingaktiviteter, paddling, fiske och natur – året runt.</p><a class="more" href="aktiviteter.html">Läs mer →</a></div>
       <div class="card"><span class="ico">🎉</span><h3>Evenemang</h3><p>Kalender för allt som händer i Hampetorp med omnejd – tillställningar, möten och höjdpunkter.</p><a class="more" href="evenemang.html">Se kalendern →</a></div>
       <div class="card"><span class="ico">🏢</span><h3>Affär &amp; bolag</h3><p>Företagskatalog, lediga lokaler, fastigheter och så etablerar du verksamhet här.</p><a class="more" href="foretag.html">Till katalogen →</a></div>
-      <div class="card"><span class="ico">🤝</span><h3>Förfrågningar</h3><p>Samåkning, medhandling, affär, bolag och fastighet – skicka in en förfrågan.</p><a class="more" href="forfragan.html">Gör en förfrågan →</a></div>
+      <div class="card"><span class="ico">🤝</span><h3>Förfrågningar</h3><p>Samåkning, förmedling, affär, bolag och fastighet – skicka in en förfrågan.</p><a class="more" href="forfragan.html">Gör en förfrågan →</a></div>
       <div class="card"><span class="ico">🛍️</span><h3>Köp &amp; sälj</h3><p>Varor mellan privatpersoner – bostäder, fordon, båtar, möbler och prylar.</p><a class="more" href="kopsalj.html">Till marknadsplatsen →</a></div>
       <div class="card"><span class="ico">📋</span><h3>Annonstavla</h3><p>Erbjudanden och eftersökningar från boende, företag och föreningar.</p><a class="more" href="annonser.html">Se tavlan →</a></div>
       <div class="card"><span class="ico">🧰</span><h3>Tjänster &amp; tips</h3><p>Privattips om snickare, bygg, VVS, el och andra tjänster i byn.</p><a class="more" href="tjanster.html">Se tipsen →</a></div>
@@ -429,6 +429,7 @@ footer a:hover{color:#fff;text-decoration:underline}
 </footer>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
+  var REQUEST_API_ENDPOINT="";
   var stickyHeader=document.querySelector('.site-header');
   function updateStickyOffset(){
     if(!stickyHeader)return;
@@ -524,6 +525,10 @@ document.addEventListener('DOMContentLoaded',function(){
     var requestType=document.getElementById('typ'),requestSource=document.getElementById('source-url');
     var requestHelp=document.getElementById('request-help'),requestTextLabel=document.getElementById('request-text-label');
     var requestName=document.getElementById('namn'),requestEmail=document.getElementById('epost');
+    var requestEmailField=document.getElementById('request-email-field');
+    var requestSubmit=requestForm.querySelector('button[type="submit"]');
+    var requestBackendWarning=document.getElementById('request-backend-warning');
+    if(!REQUEST_API_ENDPOINT){requestBackendWarning.hidden=false;requestSubmit.disabled=true;}
     var personalRows=requestForm.querySelectorAll('.request-personal-row');
     var requestPreview=document.getElementById('request-preview'),requestPreviewText=document.getElementById('request-preview-text');
     var preset=new URLSearchParams(location.search).get('typ');
@@ -531,50 +536,72 @@ document.addEventListener('DOMContentLoaded',function(){
     function configureRequestType(){
       var correction=requestType.value==='faktarattelse';
       var rideShare=requestType.value==='samakning';
-      requestName.required=!correction&&!rideShare;requestEmail.required=!correction&&!rideShare;requestSource.required=correction;
+      requestName.required=false;requestEmail.required=!correction;requestSource.required=correction;
       personalRows.forEach(function(row){row.hidden=correction||rideShare;});
-      if(correction||rideShare){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestEmailField.hidden=correction;
+      requestSubmit.disabled=!correction&&!REQUEST_API_ENDPOINT;
+      requestBackendWarning.hidden=correction||!!REQUEST_API_ENDPOINT;
+      document.getElementById('godkann').required=!correction;
+      document.getElementById('godkann').parentElement.hidden=correction;
+      if(correction){requestName.value='';requestEmail.value='';document.getElementById('ort').value='';}
+      requestSubmit.textContent=correction?'Skapa kopierbart rättelseförslag':'Publicera förfrågan';
       requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':rideShare?'Resa och samåkningsönskemål':'Beskrivning';
       document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':rideShare?'Skriv om du erbjuder eller söker skjuts, start- och målort, datum/tid, antal platser och en offentlig mötespunkt.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
       requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
       requestHelp.textContent=correction?
-        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':rideShare?
-        'Samåkningsutkastet innehåller inte namn, e-post eller telefon. Ange inte hemadress eller privata kontaktuppgifter; ärenden blir offentliga. Utkastet skickas inte automatiskt.':
-        'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
+        'Rättelseförslag granskas manuellt och publiceras inte via detta formulär.':rideShare?
+        'Förfrågan och e-postadressen publiceras öppet i sju dagar. Ange inte hemadress eller privata kontaktuppgifter i texten.':
+        'Förfrågan och e-postadressen publiceras öppet i sju dagar; läs informationen före publicering.';
     }
     requestType.addEventListener('change',configureRequestType);
     configureRequestType();
+    var requestId=new URLSearchParams(location.search).get('id');
+    var publicView=document.getElementById('request-public-view');
+    var inquirySection=document.getElementById('formular');
+    function showPublicRequest(){
+      if(!requestId)return;
+      inquirySection.hidden=true;publicView.hidden=false;
+      var robots=document.querySelector('meta[name="robots"]');if(robots)robots.content='noindex, nofollow';
+      if(!REQUEST_API_ENDPOINT){document.getElementById('public-request-title').textContent='Länken kan inte visas eftersom publiceringstjänsten inte är ansluten.';return;}
+      fetch(REQUEST_API_ENDPOINT+'?action=public-request&id='+encodeURIComponent(requestId),{cache:'no-store'})
+        .then(function(r){return r.json();}).then(function(d){
+          if(!d.ok){document.getElementById('public-request-title').textContent=d.expired?'Den här förfrågan har löpt ut och tagits bort.':'Förfrågan hittades inte.';return;}
+          document.getElementById('public-request-title').textContent=d.request.typeLabel;
+          document.getElementById('public-request-meta').textContent=[d.request.name,d.request.place,d.request.createdAt?'Publicerad '+new Date(d.request.createdAt).toLocaleDateString('sv-SE'):''].filter(Boolean).join(' · ');
+          document.getElementById('public-request-text').textContent=d.request.text;
+          var mail=document.getElementById('public-request-email'),link=document.createElement('a');link.href='mailto:'+d.request.email;link.textContent=d.request.email;mail.textContent='Kontakt: ';mail.appendChild(link);
+          document.getElementById('public-request-expiry').textContent='Tas bort efter '+new Date(d.request.expiresAt).toLocaleString('sv-SE')+'.';
+          document.title=d.request.typeLabel+' – Förfrågan i Hampetorp';
+        }).catch(function(){document.getElementById('public-request-title').textContent='Förfrågan kunde inte hämtas just nu. Försök igen senare.';});
+    }
+    if(requestId){showPublicRequest();return;}
     requestForm.addEventListener('submit',function(e){
       e.preventDefault();
       if(!requestForm.reportValidity())return;
       var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
-      var label=requestType.options[requestType.selectedIndex].text;
-      var correction=requestType.value==='faktarattelse',rideShare=requestType.value==='samakning';
-      var lines=['HAMPETORP – '+(correction?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
-      var fields=correction?
-        [['Beskrivning','text'],['Källa','source-url']]:rideShare?
-        [['Resa och samåkningsönskemål','text']]:
-        [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
-      fields.forEach(function(item){
-        var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
-      });
-      requestPreviewText.textContent=lines.join('\n');
-      requestPreview.hidden=false;
-      document.getElementById('request-status').textContent='Utkastet finns bara här i webbläsaren. Inget har skickats, sparats eller publicerats.';
-      requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
-    });
-    document.getElementById('request-copy').addEventListener('click',function(){
-      var text=requestPreviewText.textContent;
-      function done(ok){document.getElementById('request-status').textContent=ok?
-        'Utkast kopierat. Klistra in det i ärendehanteraren ovan; ärendet blir offentligt. Rättelser granskas före ändring.':
-        'Kopieringen misslyckades. Markera texten ovan och kopiera manuellt.';}
-      if(navigator.clipboard&&window.isSecureContext){
-        navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
-      }else{
-        var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';
-        document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}
-        document.body.removeChild(box);done(ok);
+      var correction=requestType.value==='faktarattelse';
+      if(correction){
+        var draft='HAMPETORP – RÄTTELSEFÖRSLAG\nUppgift: '+get('text')+'\nKälla: '+get('source-url');
+        requestPreview.hidden=false;requestPreviewText.hidden=false;requestPreviewText.textContent=draft;
+        document.getElementById('request-status').textContent='Rättelseförslaget är bara ett lokalt utkast. Granskas manuellt; inget har publicerats.';
+        document.getElementById('request-share').hidden=true;document.getElementById('request-expiry').textContent='';
+        requestPreview.scrollIntoView({behavior:'smooth',block:'center'});return;
       }
+      if(!REQUEST_API_ENDPOINT){
+        requestPreview.hidden=false;document.getElementById('request-status').textContent='Publicering är inte ansluten ännu. Försök igen senare; inget har skickats.';return;
+      }
+      var submitData={action:'public-request',type:requestType.value,name:get('namn'),place:get('ort'),email:get('epost'),text:get('text'),consent:document.getElementById('godkann').checked,website:get('website')};
+      requestSubmit.disabled=true;document.getElementById('request-status').textContent='Publicerar förfrågan…';requestPreview.hidden=false;
+      fetch(REQUEST_API_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(submitData)})
+        .then(function(r){return r.json();}).then(function(d){
+          if(!d.ok)throw new Error(d.fel||'Publiceringen misslyckades.');
+          var shareUrl=new URL('forfragan.html?id='+encodeURIComponent(d.id),location.href).href;
+          document.getElementById('request-status').textContent='Förfrågan publicerad. Din e-postadress är synlig för alla på sidan.';
+          var share=document.getElementById('request-share'),link=document.getElementById('request-share-link');link.href=shareUrl;link.textContent=shareUrl;share.hidden=false;
+          document.getElementById('request-expiry').textContent='Tas bort efter sju dagar. Ett meddelande skickas till '+get('epost')+' när den löpt ut; därefter kan du publicera på nytt.';
+          requestForm.reset();configureRequestType();requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
+        }).catch(function(err){document.getElementById('request-status').textContent=err.message||'Kunde inte publicera. Kontrollera anslutningen och försök igen.';})
+        .then(function(){requestSubmit.disabled=false;});
     });
   }
   var eventTable=document.getElementById('evenemang-tabell');

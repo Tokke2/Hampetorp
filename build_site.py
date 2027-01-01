@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Bygger en statisk webbplats för Hampetorp (sju sidor, svensk)."""
 from pathlib import Path
+import os
 import base64
 import html
 import re
@@ -311,6 +312,7 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 JS = """
 document.addEventListener('DOMContentLoaded',function(){
+  var REQUEST_API_ENDPOINT={{UPPROP_ENDPOINT}};
   var stickyHeader=document.querySelector('.site-header');
   function updateStickyOffset(){
     if(!stickyHeader)return;
@@ -406,6 +408,10 @@ document.addEventListener('DOMContentLoaded',function(){
     var requestType=document.getElementById('typ'),requestSource=document.getElementById('source-url');
     var requestHelp=document.getElementById('request-help'),requestTextLabel=document.getElementById('request-text-label');
     var requestName=document.getElementById('namn'),requestEmail=document.getElementById('epost');
+    var requestEmailField=document.getElementById('request-email-field');
+    var requestSubmit=requestForm.querySelector('button[type="submit"]');
+    var requestBackendWarning=document.getElementById('request-backend-warning');
+    if(!REQUEST_API_ENDPOINT){requestBackendWarning.hidden=false;requestSubmit.disabled=true;}
     var personalRows=requestForm.querySelectorAll('.request-personal-row');
     var requestPreview=document.getElementById('request-preview'),requestPreviewText=document.getElementById('request-preview-text');
     var preset=new URLSearchParams(location.search).get('typ');
@@ -413,50 +419,72 @@ document.addEventListener('DOMContentLoaded',function(){
     function configureRequestType(){
       var correction=requestType.value==='faktarattelse';
       var rideShare=requestType.value==='samakning';
-      requestName.required=!correction&&!rideShare;requestEmail.required=!correction&&!rideShare;requestSource.required=correction;
+      requestName.required=false;requestEmail.required=!correction;requestSource.required=correction;
       personalRows.forEach(function(row){row.hidden=correction||rideShare;});
-      if(correction||rideShare){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestEmailField.hidden=correction;
+      requestSubmit.disabled=!correction&&!REQUEST_API_ENDPOINT;
+      requestBackendWarning.hidden=correction||!!REQUEST_API_ENDPOINT;
+      document.getElementById('godkann').required=!correction;
+      document.getElementById('godkann').parentElement.hidden=correction;
+      if(correction){requestName.value='';requestEmail.value='';document.getElementById('ort').value='';}
+      requestSubmit.textContent=correction?'Skapa kopierbart rättelseförslag':'Publicera förfrågan';
       requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':rideShare?'Resa och samåkningsönskemål':'Beskrivning';
       document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':rideShare?'Skriv om du erbjuder eller söker skjuts, start- och målort, datum/tid, antal platser och en offentlig mötespunkt.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
       requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
       requestHelp.textContent=correction?
-        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':rideShare?
-        'Samåkningsutkastet innehåller inte namn, e-post eller telefon. Ange inte hemadress eller privata kontaktuppgifter; ärenden blir offentliga. Utkastet skickas inte automatiskt.':
-        'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
+        'Rättelseförslag granskas manuellt och publiceras inte via detta formulär.':rideShare?
+        'Förfrågan och e-postadressen publiceras öppet i sju dagar. Ange inte hemadress eller privata kontaktuppgifter i texten.':
+        'Förfrågan och e-postadressen publiceras öppet i sju dagar; läs informationen före publicering.';
     }
     requestType.addEventListener('change',configureRequestType);
     configureRequestType();
+    var requestId=new URLSearchParams(location.search).get('id');
+    var publicView=document.getElementById('request-public-view');
+    var inquirySection=document.getElementById('formular');
+    function showPublicRequest(){
+      if(!requestId)return;
+      inquirySection.hidden=true;publicView.hidden=false;
+      var robots=document.querySelector('meta[name="robots"]');if(robots)robots.content='noindex, nofollow';
+      if(!REQUEST_API_ENDPOINT){document.getElementById('public-request-title').textContent='Länken kan inte visas eftersom publiceringstjänsten inte är ansluten.';return;}
+      fetch(REQUEST_API_ENDPOINT+'?action=public-request&id='+encodeURIComponent(requestId),{cache:'no-store'})
+        .then(function(r){return r.json();}).then(function(d){
+          if(!d.ok){document.getElementById('public-request-title').textContent=d.expired?'Den här förfrågan har löpt ut och tagits bort.':'Förfrågan hittades inte.';return;}
+          document.getElementById('public-request-title').textContent=d.request.typeLabel;
+          document.getElementById('public-request-meta').textContent=[d.request.name,d.request.place,d.request.createdAt?'Publicerad '+new Date(d.request.createdAt).toLocaleDateString('sv-SE'):''].filter(Boolean).join(' · ');
+          document.getElementById('public-request-text').textContent=d.request.text;
+          var mail=document.getElementById('public-request-email'),link=document.createElement('a');link.href='mailto:'+d.request.email;link.textContent=d.request.email;mail.textContent='Kontakt: ';mail.appendChild(link);
+          document.getElementById('public-request-expiry').textContent='Tas bort efter '+new Date(d.request.expiresAt).toLocaleString('sv-SE')+'.';
+          document.title=d.request.typeLabel+' – Förfrågan i Hampetorp';
+        }).catch(function(){document.getElementById('public-request-title').textContent='Förfrågan kunde inte hämtas just nu. Försök igen senare.';});
+    }
+    if(requestId){showPublicRequest();return;}
     requestForm.addEventListener('submit',function(e){
       e.preventDefault();
       if(!requestForm.reportValidity())return;
       var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
-      var label=requestType.options[requestType.selectedIndex].text;
-      var correction=requestType.value==='faktarattelse',rideShare=requestType.value==='samakning';
-      var lines=['HAMPETORP – '+(correction?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
-      var fields=correction?
-        [['Beskrivning','text'],['Källa','source-url']]:rideShare?
-        [['Resa och samåkningsönskemål','text']]:
-        [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
-      fields.forEach(function(item){
-        var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
-      });
-      requestPreviewText.textContent=lines.join('\\n');
-      requestPreview.hidden=false;
-      document.getElementById('request-status').textContent='Utkastet finns bara här i webbläsaren. Inget har skickats, sparats eller publicerats.';
-      requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
-    });
-    document.getElementById('request-copy').addEventListener('click',function(){
-      var text=requestPreviewText.textContent;
-      function done(ok){document.getElementById('request-status').textContent=ok?
-        'Utkast kopierat. Klistra in det i ärendehanteraren ovan; ärendet blir offentligt. Rättelser granskas före ändring.':
-        'Kopieringen misslyckades. Markera texten ovan och kopiera manuellt.';}
-      if(navigator.clipboard&&window.isSecureContext){
-        navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
-      }else{
-        var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';
-        document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}
-        document.body.removeChild(box);done(ok);
+      var correction=requestType.value==='faktarattelse';
+      if(correction){
+        var draft='HAMPETORP – RÄTTELSEFÖRSLAG\\nUppgift: '+get('text')+'\\nKälla: '+get('source-url');
+        requestPreview.hidden=false;requestPreviewText.hidden=false;requestPreviewText.textContent=draft;
+        document.getElementById('request-status').textContent='Rättelseförslaget är bara ett lokalt utkast. Granskas manuellt; inget har publicerats.';
+        document.getElementById('request-share').hidden=true;document.getElementById('request-expiry').textContent='';
+        requestPreview.scrollIntoView({behavior:'smooth',block:'center'});return;
       }
+      if(!REQUEST_API_ENDPOINT){
+        requestPreview.hidden=false;document.getElementById('request-status').textContent='Publicering är inte ansluten ännu. Försök igen senare; inget har skickats.';return;
+      }
+      var submitData={action:'public-request',type:requestType.value,name:get('namn'),place:get('ort'),email:get('epost'),text:get('text'),consent:document.getElementById('godkann').checked,website:get('website')};
+      requestSubmit.disabled=true;document.getElementById('request-status').textContent='Publicerar förfrågan…';requestPreview.hidden=false;
+      fetch(REQUEST_API_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(submitData)})
+        .then(function(r){return r.json();}).then(function(d){
+          if(!d.ok)throw new Error(d.fel||'Publiceringen misslyckades.');
+          var shareUrl=new URL('forfragan.html?id='+encodeURIComponent(d.id),location.href).href;
+          document.getElementById('request-status').textContent='Förfrågan publicerad. Din e-postadress är synlig för alla på sidan.';
+          var share=document.getElementById('request-share'),link=document.getElementById('request-share-link');link.href=shareUrl;link.textContent=shareUrl;share.hidden=false;
+          document.getElementById('request-expiry').textContent='Tas bort efter sju dagar. Ett meddelande skickas till '+get('epost')+' när den löpt ut; därefter kan du publicera på nytt.';
+          requestForm.reset();configureRequestType();requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
+        }).catch(function(err){document.getElementById('request-status').textContent=err.message||'Kunde inte publicera. Kontrollera anslutningen och försök igen.';})
+        .then(function(){requestSubmit.disabled=false;});
     });
   }
   var eventTable=document.getElementById('evenemang-tabell');
@@ -670,7 +698,7 @@ FAQ = """
       <details><summary>Hur filtrerar jag evenemangskalendern?</summary><p>Sök på evenemangsnamn, plats eller arrangör, välj en kategori och begränsa perioden till kommande sju eller trettio dagar. Välj ”Alla kommande” för hela kalendern.</p></details>
       <details><summary>Varifrån kommer faktauppgifterna?</summary><p>Faktarutorna visar bara uppgifter med en tydligt angiven källa. Sjöuppgifter länkas till SMHI och färjeuppgifter till Trafikverket; kartpunkten hämtas från Örebro kommuns sida om badplatsen.</p></details>
       <details><summary>Varför kan en annons tas bort?</summary><p>Annonser som bryter mot reglerna tas bort – t.ex. olämpligt, sexuellt, hotfullt eller missledande innehåll, svindel, olagliga tjänster samt spam och dubbletter. Orsaken till borttagningen anges alltid tydligt.</p></details>
-      <details><summary>Vad menas med medhandling mellan privatpersoner?</summary><p>Att vi formidlar kontakter mellan privatpersoner vid köp, försäljning eller byte – t.ex. bostad, fordon, båt, möbler eller tjänster. Gör en <a href="forfragan.html">förfrågan</a> så vidarebefordras den till rätt part.</p></details>
+      <details><summary>Vad menas med förmedling mellan privatpersoner?</summary><p>Att vi förmedlar kontakter mellan privatpersoner vid köp, försäljning eller byte – t.ex. bostad, fordon, båt, möbler eller tjänster. Gör en <a href="forfragan.html">förfrågan</a> så vidarebefordras den till rätt part.</p></details>
       <details><summary>Kostar det något att använda sidan?</summary><p>Nej – att lägga in annons, tips och evenemang är gratis för privatpersoner och ideella föreningar. Sidan är en lokal översikt över Hampetorp.</p></details>
     </div>
   </div>
@@ -691,7 +719,7 @@ FAQ = """
 {"@type":"Question","name":"Hur filtrerar jag evenemangskalendern?","acceptedAnswer":{"@type":"Answer","text":"Sök på evenemangsnamn, plats eller arrangör, välj en kategori och begränsa perioden till kommande sju eller trettio dagar. Välj Alla kommande för hela kalendern."}},
 {"@type":"Question","name":"Varifrån kommer faktauppgifterna?","acceptedAnswer":{"@type":"Answer","text":"Faktarutorna visar bara uppgifter med en tydligt angiven källa. Sjöuppgifter länkas till SMHI och färjeuppgifter till Trafikverket; kartpunkten hämtas från Örebro kommuns sida om badplatsen."}},
 {"@type":"Question","name":"Varför kan en annons tas bort?","acceptedAnswer":{"@type":"Answer","text":"Annonser som bryter mot reglerna tas bort – t.ex. olämpligt, sexuellt, hotfullt eller missledande innehåll, svindel, olagliga tjänster samt spam och dubbletter. Orsaken till borttagningen anges alltid tydligt."}},
-{"@type":"Question","name":"Vad menas med medhandling mellan privatpersoner?","acceptedAnswer":{"@type":"Answer","text":"Att vi formidlar kontakter mellan privatpersoner vid köp, försäljning eller byte – t.ex. bostad, fordon, båt, möbler eller tjänster."}},
+{"@type":"Question","name":"Vad menas med förmedling mellan privatpersoner?","acceptedAnswer":{"@type":"Answer","text":"Att vi förmedlar kontakter mellan privatpersoner vid köp, försäljning eller byte – t.ex. bostad, fordon, båt, möbler eller tjänster."}},
 {"@type":"Question","name":"Kostar det något att använda sidan?","acceptedAnswer":{"@type":"Answer","text":"Nej – att lägga in annons, tips och evenemang är gratis för privatpersoner och ideella föreningar."}}
 ]}
 </script>
@@ -779,7 +807,7 @@ KOPSALJ = """
         <div class="step"><h4>Såld eller osåld?</h4><p>Osåld: bort efter 14 dagar, påminnelse på e-post efter 7 dagar. Såld: markera som såld (endast du som skapare) – bort 3 dagar senare.</p></div>
       </div>
       <div class="notice blue"><strong>Tryggt köp &amp; sälj:</strong> möt en offentlig plats, betala inte i förväg utan att ha sett varan, kontrollera föremålet och skriv gärna en enkel kvitto. Vid tvivel – avstå.</div>
-      <div class="notice">🤝 Behöver du hjälp med handeln? Gör en <a href="forfragan.html">förfrågan</a> och välj <strong>Medhandling (privatpersoner emellan)</strong> – vi formidlar kontakten.</div>
+      <div class="notice">🤝 Behöver du hjälp med handeln? Gör en <a href="forfragan.html">förfrågan</a> och välj <strong>Förmedling (privatpersoner emellan)</strong> – vi förmedlar kontakten.</div>
     </div>
   </div>
 </section>
@@ -1458,7 +1486,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v16';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v17-public-requests';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -1849,8 +1877,10 @@ ADMIN = """
 """
 
 DOMÄN = "https://tokke2.github.io/Hampetorp"
-# Google Apps Script-webbappens /exec-URL. Lämna tom om backend inte är driftsatt.
-UPPROP_ENDPOINT = ""
+# Publik Apps Script-webbappens /exec-URL, injiceras som Actions-variabel.
+UPPROP_ENDPOINT = os.environ.get("UPPROP_ENDPOINT", "").strip()
+if UPPROP_ENDPOINT and not re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", UPPROP_ENDPOINT):
+    raise ValueError("UPPROP_ENDPOINT must be an Apps Script /exec URL")
 
 
 def build(slug: str, title: str, desc: str, body: str, hero_uri: str,
@@ -1881,7 +1911,7 @@ def build(slug: str, title: str, desc: str, body: str, hero_uri: str,
         .replace("{{SASON}}", SASON_TXT)
         .replace("{{BESLUT_RADER}}", BESLUT_HTML)
         .replace("{{BESLUT_STAMP}}", BESLUT_STAMP)
-        .replace("{{JS}}", JS)
+        .replace("{{JS}}", JS.replace("{{UPPROP_ENDPOINT}}", json.dumps(UPPROP_ENDPOINT)))
     )
     if "/" in slug:
         # undersida (t.ex. 7bw-admin/bw-admin.html) – gör alla interna länkar relativa
@@ -1984,7 +2014,7 @@ INDEX = """
       <div class="card"><span class="ico">🏖️</span><h3>Aktiviteter</h3><p>Badplats, discgolf, campingaktiviteter, paddling, fiske och natur – året runt.</p><a class="more" href="aktiviteter.html">Läs mer →</a></div>
       <div class="card"><span class="ico">🎉</span><h3>Evenemang</h3><p>Kalender för allt som händer i Hampetorp med omnejd – tillställningar, möten och höjdpunkter.</p><a class="more" href="evenemang.html">Se kalendern →</a></div>
       <div class="card"><span class="ico">🏢</span><h3>Affär &amp; bolag</h3><p>Företagskatalog, lediga lokaler, fastigheter och så etablerar du verksamhet här.</p><a class="more" href="foretag.html">Till katalogen →</a></div>
-      <div class="card"><span class="ico">🤝</span><h3>Förfrågningar</h3><p>Samåkning, medhandling, affär, bolag och fastighet – skicka in en förfrågan.</p><a class="more" href="forfragan.html">Gör en förfrågan →</a></div>
+      <div class="card"><span class="ico">🤝</span><h3>Förfrågningar</h3><p>Samåkning, förmedling, affär, bolag och fastighet – skicka in en förfrågan.</p><a class="more" href="forfragan.html">Gör en förfrågan →</a></div>
       <div class="card"><span class="ico">🛍️</span><h3>Köp &amp; sälj</h3><p>Varor mellan privatpersoner – bostäder, fordon, båtar, möbler och prylar.</p><a class="more" href="kopsalj.html">Till marknadsplatsen →</a></div>
       <div class="card"><span class="ico">📋</span><h3>Annonstavla</h3><p>Erbjudanden och eftersökningar från boende, företag och föreningar.</p><a class="more" href="annonser.html">Se tavlan →</a></div>
       <div class="card"><span class="ico">🧰</span><h3>Tjänster &amp; tips</h3><p>Privattips om snickare, bygg, VVS, el och andra tjänster i byn.</p><a class="more" href="tjanster.html">Se tipsen →</a></div>
@@ -2335,7 +2365,7 @@ FORETAG = """
     <div class="sec-head">
       <span class="kicker">Samverkan</span>
       <h2>Affärer börjar med en förfrågan</h2>
-      <p class="lead2">Behöver du en partner, en lokal, en leverantör eller någon som hjälper till med en affär? Gör en förfrågan om medhandling mellan privatpersoner, affär, bolag eller fastighet – vi formidlar kontakten vidare.</p>
+      <p class="lead2">Behöver du en partner, en lokal, en leverantör eller någon som hjälper till med en affär? Gör en förfrågan om förmedling mellan privatpersoner, affär, bolag eller fastighet – vi förmedlar kontakten vidare.</p>
     </div>
     <div class="band">
       <p>Förfrågningarna hanteras kostnadsfritt och utan förbindelse.</p>
@@ -2348,9 +2378,9 @@ FORETAG = """
 FORFRAGAN = """
 <header class="hero sub">
   <div class="wrap">
-    <span class="kicker">Kontakt &amp; formidling</span>
+    <span class="kicker">Kontakt &amp; förmedling</span>
     <h1>Förfrågningar</h1>
-    <p class="lead">Skapa ett kopierbart utkast om samåkning, medhandling, affär, bolag, fastighet eller rättelse av en faktauppgift.</p>
+    <p class="lead">Publicera en förfrågan om samåkning, förmedling, affär, bolag eller fastighet. Rättelseförslag skapas som lokala utkast.</p>
     <a class="btn" href="#formular">Gå till formuläret</a>
   </div>
 </header>
@@ -2362,18 +2392,18 @@ FORFRAGAN = """
       <h2>Vad kan du fråga om?</h2>
     </div>
     <div class="cards">
-      <div class="card"><span class="ico">🤝</span><h3>Medhandling – privatpersoner emellan</h3><p>Formidling mellan privatpersoner: köp, försäljning, byte och tjänster – t.ex. bostad, fordon, båt, möbler eller hjälp att komma i kontakt med rätt part.</p></div>
+      <div class="card"><span class="ico">🤝</span><h3>Förmedling – privatpersoner emellan</h3><p>Förmedling av kontakt mellan privatpersoner vid köp, försäljning, byte och tjänster – t.ex. bostad, fordon, båt, möbler eller hjälp att hitta rätt person.</p></div>
       <div class="card"><span class="ico">💰</span><h3>Affär &amp; uppdrag</h3><p>Köp, försäljning, inköp, mellanhand och uppdrag. Behöver du någon som köper, säljer eller förmedlar åt dig?</p></div>
       <div class="card"><span class="ico">🏢</span><h3>Bolag &amp; etablering</h3><p>Starta eller flytta verksamhet, hitta lokalpartner, investeringar och gemensamma bolagsprojekt.</p></div>
       <div class="card"><span class="ico">🏡</span><h3>Fastighet &amp; mäkleri</h3><p>Köp, försäljning, uthyrning och värdering av bostäder, tomt, fritidshus och lokaler i Hampetorp.</p></div>
       <div class="card"><span class="ico">🚗</span><h3>Samåkning</h3><p>Erbjud eller efterfråga skjuts. Ange resmål, datum och tid, antal platser och en offentlig mötesplats – inte hemadress eller privata kontaktuppgifter.</p></div>
     </div>
     <div class="steps">
-      <div class="step"><h4>Fyll i ett utkast</h4><p>Beskriv vad förfrågan gäller och bifoga en källa om du föreslår en rättelse.</p></div>
-      <div class="step"><h4>Kopiera och skicka själv</h4><p>Utkastet lämnar inte webbläsaren; välj själv lämplig mottagare och skicka det.</p></div>
-      <div class="step"><h4>Granskning före ändring</h4><p>Faktauppgifter ändras inte automatiskt från ett inskickat förslag.</p></div>
+      <div class="step"><h4>Publiceras direkt</h4><p>Kontrollera texten före inskick – varje förfrågan får en egen delbar sida utan förhandsgranskning.</p></div>
+      <div class="step"><h4>Synlig kontakt</h4><p>E-postadressen visas offentligt och används för utgångsmejl efter sju dagar.</p></div>
+      <div class="step"><h4>Automatisk utgång</h4><p>Efter sju dagar tas förfrågan bort; därefter kan den läggas upp på nytt.</p></div>
     </div>
-      <div class="notice blue">Det här formuläret skapar ett lokalt, kopierbart utkast. Inget skickas, matchas eller sparas automatiskt. För samåkning: ange bara allmän start- och målort, datum/tid, platser och en offentlig mötespunkt – aldrig hemadress eller privata kontaktuppgifter i ett offentligt ärende. För att rapportera en felaktig uppgift kan du klistra in utkastet i <a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">webbplatsens ärendehanterare</a>; ärenden är offentliga och kräver GitHub-konto. Skicka inte personuppgifter. Förslag granskas manuellt före ändring. Vill du annonsera i stället? Använd <a href="annonser.html">annonstavlan</a>.</div>
+      <div class="notice blue">Förfrågningar publiceras omedelbart utan förhandsgranskning. Kontrollera därför texten noga före publicering. Samåkning: ange allmän start- och målort samt offentlig mötesplats, aldrig hemadress eller privata kontaktuppgifter. Rättelseförslag skickas inte publikt via detta formulär; de granskas manuellt via <a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">ärendehanteraren</a>.</div>
   </div>
 </section>
 
@@ -2383,17 +2413,14 @@ FORFRAGAN = """
       <h2 style="margin-top:0">Skicka en förfrågan</h2>
       <form id="forfragan-form" novalidate>
         <div class="form-row request-personal-row">
-          <div class="field"><label for="namn">Namn</label><input id="namn" name="namn" type="text" required placeholder="Ditt namn"></div>
-          <div class="field"><label for="ort">Ort</label><input id="ort" name="ort" type="text" placeholder="T.ex. Hampetorp"></div>
+          <div class="field"><label for="namn">Namn (valfritt)</label><input id="namn" name="namn" type="text" placeholder="Visningsnamn"></div>
+          <div class="field"><label for="ort">Ort (valfritt)</label><input id="ort" name="ort" type="text" placeholder="T.ex. Hampetorp"></div>
         </div>
-        <div class="form-row request-personal-row">
-          <div class="field"><label for="epost">E-post</label><input id="epost" name="epost" type="email" required placeholder="namn@example.se"></div>
-          <div class="field"><label for="tel">Telefon (valfritt)</label><input id="tel" name="tel" type="tel" placeholder="070-123 45 67"></div>
-        </div>
+        <div class="field" id="request-email-field"><label for="epost">E-postadress (visas offentligt)</label><input id="epost" name="epost" type="email" required autocomplete="email" placeholder="namn@example.se"></div>
         <div class="field">
           <label for="typ">Typ av förfrågning</label>
           <select id="typ" name="typ">
-            <option value="medhandling">Medhandling (privatpersoner emellan)</option>
+            <option value="formedling">Förmedling (privatpersoner emellan)</option>
             <option value="affar">Affär &amp; uppdrag</option>
             <option value="bolag">Bolag &amp; etablering</option>
             <option value="fastighet">Fastighet &amp; mäkleri</option>
@@ -2405,27 +2432,31 @@ FORFRAGAN = """
             <option value="faktarattelse">Rättelse av faktauppgift</option>
             <option value="annat">Annat</option>
           </select>
-          <small id="request-help" class="field-help">Utkastet skapas lokalt och måste kopieras och skickas manuellt.</small>
+          <small id="request-help" class="field-help">Förfrågan publiceras direkt och får en egen delbar länk.</small>
         </div>
         <div class="field">
           <label id="request-text-label" for="text">Beskrivning</label>
-          <textarea id="text" name="text" rows="5" required aria-describedby="request-help" placeholder="Vad gäller förfrågan och vad vill du att mottagaren ska veta?"></textarea>
+          <textarea id="text" name="text" rows="5" maxlength="2000" required aria-describedby="request-help" placeholder="Vad gäller förfrågan och vad vill du att mottagaren ska veta?"></textarea>
         </div>
         <div class="field" id="source-field">
           <label for="source-url">Källa eller belägg (krävs för faktarättelse)</label>
           <input id="source-url" name="source_url" type="url" placeholder="https://…">
         </div>
+        <div class="notice" style="margin:14px 0"><strong>Offentlig publicering:</strong> förfråganstexten och din e-postadress visas för alla via en egen länk. Skriv inte hemadress, personnummer, känsliga uppgifter eller annat du inte vill sprida. E-postadressen används också för ett meddelande när inlägget löper ut efter sju dagar. Förfrågan tas då bort och du kan publicera den på nytt.</div>
+        <div class="notice" id="request-backend-warning" hidden role="status">Publiceringstjänsten är inte ansluten ännu. Inga uppgifter skickas från det här formuläret just nu.</div>
         <div class="check">
           <input id="godkann" name="godkann" type="checkbox" required>
-          <label for="godkann" style="font-weight:400">Jag förstår att inget skickas automatiskt och väljer själv vad jag delar.</label>
+          <label for="godkann" style="font-weight:400">Jag samtycker till att texten och min e-postadress publiceras öppet i sju dagar, och att ett utgångsmejl skickas till adressen.</label>
         </div>
-        <button class="btn-sub" type="submit">Skapa kopierbart utkast</button>
+        <div style="display:none" aria-hidden="true"><label for="website">Lämna tomt</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <button class="btn-sub" type="submit">Publicera förfrågan</button>
         <div class="notice blue" id="request-preview" hidden style="margin-top:14px">
-          <p id="request-status" role="status" aria-live="polite">Utkastet är lokalt. Inget har skickats eller publicerats.</p>
-          <pre id="request-preview-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
-          <button class="btn-sub" id="request-copy" type="button">Kopiera utkast</button>
-          <p><a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">Öppna webbplatsens offentliga ärendehanterare</a> · GitHub-konto krävs; dela inte personuppgifter.</p>
+          <p id="request-status" role="status" aria-live="polite"></p>
+          <p id="request-share" hidden><a id="request-share-link" href="#">Öppna och kopiera länk till din förfrågan</a></p>
+          <p id="request-expiry"></p>
+          <pre id="request-preview-text" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
         </div>
+        <div class="notice" id="request-public-view" hidden style="margin-top:14px"><h2 id="public-request-title"></h2><p id="public-request-meta"></p><div id="public-request-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><p id="public-request-email"></p><p id="public-request-expiry"></p></div>
       </form>
     </div>
     <div>
@@ -2607,7 +2638,7 @@ KONTAKT = """
         <div class="actor"><span class="chip">Hamn</span><h3>Gästhamnen – hamnvärd</h3><p class="who">Torbjörn Axberg · <a href="tel:+4619583315">019-58 33 15</a> / <a href="tel:+46705583315">0705-58 33 15</a></p><p><a href="https://www.maringuiden.se/gasthamnar/;hamn=175" target="_blank" rel="noopener">Hamninformation och aktuella villkor →</a></p></div>
         <div class="actor"><span class="chip">Förening</span><h3>Hampetorps Föreningsgård</h3><p class="who"><a href="https://www.hampetorpsforeningsgard.se" target="_blank" rel="noopener">Föreningsgårdens webbplats</a></p><p>Information om aktiviteter, lokaluthyrning och medlemskap.</p></div>
         <div class="actor"><span class="chip">Färja</span><h3>Vinöleden – Trafikverket</h3><p>Avgångar, trafikinformation och resevillkor för färjan mellan Hampetorp och Vinön.</p><p><a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Tidtabell och reseinformation →</a></p></div>
-        <div class="actor"><span class="chip">Sidan</span><h3>Annons, evenemang &amp; förfrågan</h3><p>Skicka via <a href="forfragan.html#formular">formuläret på Förfrågningar</a> – vi publicerar och formidlar.</p></div>
+        <div class="actor"><span class="chip">Sidan</span><h3>Annons, evenemang &amp; förfrågan</h3><p>Skicka via <a href="forfragan.html#formular">formuläret på Förfrågningar</a> – vi publicerar och förmedlar.</p></div>
       </div>
       <div class="notice">Telefonuppgifter är hämtade från offentliga källor och kan ha ändrats – verifiera hos mottagaren.</div>
     </div>
@@ -2636,7 +2667,7 @@ KONTAKT = """
     <div>
       <span class="kicker">Om sidan</span>
       <h2>En översikt över Hampetorp</h2>
-      <p class="lead2">Den här sidan samlar vad som finns att göra, evenemang, affär &amp; bolag, tjänstetips, förfrågningar (medhandling mellan privatpersoner, affär, bolag och fastighet) och en anslagstavla med erbjudanden och eftersökningar.</p>
+      <p class="lead2">Den här sidan samlar vad som finns att göra, evenemang, affär &amp; bolag, tjänstetips, förfrågningar (förmedling mellan privatpersoner, affär, bolag och fastighet) och en anslagstavla med erbjudanden och eftersökningar.</p>
       <p>Innehållet är sammanställt från källor som Örebro kommun, Havs- och vattenmyndigheten, Naturkartan, Maringuiden, Campingkartan och pressmeddelanden från kommunen – se länkarna ovan. Uppgifter kan ha ändrats; verifiera hos källan innan du fattar beslut.</p>
       <div class="notice blue"><strong>Uppdaterad:</strong> december 2026. Har du synpunkter eller vill att din verksamhet ska stå i katalogen? Skicka en <a href="forfragan.html#formular">förfrågan</a>.</div>
       <div class="band">
@@ -3121,8 +3152,8 @@ def main() -> None:
          "Företagskatalog, lediga lokaler, fastigheter och information om att etablera verksamhet i Hampetorp.",
          FORETAG, HAMN),
         ("forfragan.html",
-         "Förfrågningar – samåkning, medhandling, affär, bolag och fastighet | Hampetorp",
-         "Skapa ett kopierbart utkast om samåkning, medhandling mellan privatpersoner, affär, bolag eller fastighet i Hampetorp. Utkast granskas och skickas manuellt.",
+         "Förfrågningar – samåkning, förmedling, affär, bolag och fastighet | Hampetorp",
+         "Publicera förfrågningar om samåkning, förmedling mellan privatpersoner, affär, bolag eller fastighet i Hampetorp. Varje inlägg får en egen länk och tas bort efter sju dagar.",
          FORFRAGAN, HERO),
         ("kopsalj.html",
          "Köp & sälj mellan privatpersoner | Hampetorp",

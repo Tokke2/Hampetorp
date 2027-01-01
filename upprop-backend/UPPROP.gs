@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-robot-log-v16';
+var BACKEND_VERSION = 'admin-robot-log-v17-public-requests';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -993,10 +993,129 @@ function socialPublicera(d) {
   return {ok: true, resultat: resultat};
 }
 
+/* ------------------------------------------ publika förfrågningar */
+var PUBLIC_REQUEST_PREFIX = 'public_request_';
+var PUBLIC_REQUEST_RATE_PREFIX = 'public_rate_request_';
+var PUBLIC_REQUEST_MAX_RECORDS = 40;
+var PUBLIC_REQUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+var PUBLIC_REQUEST_TYPES = {
+  formedling: 'Förmedling mellan privatpersoner', affar: 'Affär & uppdrag',
+  bolag: 'Bolag & etablering', fastighet: 'Fastighet & mäkleri',
+  samakning: 'Samåkning', annons: 'Annons', kopsalj: 'Köp & sälj',
+  tjanst: 'Tips om tjänst', evenemang: 'Evenemang', annat: 'Annat'
+};
+
+function authorizePublicRequestExpiry() {
+  ensurePublicRequestExpiryTrigger();
+  MailApp.getRemainingDailyQuota();
+  return 'Timvis rensning av förfrågningar och mejlbehörighet är godkända.';
+}
+
+function ensurePublicRequestExpiryTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  var exists = triggers.some(function (trigger) {
+    return trigger.getHandlerFunction() === 'expirePublicRequests';
+  });
+  if (!exists) ScriptApp.newTrigger('expirePublicRequests').timeBased().everyHours(1).create();
+}
+
+function publicRequestGet(id) {
+  id = String(id || '');
+  if (!/^[a-f0-9]{32}$/.test(id)) return {ok: false, fel: 'ogiltig länk'};
+  var raw = props().getProperty(PUBLIC_REQUEST_PREFIX + id);
+  if (!raw) return {ok: false, fel: 'förfrågan finns inte'};
+  var record;
+  try { record = JSON.parse(raw); } catch (err) { return {ok: false, fel: 'förfrågan finns inte'}; }
+  if (Number(record.expiresAt) <= new Date().getTime()) return {ok: false, expired: true};
+  return {ok: true, request: {
+    typeLabel: String(record.typeLabel || ''), name: String(record.name || ''),
+    place: String(record.place || ''), text: String(record.text || ''),
+    email: String(record.email || ''), createdAt: record.createdAt, expiresAt: record.expiresAt
+  }};
+}
+
+function postPublicRequest(d) {
+  var type = String(d.type || '');
+  var name = String(d.name || '').trim().slice(0, 80);
+  var place = String(d.place || '').trim().slice(0, 100);
+  var email = String(d.email || '').trim().toLowerCase();
+  var text = String(d.text || '').trim();
+  if (String(d.website || '').trim()) return {ok: false, fel: 'publiceringen kunde inte godkännas'};
+  if (!PUBLIC_REQUEST_TYPES[type]) return {ok: false, fel: 'okänd förfrågningstyp'};
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return {ok: false, fel: 'ange en giltig e-postadress'};
+  if (!text || text.length > 2000) return {ok: false, fel: 'beskrivningen måste vara 1–2 000 tecken'};
+  if (d.consent !== true) return {ok: false, fel: 'samtycke till offentlig publicering krävs'};
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return {ok: false, fel: 'tjänsten är upptagen – försök igen'};
+  try {
+    ensurePublicRequestExpiryTrigger();
+    var p = props(), all = p.getProperties(), now = new Date().getTime(), active = 0;
+    Object.keys(all).forEach(function (key) {
+      if (key.indexOf(PUBLIC_REQUEST_PREFIX) !== 0) return;
+      try {
+        var existing = JSON.parse(all[key]);
+        if (Number(existing.expiresAt) > now) active++;
+        else if (!existing.email) p.deleteProperty(key);
+      } catch (err) { p.deleteProperty(key); }
+    });
+    if (active >= PUBLIC_REQUEST_MAX_RECORDS) return {ok: false, fel: 'förfrågningstavlan är full just nu'};
+    var rateKey = PUBLIC_REQUEST_RATE_PREFIX + Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, email, Utilities.Charset.UTF_8)).replace(/=+$/, '');
+    var lastPost = Number(p.getProperty(rateKey) || 0);
+    if (now - lastPost < 24 * 60 * 60 * 1000) return {ok: false, fel: 'en förfrågan per e-postadress kan publiceras per dygn'};
+    var id = Utilities.getUuid().replace(/-/g, '').toLowerCase();
+    var record = {type: type, typeLabel: PUBLIC_REQUEST_TYPES[type], name: name, place: place,
+      email: email, text: text, createdAt: new Date(now).toISOString(),
+      expiresAt: now + PUBLIC_REQUEST_TTL_MS};
+    var serialized = JSON.stringify(record);
+    if (Utilities.newBlob(serialized, 'application/json').getBytes().length > 8000) {
+      return {ok: false, fel: 'förfrågan är för lång'};
+    }
+    p.setProperty(PUBLIC_REQUEST_PREFIX + id, serialized);
+    p.setProperty(rateKey, String(now));
+    return {ok: true, id: id, expiresAt: record.expiresAt};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function expirePublicRequests() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return 'förfrågningsstädningen kör redan';
+  try {
+    var p = props(), all = p.getProperties(), now = new Date().getTime(), removed = 0;
+    Object.keys(all).forEach(function (key) {
+      if (key.indexOf(PUBLIC_REQUEST_PREFIX) !== 0) return;
+      var record;
+      try { record = JSON.parse(all[key]); } catch (err) { p.deleteProperty(key); return; }
+      if (Number(record.expiresAt) > now) return;
+      try {
+        MailApp.sendEmail({
+          to: String(record.email || ''),
+          subject: 'Din förfrågan på Hampetorp har löpt ut',
+          body: 'Hej!\n\nDin förfrågan på Hampetorps webbplats har nu legat ute i sju dagar och har tagits bort. Vill du fortfarande få kontakt kan du lägga upp den på nytt via https://tokke2.github.io/Hampetorp/forfragan.html.\n\nDet här är ett automatiskt utgångsmeddelande.'
+        });
+        p.deleteProperty(key);
+        removed++;
+      } catch (err) {
+        // Keep the expired record for a later hourly retry if email delivery fails.
+        console.error('Utgångsmejl för förfrågan misslyckades: ' + key + ' ' + String(err));
+      }
+    });
+    Object.keys(all).forEach(function (key) {
+      if (key.indexOf(PUBLIC_REQUEST_RATE_PREFIX) === 0 && now - Number(all[key] || 0) > 8 * 24 * 60 * 60 * 1000) p.deleteProperty(key);
+    });
+    return 'tog bort ' + removed + ' utgångna förfrågningar';
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* ------------------------------------------------------------- in/ut */
 function doGet(e) {
   var d = (e && e.parameter) || {};
   if (d.action === 'antal') return svar(antal());
+  if (d.action === 'public-request') return svar(publicRequestGet(d.id));
   return svar({ok: false, fel: 'okänd åtgärd'});
 }
 
@@ -1005,6 +1124,7 @@ function doPost(e) {
   try {
     var action = d.action || '';
     if (action === 'robot-logs-ingest') return svar(ingestRobotLogs(d));
+    if (action === 'public-request') return svar(postPublicRequest(d));
     if (action === 'admin-setup') return svar(adminSetup(d));
     if (action === 'admin-login') return svar(adminLogin(d));
     if (action === 'admin-mail-mode') return svar(adminMailMode(d));

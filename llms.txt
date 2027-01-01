@@ -16,7 +16,7 @@
 - [Vad som finns att göra i Hampetorp | Aktiviteter](aktiviteter.html): Badplats, discgolf, campingaktiviteter, paddling, fiske, gästhamn och färja – allt att göra i Hampetorp vid Hjälmen.
 - [Evenemang & tillställningar i Hampetorp | Kalender](evenemang.html): Kalender för evenemang och tillställningar i hela Hampetorp med omnejd – lägg in ditt evenemang, öppet för boende och besökare. Kalendern hålls aktuell med kommande evenemang.
 - [Affär & bolag i Hampetorp | Företag, lokaler och etablering](foretag.html): Företagskatalog, lediga lokaler, fastigheter och information om att etablera verksamhet i Hampetorp.
-- [Förfrågningar – samåkning, medhandling, affär, bolag och fastighet | Hampetorp](forfragan.html): Skapa ett kopierbart utkast om samåkning, medhandling mellan privatpersoner, affär, bolag eller fastighet i Hampetorp. Utkast granskas och skickas manuellt.
+- [Förfrågningar – samåkning, förmedling, affär, bolag och fastighet | Hampetorp](forfragan.html): Publicera förfrågningar om samåkning, förmedling mellan privatpersoner, affär, bolag eller fastighet i Hampetorp. Varje inlägg får en egen länk och tas bort efter sju dagar.
 - [Köp & sälj mellan privatpersoner | Hampetorp](kopsalj.html): Lokal marknadsplats i Hampetorp: köp och sälj mellan privatpersoner – bostäder, fordon, båtar, möbler och prylar. Gratis att lägga in annons.
 - [Erbjudan & eftersökan | Annonstavla i Hampetorp](annonser.html): Annonstavla med erbjudanden och eftersökningar från boende, företag och föreningar i Hampetorp. Så lägger du in din annons.
 - [Tips om tjänster – snickare, bygg, VVS, el | Hampetorp](tjanster.html): Privattips om tjänster i Hampetorp: snickare, bygg, VVS, el, målare, trädgård och mer – tips från privatpersoner till privatpersoner.
