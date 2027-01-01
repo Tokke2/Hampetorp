@@ -1,0 +1,127 @@
+name: Sync and deploy Apps Script
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hampetorp-apps-script-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-and-deploy:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check connection settings
+        id: config
+        env:
+          CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
+          CLASP_SCRIPT_ID: ${{ vars.CLASP_SCRIPT_ID }}
+          CLASP_DEPLOYMENT_ID: ${{ vars.CLASP_DEPLOYMENT_ID }}
+        run: |
+          if [ -z "$CLASP_CREDENTIALS" ] || [ -z "$CLASP_SCRIPT_ID" ] || [ -z "$CLASP_DEPLOYMENT_ID" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Apps Script sync skipped: configure CLASP_CREDENTIALS and the CLASP_SCRIPT_ID / CLASP_DEPLOYMENT_ID repository variables." >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Apps Script auto-sync is not configured yet; see upprop-backend/LÄS-MIG.md."
+            exit 0
+          fi
+          [[ "$CLASP_SCRIPT_ID" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Invalid CLASP_SCRIPT_ID format"; exit 1; }
+          [[ "$CLASP_DEPLOYMENT_ID" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Invalid CLASP_DEPLOYMENT_ID format"; exit 1; }
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Pull Apps Script project and compare source/deployment
+        id: compare
+        if: steps.config.outputs.configured == 'true'
+        env:
+          CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
+          CLASP_SCRIPT_ID: ${{ vars.CLASP_SCRIPT_ID }}
+          CLASP_DEPLOYMENT_ID: ${{ vars.CLASP_DEPLOYMENT_ID }}
+        run: |
+          npm install --global @google/clasp@3.4.1
+          printf '%s' "$CLASP_CREDENTIALS" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+          mkdir -p "$RUNNER_TEMP/gas-project"
+          cd "$RUNNER_TEMP/gas-project"
+          printf '{"scriptId":"%s"}\n' "$CLASP_SCRIPT_ID" > .clasp.json
+          clasp pull
+
+          mapfile -d '' script_files < <(find . -type f -name '*.gs' -print0)
+          matches=()
+          for file in "${script_files[@]}"; do
+            if grep -qE '^var BACKEND_VERSION[[:space:]]*=' "$file"; then
+              matches+=("$file")
+            fi
+          done
+          if [ "${#matches[@]}" -ne 1 ]; then
+            echo "Expected exactly one Apps Script .gs file declaring BACKEND_VERSION; found ${#matches[@]}. No deployment made."
+            exit 1
+          fi
+
+          deployed_file="${matches[0]}"
+          source_file="$GITHUB_WORKSPACE/upprop-backend/UPPROP.gs"
+          source_hash="$(sha256sum "$source_file" | cut -d ' ' -f 1)"
+          expected_description="GitHub source sha256:${source_hash}"
+          source_changed=false
+          if ! cmp -s "$source_file" "$deployed_file"; then
+            cp "$source_file" "$deployed_file"
+            source_changed=true
+          fi
+          cp "$deployed_file" "$RUNNER_TEMP/UPPROP-check.js"
+          node --check "$RUNNER_TEMP/UPPROP-check.js"
+
+          clasp list-deployments --json > "$RUNNER_TEMP/deployments.json"
+          deployment_match="$(DEPLOYMENT_ID="$CLASP_DEPLOYMENT_ID" EXPECTED_DESCRIPTION="$expected_description" DEPLOYMENTS_FILE="$RUNNER_TEMP/deployments.json" node - <<'NODE'
+          const fs = require('fs');
+          const list = JSON.parse(fs.readFileSync(process.env.DEPLOYMENTS_FILE, 'utf8'));
+          const deployment = list.find(item => item.deploymentId === process.env.DEPLOYMENT_ID);
+          if (!deployment) {
+            console.error('Configured Apps Script deployment ID was not found. No deployment made.');
+            process.exit(2);
+          }
+          process.stdout.write(deployment.description === process.env.EXPECTED_DESCRIPTION ? 'true' : 'false');
+          NODE
+          )"
+
+          if [ "$source_changed" = false ] && [ "$deployment_match" = true ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Apps Script source and active deployment already match the default-branch file; no new version created." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "source_changed=$source_changed" >> "$GITHUB_OUTPUT"
+            echo "source_hash=$source_hash" >> "$GITHUB_OUTPUT"
+            echo "expected_description=$expected_description" >> "$GITHUB_OUTPUT"
+            echo "A source change or stale deployment was detected; the existing deployment will be updated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Push changed source and update existing web-app deployment
+        if: steps.compare.outputs.deploy == 'true'
+        env:
+          CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
+          CLASP_SCRIPT_ID: ${{ vars.CLASP_SCRIPT_ID }}
+          CLASP_DEPLOYMENT_ID: ${{ vars.CLASP_DEPLOYMENT_ID }}
+          SOURCE_CHANGED: ${{ steps.compare.outputs.source_changed }}
+          EXPECTED_DESCRIPTION: ${{ steps.compare.outputs.expected_description }}
+        run: |
+          cd "$RUNNER_TEMP/gas-project"
+          if [ "$SOURCE_CHANGED" = "true" ]; then
+            clasp push --force
+          fi
+          clasp create-deployment --deploymentId "$CLASP_DEPLOYMENT_ID" \
+            --description "$EXPECTED_DESCRIPTION"
+          echo "Updated the existing Apps Script web app from GitHub source hash ${EXPECTED_DESCRIPTION#*:}." >> "$GITHUB_STEP_SUMMARY"

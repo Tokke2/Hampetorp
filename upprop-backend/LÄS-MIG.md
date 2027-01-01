@@ -13,7 +13,7 @@ ligger i HTML eller källkoden.
    **Alla**, publicera en ny version och kopiera webbappens `/exec`-URL.
 
 **Utskick är avstängda som standard.** Medan `EXTERNAL_EMAILS_ENABLED` saknas eller inte
-är exakt `true` skickas inga mejl till andra: varken automatiska uppdateringar till politikerna eller press-tips (NA, Aftonbladet, Expressen, P4 Örebro, TV4, SVT). Manuella mejl till politikerna är alltid avstängda. Lösenords-aviseringar och återställningsmejl är också pausade. Testmejl kan fortfarande skickas,
+är exakt `true` skickas inga kampanjmejl till andra: varken automatiska uppdateringar till politikerna eller press-tips (NA, Aftonbladet, Expressen, P4 Örebro, TV4, SVT). Manuella mejl till politikerna är alltid avstängda. Säkerhetsmejl om lösenordsåterställning skickas bara till den redan registrerade adminadressen och är tillåtna även när kampanjutskick är pausade. Testmejl kan fortfarande skickas,
 men endast till den administratörsadress som angavs vid första lösenordsinställningen.
 
 När du har granskat testmejlet och själv vill aktivera utskick, logga in i adminpanelen och
@@ -25,7 +25,23 @@ klicka **Aktivera skarpa mejl**. Då skickas en uppdatering till politikerna vid
 Om panelen inte är tillgänglig kan ägaren ändra egenskapen manuellt under
 **Projektinställningar → Skriptegenskaper**; värdet måste vara exakt `true` för skarpt läge.
 
-## 2. Första besöket: välj eget lösenord
+## 2. Daglig automatisk synk och publicering från GitHub (valfritt)
+
+Workflowen `.github/workflows/apps-script-sync.yml` körs dagligen kl. 04:17 UTC på standardgrenen. Den hämtar projektets aktuella källkod med `clasp`, jämför Apps Script-filen som innehåller `BACKEND_VERSION` med `upprop-backend/UPPROP.gs` och uppdaterar den befintliga webbappens deployment bara om källan eller den publicerade versionen är inaktuell. Om det saknas inställningar hoppas körningen över; om projektet eller deployment-ID inte kan identifieras avbryts körningen utan att publicera.
+
+Detta uppdaterar och publicerar kod automatiskt från **standardgrenen**. Mergade ändringar i `UPPROP.gs` kan därför börja köras live vid nästa körning. Skydda standardgrenen och granska/merga kod före publicering. Efter konfiguration är GitHub-filen källan som gäller: manuella ändringar i Apps Script-editorn skrivs över vid nästa synk, så gör fortsatta kodändringar i repot.
+
+### Engångskonfiguration
+
+1. I Apps Script → **Projektinställningar**, kopiera **Script ID**. Under **Driftsätt → Hantera driftsättningar**, kopiera ID:t för den befintliga webbappens deployment. Använd samma befintliga projekt och deployment som adminsidan redan använder.
+2. Aktivera Apps Script API för Google-kontot på <https://script.google.com/home/usersettings>. Kontot som används för `clasp` måste ha redigerings- och driftsättningsrätt till Apps Script-projektet.
+3. På en betrodd dator: installera `@google/clasp` och kör `clasp login` med ägarkontot. Lägg hela autentiseringsfilen `~/.clasprc.json` som en **GitHub Actions Secret** med namnet `CLASP_CREDENTIALS`. Den innehåller en OAuth-uppdateringstoken: committa eller klistra aldrig in den i chatten.
+4. I GitHub-repot → **Settings → Secrets and variables → Actions → Variables**, skapa `CLASP_SCRIPT_ID` och `CLASP_DEPLOYMENT_ID` med ID:na från steg 1. Lägg inte OAuth-filen i Variables; den ska vara en Secret.
+5. Efter att ändringarna har mergats till standardgrenen, kör workflowen **Sync and deploy Apps Script** manuellt en gång från Actions för att kontrollera anslutningen. Därefter görs den dagliga kontrollen automatiskt. Samma deployment-ID och `/exec`-adress behålls.
+
+Om GitHub-kontot inte kan skapa Actions Secrets/Variables behöver en repo-administratör lägga in dem. Dela aldrig OAuth-filen, Script Properties, adminlösenord eller återställningskoder.
+
+## 3. Första besöket: välj eget lösenord
 
 Första lösenordet kan inte skapas av vem som helst som hittar den dolda URL:en. Ägaren
 måste först lägga in en engångsnyckel i Apps Script:
@@ -42,7 +58,7 @@ måste först lägga in en engångsnyckel i Apps Script:
 Kontrollera att du får aviseringen om att lösenordet skapades. Avsändaren är Google-kontot
 som äger Apps Script-projektet.
 
-## 3. Live-loggar från roboten i adminpanelen
+## 4. Live-loggar från roboten i adminpanelen
 
 Adminflikens **Logg**-vy kan hämta de senaste robotraderna direkt från Apps Script. Loggrader
 skickas över HTTPS från den dagliga GitHub Actions-körningen, e-postadresser maskeras före
@@ -51,7 +67,7 @@ begränsad historik i Script Properties. Den statiska ögonblicksbilden finns kv
 
 Engångskonfiguration:
 
-1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v13`.
+1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v14`.
 2. Skapa en slumpmässig nyckel med minst 32 tecken. Lägg den tillfälligt i Apps Script → Projektinställningar → Skriptegenskaper som `ROBOT_LOG_SETUP_KEY`.
 3. Kör funktionen `configureRobotLogKey` en gång från Apps Script-editorn. Den lagrar en hash och raderar den tillfälliga klartext-egenskapen.
 4. I GitHub-repot: Settings → Secrets and variables → Actions. Skapa hemligheterna `UPPROP_BACKEND_URL` (Apps Script-webbappens `/exec`-URL) och `ROBOT_LOG_KEY` (samma nyckel som nyss användes). Lägg aldrig nyckeln i källkod eller i en commit.
@@ -62,19 +78,21 @@ Om Actions-hemligheterna inte är satta publiceras webbplatsen ändå enligt rob
 kan inte hämtas; byggögonblicksbilden visas fortfarande. Om du byter nyckel behöver du sätta en ny
 tillfällig `ROBOT_LOG_SETUP_KEY`, köra konfigurationsfunktionen igen och uppdatera GitHub-hemligheten.
 
-## 4. Inloggning, rotation och återställning
+## 5. Inloggning, rotation och återställning
 
 - Lösenordet måste bytas efter **30 dagar**. Inloggning kräver då lösenordsbyte innan admin
   öppnas. En session gäller högst 8 timmar.
 - Vid lösenordsbyte skickas en avisering till återställningsadressen. Fem felaktiga
   inloggningsförsök låser inloggningen i 15 minuter.
-- **Glömt lösenord?** Välj den länken på adminsidan. En engångskod skickas till
-  återställningsadressen och gäller i 15 minuter; använd den för att välja ett nytt lösenord.
+- **Glömt lösenord?** Välj den länken på adminsidan. En slumpmässig engångskod skickas till
+  den registrerade adminadressen och gäller i 15 minuter; använd den för att själv välja ett
+  nytt lösenord på minst 16 tecken. Detta säkerhetsmejl fungerar även när övriga utskick är
+  pausade, utan att kampanjmejl aktiveras. Driftsätt backendversion `admin-robot-log-v14` först.
 - Den här chatten kan inte komma åt ditt Google-konto, se lösenord eller återställa det åt dig.
   Jag kan däremot guida dig genom återställningen här; koden ska bara komma till din egen
   återställningsadress och ska aldrig klistras in i chatten.
 
-## 5. Anslut den publika uppropsräknaren
+## 6. Anslut den publika uppropsräknaren
 
 För att besökares underskrifter ska sparas globalt:
 

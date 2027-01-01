@@ -11,7 +11,7 @@
  * Admin setup/login/change/reset are backed by Script Properties; no shared password
  * or credential is embedded in this public source file.
  */
-var BACKEND_VERSION = 'admin-robot-log-v13';
+var BACKEND_VERSION = 'admin-robot-log-v14';
 var NA = 'nyhet@na.se';
 var NA_FIRST_THRESHOLD = 1000;
 var NA_REPEAT_INTERVAL = 500;
@@ -93,8 +93,17 @@ function adminSetMailMode(d) {
 }
 
 function notifyAdmin(subject, text) {
-  // All non-test email is fail-closed until the owner explicitly enables it.
+  // General admin notices follow the global fail-closed outbound-mail switch.
   if (!externalEmailsEnabled()) return false;
+  var to = props().getProperty('admin_email') || '';
+  if (!to) return false;
+  MailApp.sendEmail({to: to, subject: subject, body: text});
+  return true;
+}
+
+function notifyAdminSecurity(subject, text) {
+  // Credential recovery is a transactional security message to the already
+  // verified admin address. It never enables campaign or other external mail.
   var to = props().getProperty('admin_email') || '';
   if (!to) return false;
   MailApp.sendEmail({to: to, subject: subject, body: text});
@@ -234,18 +243,17 @@ function adminChangePassword(d) {
 }
 
 function adminResetRequest() {
-  if (!externalEmailsEnabled()) return {ok: true, sent: false, paused: true};
   var p = props();
   var now = new Date().getTime();
   var last = Number(p.getProperty('admin_reset_last_request') || 0);
   if (now - last < 10 * 60 * 1000) return {ok: true, sent: false, throttled: true};
   p.setProperty('admin_reset_last_request', String(now));
-  var code = Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+  var code = Utilities.getUuid().replace(/-/g, '').slice(0, 20).toUpperCase();
   var salt = Utilities.getUuid();
   p.setProperties({admin_reset_hash: hashSecret(code, salt), admin_reset_salt: salt,
     admin_reset_expiry: String(now + 15 * 60 * 1000), admin_reset_attempts: '0'});
   var sent = false;
-  try { sent = notifyAdmin('Återställningskod för Hampetorp-admin', 'En återställning begärdes. Koden gäller i 15 minuter:\n\n' + code + '\n\nOm du inte begärde detta, ignorera mejlet.'); } catch (err) {}
+  try { sent = notifyAdminSecurity('Återställningskod för Hampetorp-admin', 'En återställning begärdes. Koden gäller i 15 minuter:\n\n' + code + '\n\nOm du inte begärde detta, ignorera mejlet.'); } catch (err) {}
   return {ok: true, sent: sent};
 }
 
@@ -267,8 +275,8 @@ function adminResetConfirm(d) {
   ['admin_reset_hash','admin_reset_salt','admin_reset_expiry','admin_reset_attempts',
    'admin_session_hash','admin_session_expiry'].forEach(function (k) { p.deleteProperty(k); });
   var noticeSent = false;
-  try { noticeSent = notifyAdmin('Adminlösenord återställt | Hampetorp', 'Adminlösenordet återställdes via mejlkod. Om det inte var du, kontrollera Google-kontot och Apps Script.'); } catch (err) {}
-  return {ok: true, noticeSent: noticeSent, mailPaused: !externalEmailsEnabled()};
+  try { noticeSent = notifyAdminSecurity('Adminlösenord återställt | Hampetorp', 'Adminlösenordet återställdes via mejlkod. Om det inte var du, kontrollera Google-kontot och Apps Script.'); } catch (err) {}
+  return {ok: true, noticeSent: noticeSent};
 }
 
 function adminLogout(d) {
@@ -739,7 +747,8 @@ function hamta(d) {
   if (!sessionValid(d, false)) return {ok: false, fel: 'fel kod'};
   var anv = '';
   try { anv = Session.getActiveUser().getEmail() || 'okänd'; } catch (err) {}
-  return {ok: true, info: anv + ', ' + lasSignaturer().length + ' underskrifter', version: BACKEND_VERSION};
+  return {ok: true, info: anv + ', ' + lasSignaturer().length + ' underskrifter',
+    email: props().getProperty('admin_email') || '', version: BACKEND_VERSION};
 }
 
 function testmail(d) {

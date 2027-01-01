@@ -22,6 +22,41 @@
       "checked_at": "2027-01-01T11:13:01+00:00",
       "status": "source_unavailable",
       "policy": "Only update from an orebro.se address explicitly adjacent to Servicecenter in the official source; otherwise retain and flag for review."
+    },
+    "hjalmaren_mean_area": {
+      "value": "464 km²",
+      "source": "https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren",
+      "checked_at": "2026-12-13",
+      "status": "verified_manual",
+      "policy": "Manually checked against SMHI; do not change without rechecking the source."
+    },
+    "vinoleden_length": {
+      "value": "5 km",
+      "source": "https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/",
+      "checked_at": "2026-12-13",
+      "status": "verified_manual",
+      "policy": "Manually checked against Trafikverket; do not change without rechecking the source."
+    },
+    "vinoleden_duration": {
+      "value": "cirka 30 minuter",
+      "source": "https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/",
+      "checked_at": "2026-12-13",
+      "status": "verified_manual",
+      "policy": "Manually checked against Trafikverket; departure times may vary."
+    },
+    "badplats_accessibility": {
+      "value": "Badramp. Kommunen anger även bryggor, toaletter, stora gräsytor och grillplatser; tillgängligheten för varje yta är inte specificerad.",
+      "source": "https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html",
+      "checked_at": "2026-12-13",
+      "status": "verified_manual",
+      "policy": "Manual summary of the official municipal page; do not infer accessible toilets, parking routes, or other facilities."
+    },
+    "badvatten": {
+      "value": "Provsvar och klassificering för Hampetorp–Hjälmaren",
+      "source": "https://www.havochvatten.se/badplatser-och-badvatten/kommuner/badplatser-i-orebro-kommun/hampetorp-hjalmaren.html",
+      "checked_at": "2026-12-13",
+      "status": "source_link",
+      "policy": "Use the authority's page for the current season; do not copy old sample results as current."
     }
   },
   "last_error": null

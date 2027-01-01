@@ -21,22 +21,37 @@ def apply_verified_site_content(body: str) -> str:
         lat, lon = (part.strip() for part in coord)
         phone = fields["service_phone"]["value"]
         email = fields["service_email"]["value"]
-        checked_at = fields["coordinates"].get("checked_at", "")[:10]
+        def value(name, default=""):
+            return str(fields.get(name, {}).get("value", default))
+        def checked(name):
+            return html.escape(str(fields.get(name, {}).get("checked_at", ""))[:10] or "datum saknas")
+        lat_text = html.escape(lat)
+        lon_text = html.escape(lon)
     except (OSError, ValueError, KeyError, TypeError):
         return body
-    # These templates use the same general-area marker. The source page is
-    # explicitly labelled GPS coordinates, so all displayed map markers stay in sync.
+    # The municipality labels this GPS coordinate for Hampetorp. Keep all map
+    # markers in the templates synchronized with that source field.
     body = body.replace("59.1449", lat).replace("15.6641", lon)
     body = body.replace("019-21 100 00", html.escape(phone))
     phone_digits = re.sub(r"\D", "", phone)
     phone_e164 = "+46" + phone_digits[1:] if phone_digits.startswith("0") else "+" + phone_digits
     body = body.replace("+46192110000", phone_e164)
     body = body.replace("211000@orebro.se", html.escape(email))
-    body = body.replace(
-        "SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad.",
-        f"Kartpunkt enligt Örebro kommun, källa kontrollerad {html.escape(checked_at)}. "
-        "SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad.",
-    )
+    replacements = {
+        "{{COORD_VALUE}}": f"{lat_text}° N · {lon_text}° E",
+        "{{COORD_CHECKED}}": checked("coordinates"),
+        "{{AREA_VALUE}}": html.escape(value("hjalmaren_mean_area", "464 km²")),
+        "{{AREA_CHECKED}}": checked("hjalmaren_mean_area"),
+        "{{FERRY_LENGTH}}": html.escape(value("vinoleden_length", "5 km")),
+        "{{FERRY_DURATION}}": html.escape(value("vinoleden_duration", "cirka 30 minuter")),
+        "{{FERRY_CHECKED}}": checked("vinoleden_length"),
+        "{{ACCESSIBILITY_CHECKED}}": checked("badplats_accessibility"),
+        "{{ACCESSIBILITY_SUMMARY}}": html.escape(value("badplats_accessibility")),
+        "{{BATH_WATER_CHECKED}}": checked("badvatten"),
+        "{{BATH_WATER_SUMMARY}}": html.escape(value("badvatten")),
+    }
+    for token, replacement in replacements.items():
+        body = body.replace(token, replacement)
     return body
 
 
@@ -86,13 +101,26 @@ NAV = [
 # ---------------------------------------------------------------- css
 BASE_CSS = """
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:var(--sticky-header-offset,100px)}
+[id]{scroll-margin-top:var(--sticky-header-offset,100px)}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#20303a;background:#fbfaf7;line-height:1.65}
 img{max-width:100%;display:block}
 a{color:#0b4f6c}
 .wrap{width:calc(100% - 48px);max-width:1760px;margin:0 auto;padding:0}
 :root{--lake:#0b4f6c;--deep:#063046;--sky:#e8f2f7;--sand:#f6efe2;--sun:#e29a2d;--muted:#5b7180;--line:#dde7ec}
-.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.site-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);transition:box-shadow .16s}
+.site-header.is-compact{box-shadow:0 3px 12px rgba(6,48,70,.1)}
+.site-header.is-compact .header-inner{min-height:52px}
+.site-header.is-compact .brand img{width:clamp(140px,14vw,190px)}
+.site-header.is-compact .burger{padding:6px 9px}
+.site-header.is-compact .main-nav{top:52px}
+.maintenance-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:rgba(251,250,247,.99);color:var(--deep);text-align:center}
+.maintenance-card{width:min(100%,520px);padding:32px 26px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 54px rgba(6,48,70,.14)}
+.maintenance-card h1{margin:0 0 12px;color:var(--deep);font-size:clamp(1.6rem,5vw,2.1rem)}
+.maintenance-card p{margin:0;color:var(--muted);font-size:1.05rem}
+.maintenance-spinner{width:32px;height:32px;margin:0 auto 18px;border:4px solid #dce8ed;border-top-color:var(--lake);border-radius:50%;animation:maintenance-spin .8s linear infinite}
+@keyframes maintenance-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.maintenance-spinner{animation:none;border-top-color:var(--lake)}}
 .header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;position:relative}
 .brand{display:block;flex:0 1 auto;text-decoration:none;color:var(--deep)}
 .brand img{display:block;width:clamp(180px,17vw,236px);max-width:52vw;height:auto}
@@ -137,6 +165,7 @@ p{margin:.55em 0}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
 .fact span{display:block;margin-top:5px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fact-source{display:block;margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:.73rem;line-height:1.4;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500}
 .fact-sources{font-size:.82rem;color:var(--muted);margin-top:14px}
 .fact-sources a{font-weight:700}
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;margin-top:24px}
@@ -286,6 +315,64 @@ footer a:hover{color:#fff;text-decoration:underline}
 
 JS = """
 document.addEventListener('DOMContentLoaded',function(){
+  var stickyHeader=document.querySelector('.site-header');
+  function updateStickyOffset(){
+    if(!stickyHeader)return;
+    var height=Math.ceil(stickyHeader.getBoundingClientRect().height+12);
+    document.documentElement.style.setProperty('--sticky-header-offset',height+'px');
+  }
+  updateStickyOffset();
+  window.addEventListener('resize',updateStickyOffset,{passive:true});
+  var headerScrollPending=false;
+  window.addEventListener('scroll',function(){
+    if(headerScrollPending)return;
+    headerScrollPending=true;
+    window.requestAnimationFrame(function(){
+      if(stickyHeader)stickyHeader.classList.toggle('is-compact',window.scrollY>48);
+      updateStickyOffset();headerScrollPending=false;
+    });
+  },{passive:true});
+
+  var maintenanceLocked=false,maintenanceChecking=false;
+  function showMaintenance(state){
+    var overlay=document.createElement('div');
+    overlay.className='maintenance-overlay';
+    overlay.setAttribute('role','alertdialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-labelledby','maintenance-title');
+    overlay.setAttribute('aria-describedby','maintenance-message');
+    overlay.tabIndex=-1;
+    var card=document.createElement('div');card.className='maintenance-card';
+    var spinner=document.createElement('div');spinner.className='maintenance-spinner';
+    spinner.setAttribute('aria-hidden','true');
+    var title=document.createElement('h1');title.id='maintenance-title';
+    title.textContent='Sidan uppdateras';
+    var message=document.createElement('p');message.id='maintenance-message';
+    message.textContent=typeof state.message==='string'&&state.message.trim()?state.message:'Försök igen om en liten stund.';
+    card.appendChild(spinner);card.appendChild(title);card.appendChild(message);overlay.appendChild(card);
+    Array.prototype.forEach.call(document.body.children,function(node){
+      if(node!==overlay){node.setAttribute('aria-hidden','true');node.inert=true;}
+    });
+    document.body.setAttribute('aria-busy','true');
+    document.body.appendChild(overlay);overlay.focus();
+  }
+  function updateMaintenance(){
+    if(maintenanceChecking)return;
+    maintenanceChecking=true;
+    var maintenanceUrl=new URL('maintenance.json',document.baseURI);
+    maintenanceUrl.searchParams.set('check',Date.now().toString());
+    fetch(maintenanceUrl.href,{cache:'no-store'}).then(function(response){
+      if(!response.ok)throw new Error('maintenance status unavailable');
+      return response.json();
+    }).then(function(state){
+      if(state&&state.enabled===true){
+        if(!maintenanceLocked){maintenanceLocked=true;showMaintenance(state);}
+      }else if(maintenanceLocked){window.location.reload();}
+    }).catch(function(){}).then(function(){maintenanceChecking=false;});
+  }
+  updateMaintenance();
+  window.setInterval(updateMaintenance,12000);
+
   var b=document.querySelector('.burger'),n=document.querySelector('.main-nav');
   if(b&&n){b.addEventListener('click',function(){var open=n.classList.toggle('open');b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'Stäng menyn':'Öppna menyn');});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Öppna menyn');b.focus();}});}
   var f=document.getElementById('skicka-form');
@@ -308,6 +395,60 @@ document.addEventListener('DOMContentLoaded',function(){
       function done(ok){document.getElementById('ev-preview-status').textContent=ok?'Utkast kopierat. Skicka det till arrangören via kontaktuppgifterna.':'Markera och kopiera utkastet manuellt.';}
       if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
       else{var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}document.body.removeChild(box);done(ok);}
+    });
+  }
+  var requestForm=document.getElementById('forfragan-form');
+  if(requestForm){
+    var requestType=document.getElementById('typ'),requestSource=document.getElementById('source-url');
+    var requestHelp=document.getElementById('request-help'),requestTextLabel=document.getElementById('request-text-label');
+    var requestName=document.getElementById('namn'),requestEmail=document.getElementById('epost');
+    var personalRows=requestForm.querySelectorAll('.request-personal-row');
+    var requestPreview=document.getElementById('request-preview'),requestPreviewText=document.getElementById('request-preview-text');
+    var preset=new URLSearchParams(location.search).get('typ');
+    if(preset==='faktarattelse')requestType.value='faktarattelse';
+    function configureRequestType(){
+      var correction=requestType.value==='faktarattelse';
+      requestName.required=!correction;requestEmail.required=!correction;requestSource.required=correction;
+      personalRows.forEach(function(row){row.hidden=correction;});
+      if(correction){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':'Beskrivning';
+      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
+      requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
+      requestHelp.textContent=correction?
+        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':
+        'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
+    }
+    requestType.addEventListener('change',configureRequestType);
+    configureRequestType();
+    requestForm.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!requestForm.reportValidity())return;
+      var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
+      var label=requestType.options[requestType.selectedIndex].text;
+      var lines=['HAMPETORP – '+(requestType.value==='faktarattelse'?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
+      var fields=requestType.value==='faktarattelse'?
+        [['Beskrivning','text'],['Källa','source-url']]:
+        [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
+      fields.forEach(function(item){
+        var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
+      });
+      requestPreviewText.textContent=lines.join('\\n');
+      requestPreview.hidden=false;
+      document.getElementById('request-status').textContent='Utkastet finns bara här i webbläsaren. Inget har skickats, sparats eller publicerats.';
+      requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    document.getElementById('request-copy').addEventListener('click',function(){
+      var text=requestPreviewText.textContent;
+      function done(ok){document.getElementById('request-status').textContent=ok?
+        'Utkast kopierat. Klistra in det i ärendehanteraren ovan; ärendet blir offentligt. Rättelser granskas före ändring.':
+        'Kopieringen misslyckades. Markera texten ovan och kopiera manuellt.';}
+      if(navigator.clipboard&&window.isSecureContext){
+        navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
+      }else{
+        var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';
+        document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}
+        document.body.removeChild(box);done(ok);
+      }
     });
   }
   var eventTable=document.getElementById('evenemang-tabell');
@@ -487,7 +628,7 @@ FAQ = """
     <div>
       <span class="kicker">Bad &amp; natur</span>
       <h2>Badplats &amp; vatten</h2>
-      <details><summary>Kan man bada i Hampetorp?</summary><p>Ja. Badplatsen är en sandstrand vid Hjälmarens södra strand med bryggor, grillplatser och beachvolleybollplan. Den är tillgänglighetsanpassad med badramp och är ett EU-bad med klassificering ★★★ – utmärkt vattenkvalitet som gäller badsäsong 2026.</p></details>
+      <details><summary>Kan man bada i Hampetorp?</summary><p>Ja. Badplatsen ligger vid Hjälmarens södra strand. Hampetorp är ett EU-bad; provsvar och klassificering kan ändras mellan säsonger. Kontrollera aktuella resultat hos <a href="https://www.havochvatten.se/badplatser-och-badvatten/kommuner/badplatser-i-orebro-kommun/hampetorp-hjalmaren.html" target="_blank" rel="noopener">Havs- och vattenmyndigheten</a>. Örebro kommun uppger att badplatsen har badramp; se <a href="aktiviteter.html#tillganglighet">tillgänglighetsinformationen</a>.</p></details>
       <details><summary>När är badsäsongen?</summary><p>Cirka 21 juni – 15 augusti. Vattenprov tas under säsongen; aktuella svar får du hos Havs- och vattenmyndigheten och Örebro kommun – se <a href="kontakt.html#lankar">länkarna</a>.</p></details>
       <details><summary>Finns andra badställen i närheten?</summary><p>Ja – bland annat badvikar vid Fåran och sandstränderna på Vinön, nådda med den avgiftsfria färjan.</p></details>
     </div>
@@ -529,7 +670,7 @@ FAQ = """
 
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"Kan man bada i Hampetorp?","acceptedAnswer":{"@type":"Answer","text":"Ja. Badplatsen är en sandstrand vid Hjälmarens södra strand med bryggor, grillplatser och beachvolleybollplan. Den är tillgänglighetsanpassad med badramp och är ett EU-bad med klassificering ★★★ – utmärkt vattenkvalitet som gäller badsäsong 2026."}},
+{"@type":"Question","name":"Kan man bada i Hampetorp?","acceptedAnswer":{"@type":"Answer","text":"Ja. Badplatsen ligger vid Hjälmarens södra strand. Hampetorp är ett EU-bad; provsvar och klassificering kan ändras mellan säsonger. Kontrollera aktuella resultat hos Havs- och vattenmyndigheten. Örebro kommun uppger att badplatsen har badramp."}},
 {"@type":"Question","name":"När är badsäsongen?","acceptedAnswer":{"@type":"Answer","text":"Cirka 21 juni – 15 augusti. Vattenprov tas under säsongen; aktuella svar får du hos Havs- och vattenmyndigheten och Örebro kommun."}},
 {"@type":"Question","name":"Går det buss till Hampetorp?","acceptedAnswer":{"@type":"Answer","text":"Nej – bussen går inte längre ända till Hampetorp utan slutar i Odensbacken, ca 1 mil västerut. Difrån ordnar du transport vidare; se Tjänster & tips för körtjänser som privatpersoner erbjuder."}},
 {"@type":"Question","name":"Hur tar jag mig till Vinön?","acceptedAnswer":{"@type":"Answer","text":"Med den avgiftsfria vägfärjan Vinöleden från färjeläget i Hampetorp. Färjeleden är 5 km och överfarten tar cirka 30 minuter."}},
@@ -1165,7 +1306,7 @@ ADMIN = """
         <button class="btn-sub" id="setup-submit" type="button">Skapa lösenord</button>
       </div>
       <div id="reset-fields" class="notice" style="display:none;margin-top:16px">
-        <p>En återställningskod skickas till den registrerade e-postadressen och gäller i 15 minuter.</p>
+        <p>En slumpmässig engångskod skickas till den redan registrerade adminadressen och gäller i 15 minuter. Återställningsmejlet fungerar även när övriga externa utskick är pausade; det aktiverar inte utskick till andra mottagare.</p>
         <button class="btn-sub" id="reset-request" type="button">Skicka återställningskod</button>
         <div class="field" style="margin-top:12px"><label for="reset-code">Återställningskod</label><input id="reset-code" autocomplete="one-time-code"></div>
         <div class="field"><label for="reset-password">Nytt lösenord (minst 16 tecken)</label><input id="reset-password" type="password" autocomplete="new-password"></div>
@@ -1235,8 +1376,8 @@ ADMIN = """
           <input id="server-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
         </div>
         <div class="form-row">
-          <div class="field"><label for="server-testmail-till">Testmail till</label>
-          <input id="server-testmail-till" placeholder="din@adress.se" autocomplete="off"></div>
+          <div class="field"><label for="server-testmail-till">Testmail till (registrerad admin)</label>
+          <input id="server-testmail-till" type="email" placeholder="Fylls i automatiskt från adminadressen" autocomplete="email"></div>
           <div class="field"><label for="server-testmail-typ">Förhandsvisa det här mejlet</label>
           <select id="server-testmail-typ"><option value="politiker">Politikeruppdatering vid 500</option>
           <option value="na">NA-tipset vid 1 000 underskrifter</option>
@@ -1309,7 +1450,7 @@ ADMIN = """
 
 <script>
 (function(){
-  var REQUIRED_BACKEND_VERSION='admin-robot-log-v13';
+  var REQUIRED_BACKEND_VERSION='admin-robot-log-v14';
   var ADMIN_TOKEN=sessionStorage.getItem('htp_admin_token')||'';
   var wrap=document.getElementById('larm'), inl=document.getElementById('admin-innehall');
   var adminUrl=document.getElementById('admin-url');
@@ -1376,12 +1517,15 @@ ADMIN = """
     entries.forEach(function(e){var li=document.createElement('li');li.textContent=e[0]+' – '+e[1]+' visningar';ul.appendChild(li);});
     box.appendChild(ul);
   }
-  function showAdmin(){
+  function showAdmin(adminEmail){
+    adminEmail=adminEmail||sessionStorage.getItem('htp_admin_email')||'';
+    if(adminEmail)document.getElementById('server-testmail-till').value=adminEmail;
+    if(adminEmail)sessionStorage.setItem('htp_admin_email',adminEmail);
     wrap.style.display='none';inl.style.display='block';
     render();hamtaServer();hamtaSocial();
   }
   function clearSession(){
-    ADMIN_TOKEN='';sessionStorage.removeItem('htp_admin_token');
+    ADMIN_TOKEN='';sessionStorage.removeItem('htp_admin_token');sessionStorage.removeItem('htp_admin_email');
     inl.style.display='none';wrap.style.display='block';
     document.getElementById('rotate-fields').style.display='none';
     document.getElementById('current-password').value='';document.getElementById('new-password').value='';
@@ -1399,6 +1543,10 @@ ADMIN = """
     try{publicCall('admin-login',{password:password}).then(function(d){
       if(!d.ok){message(d.fel||'Inloggningen misslyckades.',true);return;}
       ADMIN_TOKEN=d.token;sessionStorage.setItem('htp_admin_token',ADMIN_TOKEN);
+      if(d.email){
+        document.getElementById('server-testmail-till').value=d.email;
+        sessionStorage.setItem('htp_admin_email',d.email);
+      }
       document.getElementById('larm-kod').value='';
       if(d.rotationRequired){
         document.getElementById('rotate-fields').style.display='block';
@@ -1406,7 +1554,7 @@ ADMIN = """
         document.getElementById('reset-fields').style.display='none';
         message('Lösenordet är 30 dagar gammalt – byt det för att fortsätta.',false);return;
       }
-      showAdmin();
+      showAdmin(d.email);
     }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
     catch(e){message(e.message,true);}
   };
@@ -1426,8 +1574,7 @@ ADMIN = """
   document.getElementById('reset-request').onclick=function(){
     try{publicCall('admin-reset-request',{}).then(function(r){
       if(r.sent)message('Återställningskod skickad till den registrerade adressen. Koden gäller i 15 minuter.',false);
-      else if(r.paused)message('Återställningsmejl är pausade. Aktivera utskick i Apps Script först om du behöver återställa lösenordet.',true);
-      else message('Ingen kod skickades. Vänta tio minuter om du nyss begärt en kod, eller kontrollera Apps Script-mejlbehörighet.',true);
+      else message('Ingen kod skickades. Vänta tio minuter om du nyss begärt en kod, eller kontrollera att adminadressen och Apps Script-mejlbehörigheten är konfigurerade.',true);
     }).catch(function(e){message(e.message||'Kunde inte skicka återställningsmejl.',true);});}
     catch(e){message(e.message,true);}
   };
@@ -1436,7 +1583,7 @@ ADMIN = """
     try{publicCall('admin-reset-confirm',{code:document.getElementById('reset-code').value.trim(),
       newPassword:document.getElementById('reset-password').value}).then(function(r){
       if(r.ok){document.getElementById('reset-code').value='';document.getElementById('reset-password').value='';
-        message(r.noticeSent?'Lösenordet är återställt och mejlaviseringen skickades. Logga in igen.':(r.mailPaused?'Lösenordet är återställt. Inga mejl skickades eftersom utskick är pausade. Logga in igen.':'Lösenordet är återställt, men aviseringen misslyckades. Kontrollera Apps Script-behörigheten.'),!r.noticeSent&&!r.mailPaused);}
+        message(r.noticeSent?'Lösenordet är återställt och säkerhetsavisering skickad till adminadressen. Logga in igen.':'Lösenordet är återställt, men säkerhetsaviseringen misslyckades. Kontrollera Apps Script-mejlbehörigheten.',!r.noticeSent);}
       else message(r.fel||'Återställningen misslyckades.',true);
     }).catch(function(e){message(e.message||'Kunde inte nå Apps Script.',true);});}
     catch(e){message(e.message,true);}
@@ -1485,7 +1632,7 @@ ADMIN = """
       (d.entries||[]).forEach(function(entry){
         lines.push('['+(entry.timestamp||'okänd tid')+'] ['+(entry.level||'info').toUpperCase()+'] '+(entry.text||''));
       });
-      output.textContent=lines.join('\\\\n');
+      output.textContent=lines.join('\\n');
       status.textContent=(d.entries||[]).length?'Live-logg uppdaterad.':'Inga nya loggrader har kommit in ännu.';
     }).catch(function(){
       status.textContent='Kunde inte nå Apps Script. Kontrollera URL, nyckel och att loggtjänsten är driftsatt.';
@@ -1493,7 +1640,7 @@ ADMIN = """
   };
   if(ADMIN_TOKEN){
     try{api('/api/hamta',{}).then(function(d){
-      if(d.ok)showAdmin();else clearSession();
+      if(d.ok)showAdmin(d.email);else clearSession();
     }).catch(clearSession);}catch(e){clearSession();}
   }
 
@@ -1551,7 +1698,10 @@ ADMIN = """
     var url=localStorage.getItem('htp_server_url')||'';
     if(!url){serverStatus('Ingen server ansluten – klistra in din Apps Script-URL och klicka Anslut.',true);return;}
     api('/api/hamta',{}).then(function(d){
-      if(d.ok){checkBackendVersion(d.version);serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);hamtaMailMode();}
+      if(d.ok){
+        if(d.email){document.getElementById('server-testmail-till').value=d.email;sessionStorage.setItem('htp_admin_email',d.email);}
+        checkBackendVersion(d.version);serverStatus('✓ Ansluten till Google ('+(d.info||'')+') – testmail och sociala medier är aktiva.',false);hamtaMailMode();
+      }
       else serverStatus('Fel: '+(d.fel||'okänt'),true);
     }).catch(function(){serverStatus('Kunde inte nå servern – kontrollera URL:en.',true);});
   }
@@ -1796,11 +1946,12 @@ INDEX = """
       <p>Här möts boende, företagare och besökare runt strand, hamn och fritidsby – allt inom promenadavstånd.</p>
     </div>
     <div class="facts">
-      <div class="fact"><b>59.1449° N · 15.6641° E</b><span>Kartpunkt i Hampetorp</span></div>
-      <div class="fact"><b>464 km²</b><span>Hjälmarens medelarea</span></div>
-      <div class="fact"><b>5 km</b><span>Vinöleden · cirka 30 min</span></div>
+      <div class="fact"><b>{{COORD_VALUE}}</b><span>Kartpunkt i Hampetorp</span><small class="fact-source"><a href="https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html" target="_blank" rel="noopener">Källa: Örebro kommun</a> · kontrollerad {{COORD_CHECKED}}</small></div>
+      <div class="fact"><b>{{AREA_VALUE}}</b><span>Hjälmarens medelarea</span><small class="fact-source"><a href="https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren" target="_blank" rel="noopener">Källa: SMHI</a> · kontrollerad {{AREA_CHECKED}}</small></div>
+      <div class="fact"><b>{{FERRY_LENGTH}}</b><span>Vinöleden · {{FERRY_DURATION}}</span><small class="fact-source"><a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Källa: Trafikverket</a> · kontrollerad {{FERRY_CHECKED}}</small></div>
     </div>
-    <p class="fact-sources">SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad. <a href="https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren" target="_blank" rel="noopener">SMHI, fakta om Hjälmaren</a> och <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Trafikverket, Vinöleden</a>. <a href="https://www.openstreetmap.org/?mlat=59.1449&amp;mlon=15.6641#map=16/59.1449/15.6641" target="_blank" rel="noopener">Visa kartpunkten i OpenStreetMap</a>.</p>
+    <p class="fact-sources">Folkmängds- och arealuppgifter för tätorten utelämnas tills Hampetorp-raden är verifierad. <a href="https://www.openstreetmap.org/?mlat=59.1449&amp;mlon=15.6641#map=16/59.1449/15.6641" target="_blank" rel="noopener">Visa kartpunkten i OpenStreetMap</a>. <a href="forfragan.html?typ=faktarattelse#formular">Föreslå rättelse av en uppgift</a>.</p>
+    <div class="notice blue" style="margin-top:18px"><strong>Ska du resa med Vinöleden?</strong> Tidtabell och trafikläge kan ändras. Kontrollera <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">aktuell tidtabell hos Trafikverket</a> och <a href="https://www.trafikverket.se/trafikinformation/vag/?map_x=539467.02&amp;map_y=6558453.88&amp;map_z=8&amp;map_l=100001000000000" target="_blank" rel="noopener">trafikläget före avresa</a>. Sidan visar inte liveavgångar.</div>
   </div>
 </section>
 
@@ -1886,12 +2037,12 @@ AKTIVITETER = """
     <div>
       <span class="kicker">Badplatsen</span>
       <h2>Sandstrand vid Hjälmaren</h2>
-      <p class="lead2">Badplatsen ligger vid södra Hjälmarstranden, nära fritidsbyn och båthamnen. Den är relativt långgrund med sandbotten och har klassats som EU-bad – de senaste åren med utmärkt vattenkvalitet.</p>
+      <p class="lead2">Badplatsen ligger vid södra Hjälmarstranden, nära fritidsbyn och båthamnen, med sandstrand och långgrunt vatten.</p>
       <ul class="list">
         <li>Sandstrand, bryggor och stora gräsytor</li>
         <li>Grillplatser och beachvolleybollplan</li>
-        <li>Tillgänglighetsanpassad med badramp, nära parkering och toaletter</li>
-        <li>EU-bad med klassificering ★★★ – utmärkt kvalitet, gäller badsäsong 2026</li>
+        <li>Örebro kommun uppger att badplatsen är tillgänglighetsanpassad med badramp. Se tillgänglighetsavsnittet nedan för avgränsning och källa.</li>
+        <li>Hampetorp är EU-bad; provsvar och klassificering kan variera mellan säsonger – kontrollera aktuella uppgifter hos Havs- och vattenmyndigheten.</li>
         <li>Badsäsong cirka 21 juni – 15 augusti med provtagning under säsongen</li>
       </ul>
       <a class="btn dark" href="https://www.naturkartan.se/sv/orebro-lan/hampetorp" target="_blank" rel="noopener">Se på Naturkartan</a>
@@ -1900,6 +2051,26 @@ AKTIVITETER = """
       <img src="__DISCGOLF__" alt="Discgolfkorg på gräs vid sjön i Hampetorp">
       <figcaption>Discgolfbanan med 9 hål ligger i fritidsbyns grönyta – gratis att spela.</figcaption>
     </figure>
+  </div>
+</section>
+
+<section class="tint" id="tillganglighet">
+  <div class="wrap grid2">
+    <div>
+      <span class="kicker">Planera besöket</span>
+      <h2>Tillgänglighet vid badplatsen</h2>
+      <p>{{ACCESSIBILITY_SUMMARY}}</p>
+      <p>Uppgifterna beskriver vad kommunen listar; de innebär inte att varje gångväg, toalett eller serviceyta är tillgänglighetsanpassad. Kontakta kommunen inför besöket om du behöver särskilda mått eller aktuell status.</p>
+      <p class="fact-source">Örebro kommuns sida om badplatsen, kontrollerad {{ACCESSIBILITY_CHECKED}}.</p>
+      <a class="btn dark" href="https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html" target="_blank" rel="noopener">Tillgänglighet och badplats hos Örebro kommun</a>
+    </div>
+    <div class="notice blue">
+      <h3>Badvatten och provsvar</h3>
+      <p>{{BATH_WATER_SUMMARY}}. Resultat och klassificering kan ändras mellan säsonger; kontrollera källan före bad.</p>
+      <p class="fact-source">Havs- och vattenmyndigheten, källa kontrollerad {{BATH_WATER_CHECKED}}.</p>
+      <p><a href="https://www.havochvatten.se/badplatser-och-badvatten/kommuner/badplatser-i-orebro-kommun/hampetorp-hjalmaren.html" target="_blank" rel="noopener">Aktuella provresultat för Hampetorp–Hjälmaren →</a></p>
+      <p><a href="forfragan.html?typ=faktarattelse#formular">Föreslå rättelse av en uppgift</a></p>
+    </div>
   </div>
 </section>
 
@@ -2171,7 +2342,7 @@ FORFRAGAN = """
   <div class="wrap">
     <span class="kicker">Kontakt &amp; formidling</span>
     <h1>Förfrågningar</h1>
-    <p class="lead">Medhandling mellan privatpersoner, affär, bolag och fastighet – skicka in din förfrågan så formidlar vi kontakten vidare till rätt part.</p>
+    <p class="lead">Skapa ett kopierbart utkast för medhandling, affär, bolag, fastighet eller en rättelse av en faktauppgift.</p>
     <a class="btn" href="#formular">Gå till formuläret</a>
   </div>
 </header>
@@ -2189,11 +2360,11 @@ FORFRAGAN = """
       <div class="card"><span class="ico">🏡</span><h3>Fastighet &amp; mäkları</h3><p>Köp, försäljning, uthyrning och värdering av bostäder, tomt, fritidshus och lokaler i Hampetorp.</p></div>
     </div>
     <div class="steps">
-      <div class="step"><h4>Fyll i formuläret</h4><p>Beskriv vad din förfråga gäller och hur vi bäst når dig.</p></div>
-        <div class="step"><h4>Vi formidlar</h4><p>Din förfråga går vidare till rätt part – privatperson, företag, förening eller kommun.</p></div>
-      <div class="step"><h4>Svar utan kostnad</h4><p>Du återkommer av parten själv. Ingen förbindelse, ingen avgift.</p></div>
+      <div class="step"><h4>Fyll i ett utkast</h4><p>Beskriv vad förfrågan gäller och bifoga en källa om du föreslår en rättelse.</p></div>
+      <div class="step"><h4>Kopiera och skicka själv</h4><p>Utkastet lämnar inte webbläsaren; välj själv lämplig mottagare och skicka det.</p></div>
+      <div class="step"><h4>Granskning före ändring</h4><p>Faktauppgifter ändras inte automatiskt från ett inskickat förslag.</p></div>
     </div>
-    <div class="notice blue">Dina uppgifter används endast för att hantera förfrågningen och publiceras aldrig på sidan. Vill du annonsera i stället? Använd <a href="annonser.html">annonstavlan</a>.</div>
+      <div class="notice blue">Det här formuläret skapar ett lokalt, kopierbart utkast. Inget skickas eller sparas automatiskt. För att rapportera en felaktig uppgift kan du klistra in utkastet i <a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">webbplatsens ärendehanterare</a>; ärenden är offentliga och kräver GitHub-konto. Skicka inte personuppgifter. Förslag granskas manuellt före ändring. Vill du annonsera i stället? Använd <a href="annonser.html">annonstavlan</a>.</div>
   </div>
 </section>
 
@@ -2201,39 +2372,50 @@ FORFRAGAN = """
   <div class="wrap grid2 wide-left">
     <div class="form-card">
       <h2 style="margin-top:0">Skicka en förfrågan</h2>
-      <form id="skicka-form" novalidate>
-        <div class="form-row">
+      <form id="forfragan-form" novalidate>
+        <div class="form-row request-personal-row">
           <div class="field"><label for="namn">Namn</label><input id="namn" name="namn" type="text" required placeholder="Ditt namn"></div>
           <div class="field"><label for="ort">Ort</label><input id="ort" name="ort" type="text" placeholder="T.ex. Hampetorp"></div>
         </div>
-        <div class="form-row">
+        <div class="form-row request-personal-row">
           <div class="field"><label for="epost">E-post</label><input id="epost" name="epost" type="email" required placeholder="namn@example.se"></div>
           <div class="field"><label for="tel">Telefon (valfritt)</label><input id="tel" name="tel" type="tel" placeholder="070-123 45 67"></div>
         </div>
         <div class="field">
           <label for="typ">Typ av förfrågning</label>
           <select id="typ" name="typ">
-            <option>Medhandling (privatpersoner emellan)</option>
-            <option>Affär &amp; uppdrag</option>
-            <option>Bolag &amp; etablering</option>
-            <option>Fastighet &amp; mäkları</option>
-            <option>Annons (erbjudan/eftersökan)</option>
-            <option>Köp &amp; sälj-annons (privatperson)</option>
-            <option>Tips om tjänst (privatpersoner)</option>
-            <option>Evenemang</option>
-            <option>Annat</option>
+            <option value="medhandling">Medhandling (privatpersoner emellan)</option>
+            <option value="affar">Affär &amp; uppdrag</option>
+            <option value="bolag">Bolag &amp; etablering</option>
+            <option value="fastighet">Fastighet &amp; mäkleri</option>
+            <option value="annons">Annons (erbjudan/eftersökan)</option>
+            <option value="kopsalj">Köp &amp; sälj-annons (privatperson)</option>
+            <option value="tjanst">Tips om tjänst (privatpersoner)</option>
+            <option value="evenemang">Evenemang</option>
+            <option value="faktarattelse">Rättelse av faktauppgift</option>
+            <option value="annat">Annat</option>
           </select>
+          <small id="request-help" class="field-help">Utkastet skapas lokalt och måste kopieras och skickas manuellt.</small>
         </div>
         <div class="field">
-          <label for="text">Beskriv din förfråga</label>
-          <textarea id="text" name="text" rows="5" required placeholder="Vad gäller det, vad söker du och när behöver du svar?"></textarea>
+          <label id="request-text-label" for="text">Beskrivning</label>
+          <textarea id="text" name="text" rows="5" required aria-describedby="request-help" placeholder="Vad gäller förfrågan och vad vill du att mottagaren ska veta?"></textarea>
+        </div>
+        <div class="field" id="source-field">
+          <label for="source-url">Källa eller belägg (krävs för faktarättelse)</label>
+          <input id="source-url" name="source_url" type="url" placeholder="https://…">
         </div>
         <div class="check">
           <input id="godkann" name="godkann" type="checkbox" required>
-          <label for="godkann" style="font-weight:400">Jag godkänner att mina uppgifter används för att hantera förfrågningen.</label>
+          <label for="godkann" style="font-weight:400">Jag förstår att inget skickas automatiskt och väljer själv vad jag delar.</label>
         </div>
-        <button class="btn-sub" type="submit">Skicka förfrågan</button>
-        <div class="ok" id="ok">✅ Tack! Din förfrågan är registrerad. <strong>Demosida:</strong> i skarp drift kopplas formuläret till en mejladress eller databas, så att din förfrågan når rätt mottagare.</div>
+        <button class="btn-sub" type="submit">Skapa kopierbart utkast</button>
+        <div class="notice blue" id="request-preview" hidden style="margin-top:14px">
+          <p id="request-status" role="status" aria-live="polite">Utkastet är lokalt. Inget har skickats eller publicerats.</p>
+          <pre id="request-preview-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+          <button class="btn-sub" id="request-copy" type="button">Kopiera utkast</button>
+          <p><a href="https://github.com/Tokke2/Hampetorp/issues/new" target="_blank" rel="noopener">Öppna webbplatsens offentliga ärendehanterare</a> · GitHub-konto krävs; dela inte personuppgifter.</p>
+        </div>
       </form>
     </div>
     <div>
@@ -2384,6 +2566,7 @@ KONTAKT = """
     <div>
       <span class="kicker">Vägbeskrivning</span>
       <h2>Så hittar du till Hampetorp</h2>
+      <div class="notice blue"><strong>Färjan idag:</strong> kontrollera <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Vinöledens aktuella tidtabell</a> och <a href="https://www.trafikverket.se/trafikinformation/vag/?map_x=539467.02&amp;map_y=6558453.88&amp;map_z=8&amp;map_l=100001000000000" target="_blank" rel="noopener">trafikläget</a> hos Trafikverket före avresa. Uppgifter kan ändras; sidan visar inte liveavgångar.</div>
       <dl class="dl">
         <dt>Adress</dt><dd>Lännäs 163, 71593 Hampetorp (fritidsby/camping)</dd>
         <dt>Koordinater</dt><dd>59.1449° N, 15.6641° E</dd>
@@ -2867,19 +3050,27 @@ def skriv_sitemap_llms(pages, ads_lista):
         content_fields = json.loads(SITE_CONTENT.read_text(encoding="utf-8"))["fields"]
         coord_lat, coord_lon = (part.strip() for part in content_fields["coordinates"]["value"].split(","))
         service_phone = content_fields["service_phone"]["value"]
+        lake_area = content_fields["hjalmaren_mean_area"]["value"]
+        ferry_length = content_fields["vinoleden_length"]["value"]
+        ferry_duration = content_fields["vinoleden_duration"]["value"]
+        coord_checked = content_fields["coordinates"].get("checked_at", "")[:10]
+        lake_checked = content_fields["hjalmaren_mean_area"].get("checked_at", "")[:10]
+        ferry_checked = content_fields["vinoleden_length"].get("checked_at", "")[:10]
     except (OSError, ValueError, KeyError, TypeError):
         coord_lat, coord_lon, service_phone = "59.14492", "15.66381", "019-21 100 00"
+        lake_area, ferry_length, ferry_duration = "464 km²", "5 km", "cirka 30 minuter"
+        coord_checked = lake_checked = ferry_checked = "datum saknas"
     llms = f"""# Hampetorp – översiktssida
 
 > En lokal översikt över Hampetorp, tätort vid Hjälmarens södra strand i Örebro kommun, Sverige. Sidan samlar vad som finns att göra, evenemang, affär & bolag, tjänstetips, förfrågningar, köp & sälj och ett upprop till kommunen.
 
 ## Fakta med källor (Örebro kommun, SMHI, Trafikverket)
 - Tätort i Örebro kommun, Örebro län, landskapet Närke, Lännäs distrikt
-- Koordinater: {coord_lat}° N, {coord_lon}° E (Örebro kommun); genomfart av riksväg 52
-- Badplats vid Hjälmaren; Hjälmarens medelarea 464 km² (SMHI)
+- Koordinater: {coord_lat}° N, {coord_lon}° E (Örebro kommun; kontrollerad {coord_checked}); genomfart av riksväg 52
+- Badplats vid Hjälmaren; Hjälmarens medelarea {lake_area} (SMHI; kontrollerad {lake_checked})
 - Fritidsby med camping, restaurang, discgolf (9 hål), minigolf och beachvolleyboll
 - Småbåtshamn med gästbrygga (djup ca 1,8 m) och färjeläge
-- Avgiftsfri vägfärja Vinöleden till Vinön (cirka 30 min, Trafikverket)
+- Avgiftsfri vägfärja Vinöleden till Vinön ({ferry_length}, {ferry_duration}, Trafikverket; kontrollerad {ferry_checked})
 - Närmaste centrum: Odensbacken (ca 1 mil); Örebro ca 25–30 min med bil
 
 ## Sidor
