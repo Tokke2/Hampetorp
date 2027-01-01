@@ -53,6 +53,7 @@ jobs:
         id: update
         env:
           UPPROP_BACKEND_URL: ${{ secrets.UPPROP_BACKEND_URL }}
+          UPPROP_ENDPOINT: ${{ vars.UPPROP_ENDPOINT }}
           ROBOT_LOG_KEY: ${{ secrets.ROBOT_LOG_KEY }}
         run: |
           python3 robot.py

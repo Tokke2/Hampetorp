@@ -29,7 +29,7 @@ Om panelen inte är tillgänglig kan ägaren ändra egenskapen manuellt under
 
 Workflowen `.github/workflows/apps-script-sync.yml` körs dagligen kl. 04:17 UTC på standardgrenen. Den hämtar projektets aktuella källkod med `clasp`, jämför Apps Script-filen som innehåller `BACKEND_VERSION` med `upprop-backend/UPPROP.gs` och uppdaterar den befintliga webbappens deployment bara om källan eller den publicerade versionen är inaktuell. Om det saknas inställningar hoppas körningen över; om projektet eller deployment-ID inte kan identifieras avbryts körningen utan att publicera.
 
-Detta uppdaterar och publicerar kod automatiskt från **standardgrenen**. Mergade ändringar i `UPPROP.gs` kan därför börja köras live vid nästa körning. Skydda standardgrenen och granska/merga kod före publicering. Efter konfiguration är GitHub-filen källan som gäller: manuella ändringar i Apps Script-editorn skrivs över vid nästa synk, så gör fortsatta kodändringar i repot.
+Detta uppdaterar och publicerar kod automatiskt från **standardgrenen**. Mergade ändringar i `UPPROP.gs` kan därför börja köras live vid nästa dagliga synk. Skydda standardgrenen och granska/merga kod före publicering. Efter konfiguration är GitHub-filen källan som gäller: manuella ändringar i Apps Script-editorn skrivs över vid nästa synk, så gör fortsatta kodändringar i repot.
 
 ### Engångskonfiguration
 
@@ -67,7 +67,7 @@ begränsad historik i Script Properties. Den statiska ögonblicksbilden finns kv
 
 Engångskonfiguration:
 
-1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v16`.
+1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v17-public-requests`.
 2. Skapa en slumpmässig nyckel med minst 32 tecken. Lägg den tillfälligt i Apps Script → Projektinställningar → Skriptegenskaper som `ROBOT_LOG_SETUP_KEY`.
 3. Kör funktionen `configureRobotLogKey` en gång från Apps Script-editorn. Den lagrar en hash och raderar den tillfälliga klartext-egenskapen.
 4. I GitHub-repot: Settings → Secrets and variables → Actions. Skapa hemligheterna `UPPROP_BACKEND_URL` (Apps Script-webbappens `/exec`-URL) och `ROBOT_LOG_KEY` (samma nyckel som nyss användes). Lägg aldrig nyckeln i källkod eller i en commit.
@@ -87,10 +87,37 @@ tillfällig `ROBOT_LOG_SETUP_KEY`, köra konfigurationsfunktionen igen och uppda
 - **Glömt lösenord?** Välj den länken på adminsidan. En slumpmässig engångskod skickas till
   den registrerade adminadressen och gäller i 15 minuter; använd den för att själv välja ett
   nytt lösenord på minst 16 tecken. Detta säkerhetsmejl fungerar även när övriga utskick är
-  pausade, utan att kampanjmejl aktiveras. Driftsätt backendversion `admin-robot-log-v16` först.
+  pausade, utan att kampanjmejl aktiveras. Driftsätt backendversion `admin-robot-log-v17-public-requests` först.
 - Den här chatten kan inte komma åt ditt Google-konto, se lösenord eller återställa det åt dig.
   Jag kan däremot guida dig genom återställningen här; koden ska bara komma till din egen
   återställningsadress och ska aldrig klistras in i chatten.
+
+## Publika förfrågningar med sju dagars livstid
+
+Förfrågningar av typen förmedling, samåkning, affär, bolag, fastighet, annons, köp/sälj,
+tjänst och evenemang publiceras direkt via Apps Script. Varje inlägg får en delbar unik URL
+med ett ID och sidan hämtar innehållet från backend. Texten och inskickarens e-postadress
+visas offentligt. E-postadressen används även för ett utgångsmejl. När sju dagar har gått blir
+inlägget otillgängligt direkt. Den timvisa tidsstyrda uppgiften skickar mejlet och tar bort posten;
+om e-postsändning misslyckas görs ett nytt försök vid nästa timkörning. Rättelseförslag fortsätter att vara lokala
+utkast så att de kan granskas manuellt.
+
+**Innan funktionen kan användas:**
+
+1. Driftsätt den nya `UPPROP.gs`-versionen via den befintliga Apps Script-synken efter merge
+   (om synken inte är ansluten: uppdatera samma webbappens deployment enligt avsnitt 1).
+2. Öppna Apps Script-editorn, kör `authorizePublicRequestExpiry` manuellt och godkänn
+   mejl- och tidsstyrd triggerbehörighet. Funktionen skapar en återkommande körning en gång i
+   timmen. Den körs som skriptägaren.
+3. I GitHub → repository **Settings → Secrets and variables → Actions → Variables**, lägg
+   till variabeln `UPPROP_ENDPOINT` med samma offentliga `/exec`-URL. Det är en webbadress,
+   inte en autentiseringshemlighet. Nästa körning av **Daily site robot** bygger och publicerar
+   sajten med den aktiverade endpointen.
+4. Prova med en testförfrågan, kontrollera att unik länk öppnas och att e-post visas. Använd
+   en adress du själv kontrollerar; användaren måste uttryckligen godkänna offentlig visning.
+
+Tavlan har en per-e-post-begränsning på en publicering per dygn, ett honeypotfält och en
+begränsning till 40 aktiva poster (med en textgräns på 2 000 tecken). Detta är grundläggande skydd, inte fullständig spamfiltrering.
 
 ## 6. Anslut den publika uppropsräknaren
 

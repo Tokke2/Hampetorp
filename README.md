@@ -12,7 +12,7 @@ tjänstetips, FAQ – plus en hemlig admin-sida med besöksstatistik.
 | `aktiviteter.html` | Vad som finns att göra + närområdet |
 | `evenemang.html` | Evenemang & tillställningar (kalender + inlämning) |
 | `foretag.html` | Affär & bolag – katalog, lokaler, etablering |
-| `forfragan.html` | Förfrågningar – medhandling, affär, bolag, fastighet |
+| `forfragan.html` | Förfrågningar – förmedling mellan privatpersoner, samåkning, affär, bolag och fastighet |
 | `kopsalj.html` | Köp & sälj mellan privatpersoner (bilder, max 5, optimerade) |
 | `annonser.html` | Annonstavla – erbjudan & eftersökan |
 | `tjanster.html` | Tjänster & tips – privattips (snickare, VVS, el …) |
@@ -57,7 +57,7 @@ den valfria live-loggkopplingen inte är konfigurerad.
 * **Underhållsläge vid varje schemalagd/manuell publiceringskörning** – workflowet slår först på `maintenance.json` och väntar tills Pages bekräftat underhållsskärmen. Efter uppdateringsförsöket stängs läget av och den färdiga webbplatsen publiceras. Om uppdateringen misslyckas publiceras inte delvis genererade sidor; underhållsläget stängs ändå av och den senast fungerande versionen ligger kvar. Om själva GitHub Pages-publiceringen misslyckas markeras workflowkörningen som misslyckad för uppföljning.
 * **Kvalitetskontroll av webbplatsen** (`site_quality_check.py`) – körs efter bygget och rapporterar brutna interna länkar, trasiga fragment och bilder utan `alt`. Externa länkar provas också som bästa-förmåga; tillfälliga fel och blockeringar visas som varningar i Actions-sammanfattningen. Kontrollen skriver aldrig om eller tar bort innehåll automatiskt.
 * **Apps Script-synk** (`.github/workflows/apps-script-sync.yml`) – daglig kontroll av `upprop-backend/UPPROP.gs` mot Apps Script och uppdatering av den befintliga deploymenten endast när källan eller live-deploymenten är inaktuell. Kräver att repoägaren ställer in GitHub Actions-secret `CLASP_CREDENTIALS` och variablerna `CLASP_SCRIPT_ID` och `CLASP_DEPLOYMENT_ID`; se `upprop-backend/LÄS-MIG.md`. Synken är avstängd tills dessa anslutningsvärden är konfigurerade och kör endast från standardgrenen.
-* **Rättelseförslag** – formuläret skapar ett lokalt kopierbart utkast och skickar inga formulärdata. Besökaren kan klistra in det i projektets offentliga GitHub-ärenden (kräver konto); rapporter granskas manuellt och publiceras/ändras inte automatiskt. Inga personuppgifter ska anges.
+* **Förfrågningar** – omedelbar publicering med unik `forfragan.html?id=…`-länk, e-postadress synlig offentligt och radering/utgångsmejl efter sju dagar. Rättelseförslag förblir lokala utkast och granskas manuellt. Backend och publiceringsadress kräver konfiguration enligt `upprop-backend/LÄS-MIG.md`.
 * **Källor och kontrolldatum** – faktarutor anger separata kontrolldatum för kartpunkt, Hjälmarens medelarea och Vinöleden. Aktuell färjetidtabell/störning visas endast via Trafikverkets officiella sida och karta. Badvattenprover länkas direkt till Havs- och vattenmyndigheten; äldre resultat dupliceras inte som aktuella.
 * **Evenemang** – sortering, borttag 3 dagar efter passerat datum
 * **Köp & sälj** – osåld: påminnelse på e-post efter **7 dagar**, bort efter **14 dagar**;
