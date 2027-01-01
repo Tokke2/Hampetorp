@@ -589,14 +589,16 @@ document.addEventListener('DOMContentLoaded',function(){
     if(preset==='faktarattelse')requestType.value='faktarattelse';
     function configureRequestType(){
       var correction=requestType.value==='faktarattelse';
-      requestName.required=!correction;requestEmail.required=!correction;requestSource.required=correction;
-      personalRows.forEach(function(row){row.hidden=correction;});
-      if(correction){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
-      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':'Beskrivning';
-      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
+      var rideShare=requestType.value==='samakning';
+      requestName.required=!correction&&!rideShare;requestEmail.required=!correction&&!rideShare;requestSource.required=correction;
+      personalRows.forEach(function(row){row.hidden=correction||rideShare;});
+      if(correction||rideShare){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':rideShare?'Resa och samåkningsönskemål':'Beskrivning';
+      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':rideShare?'Skriv om du erbjuder eller söker skjuts, start- och målort, datum/tid, antal platser och en offentlig mötespunkt.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
       requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
       requestHelp.textContent=correction?
-        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':
+        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':rideShare?
+        'Samåkningsutkastet innehåller inte namn, e-post eller telefon. Ange inte hemadress eller privata kontaktuppgifter; ärenden blir offentliga. Utkastet skickas inte automatiskt.':
         'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
     }
     requestType.addEventListener('change',configureRequestType);
@@ -606,9 +608,11 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!requestForm.reportValidity())return;
       var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
       var label=requestType.options[requestType.selectedIndex].text;
-      var lines=['HAMPETORP – '+(requestType.value==='faktarattelse'?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
-      var fields=requestType.value==='faktarattelse'?
-        [['Beskrivning','text'],['Källa','source-url']]:
+      var correction=requestType.value==='faktarattelse',rideShare=requestType.value==='samakning';
+      var lines=['HAMPETORP – '+(correction?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
+      var fields=correction?
+        [['Beskrivning','text'],['Källa','source-url']]:rideShare?
+        [['Resa och samåkningsönskemål','text']]:
         [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
       fields.forEach(function(item){
         var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
