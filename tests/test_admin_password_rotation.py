@@ -34,9 +34,9 @@ if (context.passwordDue() !== true) throw new Error('Missing password age must r
         source = (ROOT / "build_site.py").read_text(encoding="utf-8")
         docs = (ROOT / "upprop-backend/LÄS-MIG.md").read_text(encoding="utf-8")
         self.assertIn("var 60:e dag (ungefär varannan månad)", source)
-        self.assertIn("admin-robot-log-v18-public-marketplace", source)
+        self.assertIn("admin-robot-log-v19-public-contact-phone", source)
         self.assertIn("60 dagar (ungefär varannan månad)", docs)
-        self.assertIn("admin-robot-log-v18-public-marketplace", docs)
+        self.assertIn("admin-robot-log-v19-public-contact-phone", docs)
 
 
 if __name__ == "__main__":

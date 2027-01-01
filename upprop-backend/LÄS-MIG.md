@@ -67,7 +67,7 @@ begränsad historik i Script Properties. Den statiska ögonblicksbilden finns kv
 
 Engångskonfiguration:
 
-1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v18-public-marketplace`.
+1. Driftsätt den senaste `UPPROP.gs` som en **ny version av samma webbapp**. Adminpanelen ska visa backendversion `admin-robot-log-v19-public-contact-phone`.
 2. Skapa en slumpmässig nyckel med minst 32 tecken. Lägg den tillfälligt i Apps Script → Projektinställningar → Skriptegenskaper som `ROBOT_LOG_SETUP_KEY`.
 3. Kör funktionen `configureRobotLogKey` en gång från Apps Script-editorn. Den lagrar en hash och raderar den tillfälliga klartext-egenskapen.
 4. I GitHub-repot: Settings → Secrets and variables → Actions. Skapa hemligheterna `UPPROP_BACKEND_URL` (Apps Script-webbappens `/exec`-URL) och `ROBOT_LOG_KEY` (samma nyckel som nyss användes). Lägg aldrig nyckeln i källkod eller i en commit.
@@ -87,7 +87,7 @@ tillfällig `ROBOT_LOG_SETUP_KEY`, köra konfigurationsfunktionen igen och uppda
 - **Glömt lösenord?** Välj den länken på adminsidan. En slumpmässig engångskod skickas till
   den registrerade adminadressen och gäller i 15 minuter; använd den för att själv välja ett
   nytt lösenord på minst 16 tecken. Detta säkerhetsmejl fungerar även när övriga utskick är
-  pausade, utan att kampanjmejl aktiveras. Driftsätt backendversion `admin-robot-log-v18-public-marketplace` först.
+  pausade, utan att kampanjmejl aktiveras. Driftsätt backendversion `admin-robot-log-v19-public-contact-phone` först.
 - Den här chatten kan inte komma åt ditt Google-konto, se lösenord eller återställa det åt dig.
   Jag kan däremot guida dig genom återställningen här; koden ska bara komma till din egen
   återställningsadress och ska aldrig klistras in i chatten.
@@ -96,7 +96,8 @@ tillfällig `ROBOT_LOG_SETUP_KEY`, köra konfigurationsfunktionen igen och uppda
 
 Privatpersoner publicerar själva förfrågningar och Köp & sälj-annonser direkt via Apps Script.
 Varje inlägg får en egen delbar länk (`forfragan.html?id=…` respektive `annons.html?id=…`).
-Förfrågningens e-post visas offentligt enligt samtycket. För en Köp & sälj-annons hålls ägarens
+Förfrågningens e-post visas offentligt enligt samtycket. Telefonnummer krävs för båda typerna
+av inlägg och visas offentligt som klickbar ringlänk. För en Köp & sälj-annons hålls ägarens
 e-post privat; köparfrågor skickas via formuläret på annonsens sida. Annonser kan ha upp till fem
 optimerade foton som lagras i ägarens Google Drive och delas med offentlig läsbehörighet så länge
 annonsen finns. Båda inläggstyperna blir otillgängliga efter sju dagar. Den timvisa tidsstyrda

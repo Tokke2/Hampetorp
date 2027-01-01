@@ -42,6 +42,13 @@ class MarketplaceExpiryTests(unittest.TestCase):
         self.assertIn("Körningen har slutförts", source)
         self.assertIn("Utlösare", source)
         self.assertIn("annons.html?id=", source)
+        self.assertIn('id="ks-telefon" name="telefon" type="tel" required', source)
+        self.assertIn("phone:form.querySelector('#ks-telefon').value.trim()", source)
+        self.assertIn("Telefonnummer (visas offentligt)", source)
+        self.assertIn("publicRequestGet", backend)
+        self.assertIn("phone: String(record.phone || '')", backend)
+        self.assertIn("phone: String(record.phone || '')", backend)
+        self.assertIn("visas offentligt som klickbar ringlänk", guide)
         self.assertIn("privat", guide)
 
 
