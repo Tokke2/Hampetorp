@@ -107,9 +107,11 @@ def refresh() -> dict:
     except Exception as exc:
         # Avoid exception strings that may echo request URLs or response data.
         data["last_error"] = f"Källkontroll misslyckades ({type(exc).__name__}); befintliga värden behålls."
-        for entry in fields.values():
-            entry["checked_at"] = now
-            entry["status"] = "source_error"
+        for name in ("coordinates", "service_phone", "service_email"):
+            entry = fields.get(name)
+            if entry is not None:
+                entry["checked_at"] = now
+                entry["status"] = "source_error"
     data["checked_at"] = now
     DATA.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"changes": changes, "error": data.get("last_error"), "checked_at": now}

@@ -48,6 +48,10 @@ class ContentRefreshTests(unittest.TestCase):
                 }.items()
             },
         }
+        original["fields"]["manually_verified_fact"] = {
+            "value": "464 km²", "source": "SMHI", "checked_at": "2026-12-13",
+            "status": "verified_manual",
+        }
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "content.json"
             path.write_text(json.dumps(original), encoding="utf-8")
@@ -57,10 +61,12 @@ class ContentRefreshTests(unittest.TestCase):
                 result = content_refresh.refresh()
             after = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(result["changes"], [])
-        for key, field in after["fields"].items():
+        for key in ("coordinates", "service_phone", "service_email"):
+            field = after["fields"][key]
             self.assertEqual(field["value"], original["fields"][key]["value"])
             self.assertEqual(field["status"], "source_unavailable")
             self.assertNotEqual(field["checked_at"], "old")
+        self.assertEqual(after["fields"]["manually_verified_fact"], original["fields"]["manually_verified_fact"])
 
     def test_build_uses_only_recorded_values_and_keeps_phone_link_valid(self):
         data = {
@@ -76,8 +82,8 @@ class ContentRefreshTests(unittest.TestCase):
             with patch.object(build_site, "SITE_CONTENT", path):
                 body = build_site.apply_verified_site_content(
                     "59.1449 / 15.6641 tel:+46192110000 019-21 100 00 "
-                    "211000@orebro.se SCB:s folkmängds- och arealuppgifter har "
-                    "utelämnats tills Hampetorp-raden är verifierad."
+                    "211000@orebro.se Kontrollerad {{COORD_CHECKED}}. "
+                    "SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad."
                 )
         self.assertIn("59.12345 / 15.67890", body)
         self.assertIn("tel:+46192230000", body)

@@ -27,13 +27,26 @@
 <link rel="icon" type="image/svg+xml" href="brand/hampetorp-icon.svg">
 <style>
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:var(--sticky-header-offset,100px)}
+[id]{scroll-margin-top:var(--sticky-header-offset,100px)}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#20303a;background:#fbfaf7;line-height:1.65}
 img{max-width:100%;display:block}
 a{color:#0b4f6c}
 .wrap{width:calc(100% - 48px);max-width:1760px;margin:0 auto;padding:0}
 :root{--lake:#0b4f6c;--deep:#063046;--sky:#e8f2f7;--sand:#f6efe2;--sun:#e29a2d;--muted:#5b7180;--line:#dde7ec}
-.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.site-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);transition:box-shadow .16s}
+.site-header.is-compact{box-shadow:0 3px 12px rgba(6,48,70,.1)}
+.site-header.is-compact .header-inner{min-height:52px}
+.site-header.is-compact .brand img{width:clamp(140px,14vw,190px)}
+.site-header.is-compact .burger{padding:6px 9px}
+.site-header.is-compact .main-nav{top:52px}
+.maintenance-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:rgba(251,250,247,.99);color:var(--deep);text-align:center}
+.maintenance-card{width:min(100%,520px);padding:32px 26px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 54px rgba(6,48,70,.14)}
+.maintenance-card h1{margin:0 0 12px;color:var(--deep);font-size:clamp(1.6rem,5vw,2.1rem)}
+.maintenance-card p{margin:0;color:var(--muted);font-size:1.05rem}
+.maintenance-spinner{width:32px;height:32px;margin:0 auto 18px;border:4px solid #dce8ed;border-top-color:var(--lake);border-radius:50%;animation:maintenance-spin .8s linear infinite}
+@keyframes maintenance-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.maintenance-spinner{animation:none;border-top-color:var(--lake)}}
 .header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;position:relative}
 .brand{display:block;flex:0 1 auto;text-decoration:none;color:var(--deep)}
 .brand img{display:block;width:clamp(180px,17vw,236px);max-width:52vw;height:auto}
@@ -78,6 +91,7 @@ p{margin:.55em 0}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
 .fact span{display:block;margin-top:5px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fact-source{display:block;margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:.73rem;line-height:1.4;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500}
 .fact-sources{font-size:.82rem;color:var(--muted);margin-top:14px}
 .fact-sources a{font-weight:700}
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;margin-top:24px}
@@ -300,11 +314,12 @@ footer a:hover{color:#fff;text-decoration:underline}
       <p>Här möts boende, företagare och besökare runt strand, hamn och fritidsby – allt inom promenadavstånd.</p>
     </div>
     <div class="facts">
-      <div class="fact"><b>59.14492° N · 15.66381° E</b><span>Kartpunkt i Hampetorp</span></div>
-      <div class="fact"><b>464 km²</b><span>Hjälmarens medelarea</span></div>
-      <div class="fact"><b>5 km</b><span>Vinöleden · cirka 30 min</span></div>
+      <div class="fact"><b>59.14492° N · 15.66381° E</b><span>Kartpunkt i Hampetorp</span><small class="fact-source"><a href="https://www.orebro.se/kultur--fritid/fritid--aktiviteter/badplatser/hampetorp.html" target="_blank" rel="noopener">Källa: Örebro kommun</a> · kontrollerad 2026-12-13</small></div>
+      <div class="fact"><b>464 km²</b><span>Hjälmarens medelarea</span><small class="fact-source"><a href="https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren" target="_blank" rel="noopener">Källa: SMHI</a> · kontrollerad 2026-12-13</small></div>
+      <div class="fact"><b>5 km</b><span>Vinöleden · cirka 30 minuter</span><small class="fact-source"><a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Källa: Trafikverket</a> · kontrollerad 2026-12-13</small></div>
     </div>
-    <p class="fact-sources">Kartpunkt enligt Örebro kommun, källa kontrollerad 2026-12-13. SCB:s folkmängds- och arealuppgifter har utelämnats tills Hampetorp-raden är verifierad. <a href="https://www.smhi.se/kunskapsbanken/hydrologi/de-stora-sjoarna/fakta-om-hjalmaren" target="_blank" rel="noopener">SMHI, fakta om Hjälmaren</a> och <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">Trafikverket, Vinöleden</a>. <a href="https://www.openstreetmap.org/?mlat=59.14492&amp;mlon=15.66381#map=16/59.14492/15.66381" target="_blank" rel="noopener">Visa kartpunkten i OpenStreetMap</a>.</p>
+    <p class="fact-sources">Folkmängds- och arealuppgifter för tätorten utelämnas tills Hampetorp-raden är verifierad. <a href="https://www.openstreetmap.org/?mlat=59.14492&amp;mlon=15.66381#map=16/59.14492/15.66381" target="_blank" rel="noopener">Visa kartpunkten i OpenStreetMap</a>. <a href="forfragan.html?typ=faktarattelse#formular">Föreslå rättelse av en uppgift</a>.</p>
+    <div class="notice blue" style="margin-top:18px"><strong>Ska du resa med Vinöleden?</strong> Tidtabell och trafikläge kan ändras. Kontrollera <a href="https://www.trafikverket.se/resa-och-trafik/farjetrafik/vinoleden/" target="_blank" rel="noopener">aktuell tidtabell hos Trafikverket</a> och <a href="https://www.trafikverket.se/trafikinformation/vag/?map_x=539467.02&amp;map_y=6558453.88&amp;map_z=8&amp;map_l=100001000000000" target="_blank" rel="noopener">trafikläget före avresa</a>. Sidan visar inte liveavgångar.</div>
   </div>
 </section>
 
@@ -418,6 +433,64 @@ footer a:hover{color:#fff;text-decoration:underline}
 </footer>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
+  var stickyHeader=document.querySelector('.site-header');
+  function updateStickyOffset(){
+    if(!stickyHeader)return;
+    var height=Math.ceil(stickyHeader.getBoundingClientRect().height+12);
+    document.documentElement.style.setProperty('--sticky-header-offset',height+'px');
+  }
+  updateStickyOffset();
+  window.addEventListener('resize',updateStickyOffset,{passive:true});
+  var headerScrollPending=false;
+  window.addEventListener('scroll',function(){
+    if(headerScrollPending)return;
+    headerScrollPending=true;
+    window.requestAnimationFrame(function(){
+      if(stickyHeader)stickyHeader.classList.toggle('is-compact',window.scrollY>48);
+      updateStickyOffset();headerScrollPending=false;
+    });
+  },{passive:true});
+
+  var maintenanceLocked=false,maintenanceChecking=false;
+  function showMaintenance(state){
+    var overlay=document.createElement('div');
+    overlay.className='maintenance-overlay';
+    overlay.setAttribute('role','alertdialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-labelledby','maintenance-title');
+    overlay.setAttribute('aria-describedby','maintenance-message');
+    overlay.tabIndex=-1;
+    var card=document.createElement('div');card.className='maintenance-card';
+    var spinner=document.createElement('div');spinner.className='maintenance-spinner';
+    spinner.setAttribute('aria-hidden','true');
+    var title=document.createElement('h1');title.id='maintenance-title';
+    title.textContent='Sidan uppdateras';
+    var message=document.createElement('p');message.id='maintenance-message';
+    message.textContent=typeof state.message==='string'&&state.message.trim()?state.message:'Försök igen om en liten stund.';
+    card.appendChild(spinner);card.appendChild(title);card.appendChild(message);overlay.appendChild(card);
+    Array.prototype.forEach.call(document.body.children,function(node){
+      if(node!==overlay){node.setAttribute('aria-hidden','true');node.inert=true;}
+    });
+    document.body.setAttribute('aria-busy','true');
+    document.body.appendChild(overlay);overlay.focus();
+  }
+  function updateMaintenance(){
+    if(maintenanceChecking)return;
+    maintenanceChecking=true;
+    var maintenanceUrl=new URL('maintenance.json',document.baseURI);
+    maintenanceUrl.searchParams.set('check',Date.now().toString());
+    fetch(maintenanceUrl.href,{cache:'no-store'}).then(function(response){
+      if(!response.ok)throw new Error('maintenance status unavailable');
+      return response.json();
+    }).then(function(state){
+      if(state&&state.enabled===true){
+        if(!maintenanceLocked){maintenanceLocked=true;showMaintenance(state);}
+      }else if(maintenanceLocked){window.location.reload();}
+    }).catch(function(){}).then(function(){maintenanceChecking=false;});
+  }
+  updateMaintenance();
+  window.setInterval(updateMaintenance,12000);
+
   var b=document.querySelector('.burger'),n=document.querySelector('.main-nav');
   if(b&&n){b.addEventListener('click',function(){var open=n.classList.toggle('open');b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'Stäng menyn':'Öppna menyn');});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Öppna menyn');b.focus();}});}
   var f=document.getElementById('skicka-form');
@@ -440,6 +513,60 @@ document.addEventListener('DOMContentLoaded',function(){
       function done(ok){document.getElementById('ev-preview-status').textContent=ok?'Utkast kopierat. Skicka det till arrangören via kontaktuppgifterna.':'Markera och kopiera utkastet manuellt.';}
       if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
       else{var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}document.body.removeChild(box);done(ok);}
+    });
+  }
+  var requestForm=document.getElementById('forfragan-form');
+  if(requestForm){
+    var requestType=document.getElementById('typ'),requestSource=document.getElementById('source-url');
+    var requestHelp=document.getElementById('request-help'),requestTextLabel=document.getElementById('request-text-label');
+    var requestName=document.getElementById('namn'),requestEmail=document.getElementById('epost');
+    var personalRows=requestForm.querySelectorAll('.request-personal-row');
+    var requestPreview=document.getElementById('request-preview'),requestPreviewText=document.getElementById('request-preview-text');
+    var preset=new URLSearchParams(location.search).get('typ');
+    if(preset==='faktarattelse')requestType.value='faktarattelse';
+    function configureRequestType(){
+      var correction=requestType.value==='faktarattelse';
+      requestName.required=!correction;requestEmail.required=!correction;requestSource.required=correction;
+      personalRows.forEach(function(row){row.hidden=correction;});
+      if(correction){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':'Beskrivning';
+      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
+      requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
+      requestHelp.textContent=correction?
+        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':
+        'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
+    }
+    requestType.addEventListener('change',configureRequestType);
+    configureRequestType();
+    requestForm.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!requestForm.reportValidity())return;
+      var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
+      var label=requestType.options[requestType.selectedIndex].text;
+      var lines=['HAMPETORP – '+(requestType.value==='faktarattelse'?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
+      var fields=requestType.value==='faktarattelse'?
+        [['Beskrivning','text'],['Källa','source-url']]:
+        [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
+      fields.forEach(function(item){
+        var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
+      });
+      requestPreviewText.textContent=lines.join('\n');
+      requestPreview.hidden=false;
+      document.getElementById('request-status').textContent='Utkastet finns bara här i webbläsaren. Inget har skickats, sparats eller publicerats.';
+      requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    document.getElementById('request-copy').addEventListener('click',function(){
+      var text=requestPreviewText.textContent;
+      function done(ok){document.getElementById('request-status').textContent=ok?
+        'Utkast kopierat. Klistra in det i ärendehanteraren ovan; ärendet blir offentligt. Rättelser granskas före ändring.':
+        'Kopieringen misslyckades. Markera texten ovan och kopiera manuellt.';}
+      if(navigator.clipboard&&window.isSecureContext){
+        navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
+      }else{
+        var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';
+        document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}
+        document.body.removeChild(box);done(ok);
+      }
     });
   }
   var eventTable=document.getElementById('evenemang-tabell');

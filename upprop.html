@@ -27,13 +27,26 @@
 <link rel="icon" type="image/svg+xml" href="brand/hampetorp-icon.svg">
 <style>
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:var(--sticky-header-offset,100px)}
+[id]{scroll-margin-top:var(--sticky-header-offset,100px)}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#20303a;background:#fbfaf7;line-height:1.65}
 img{max-width:100%;display:block}
 a{color:#0b4f6c}
 .wrap{width:calc(100% - 48px);max-width:1760px;margin:0 auto;padding:0}
 :root{--lake:#0b4f6c;--deep:#063046;--sky:#e8f2f7;--sand:#f6efe2;--sun:#e29a2d;--muted:#5b7180;--line:#dde7ec}
-.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.site-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);transition:box-shadow .16s}
+.site-header.is-compact{box-shadow:0 3px 12px rgba(6,48,70,.1)}
+.site-header.is-compact .header-inner{min-height:52px}
+.site-header.is-compact .brand img{width:clamp(140px,14vw,190px)}
+.site-header.is-compact .burger{padding:6px 9px}
+.site-header.is-compact .main-nav{top:52px}
+.maintenance-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:rgba(251,250,247,.99);color:var(--deep);text-align:center}
+.maintenance-card{width:min(100%,520px);padding:32px 26px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 54px rgba(6,48,70,.14)}
+.maintenance-card h1{margin:0 0 12px;color:var(--deep);font-size:clamp(1.6rem,5vw,2.1rem)}
+.maintenance-card p{margin:0;color:var(--muted);font-size:1.05rem}
+.maintenance-spinner{width:32px;height:32px;margin:0 auto 18px;border:4px solid #dce8ed;border-top-color:var(--lake);border-radius:50%;animation:maintenance-spin .8s linear infinite}
+@keyframes maintenance-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.maintenance-spinner{animation:none;border-top-color:var(--lake)}}
 .header-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;position:relative}
 .brand{display:block;flex:0 1 auto;text-decoration:none;color:var(--deep)}
 .brand img{display:block;width:clamp(180px,17vw,236px);max-width:52vw;height:auto}
@@ -78,6 +91,7 @@ p{margin:.55em 0}
 .fact{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .fact b{display:block;font-size:1.32rem;color:var(--lake);line-height:1.25}
 .fact span{display:block;margin-top:5px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.fact-source{display:block;margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:.73rem;line-height:1.4;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500}
 .fact-sources{font-size:.82rem;color:var(--muted);margin-top:14px}
 .fact-sources a{font-weight:700}
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;margin-top:24px}
@@ -262,7 +276,7 @@ footer a:hover{color:#fff;text-decoration:underline}
     beslutsfattarna behöver besvara; uppgifterna i notiserna är inte i sig bevis för att en
     viss satsning har orsakat en annan nedskärning.</p>
     <div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">11 dec 2026</small><h4 style="margin:.3em 0">Spar-budget:3 procent ska bort – verksamheter ifrågasätts</h4><p><strong>Vad sades:</strong> Den11 december2026 klubbade kommunfullmäktige en ny budget från Moderaterna och Sverigedemokraterna efter att S-budgeten revs upp. Budgeten innehåller ett allmänt besparingskrav på3 procent för verksamheterna, och förslag på möjliga sparåtgärder ska presenteras för kommunstyrelsen i mars. &quot;Det är en spar-budget&quot;, säger Daniel Johansson (M).</p><p><strong>Vad hände:</strong> Tre procent av varje verksamhet – skolor, fritid, bibliotek och landsbygd – ska hittas. När sparen väl är gjorda är det sällan i stan det skär.</p><p style="color:#5b7180"><em>Bestämt i december – räknat i mars. Gissa var sparen kommer ifrån.</em></p><p style="font-size:.85rem"><small><a href="https://www.na.se/ljusnarsberg/nu-tar-nya-styret-over-med-en-spar-budget/" rel="noopener" target="_blank">källa 1</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">15 jul 2026</small><h4 style="margin:.3em 0">OpenART – nästan10,2 miljoner för en konstinstallationsfestival</h4><p><strong>Vad sades:</strong> Regionen satte ihop en grupp för en konstfestival i Örebro 2027. Kostnaden för OpenART-beslutet landade på nästan10,2 miljoner kronor.</p><p><strong>Vad hände:</strong> En festival i stan – lika mycket som en bra bit mot skötseln av en hel landsbygd i flera år.</p><p style="color:#5b7180"><em>Pengarna finns – i fel riktning.</em></p><p style="font-size:.85rem"><small><a href="https://kvartal.se/artiklar/openart/" rel="noopener" target="_blank">källa 1</a> · <a href="https://www.svt.se/nyheter/lokalt/orebro/riktigt-turklos-med-dubbelbokning-av-konstfestivalen" rel="noopener" target="_blank">källa 2</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">2 apr 2026</small><h4 style="margin:.3em 0">Vägarna förfaller – underhållsskulden nästan1 miljard</h4><p><strong>Vad sades:</strong> Enligt Transportföretagen är var fjärde Örebroväg i dåligt eller mycket dåligt skick (24 procent av2534 kilometer). Underhållsskulden för vägarna uppgår till nästan1 miljard kronor och6 procent av vägarna är i mycket dåligt skick. Riksväg52 har dessutom en ojämn hastighetsstandard och är inte mötesseparerad på sträckan E20–Läppe.</p><p><strong>Vad hände:</strong> Det går inte att bygga och köra för miljarder i stan och samtidigt låta vägarna i landsbygden förfalla – men det är precis vad som händer.</p><p style="color:#5b7180"><em>Vägen till byn håller inte – men den håller för bilparaden till festivalen.</em></p><p style="font-size:.85rem"><small><a href="https://www.orebronyheter.com/var-fjarde-orebrovag-i-daligt-skick/" rel="noopener" target="_blank">källa 1</a> · <a href="https://www.riksdagen.se/sv/dokument-och-lagar/dokument/motion/vikten-av-ett-fungerande-vagnat-i-region-orebro_h402332/" rel="noopener" target="_blank">källa 2</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">20 jan 2026</small><h4 style="margin:.3em 0">Delegationen tystnar – politikerna bestämmer i smyg</h4><p><strong>Vad sades:</strong> Kommunstyrelsen beslutade att använda delegationer – ett annat organ fattar beslutet i stället, utan fullmäktige och utan full diskussion (Ks1557/2025).</p><p><strong>Vad hände:</strong> Förslagen är ofta desamma: nedskärningar och nya satsningar i stan. Skillnaden är bara vem som vågar ta skulden.</p><p style="color:#5b7180"><em>Skulden går att undvika – rösten med.</em></p><p style="font-size:.85rem"><small><a href="https://www.orebro.se/" rel="noopener" target="_blank">källa 1</a> · <a href="https://lansposten.se/" rel="noopener" target="_blank">källa 2</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">6 jan 2026</small><h4 style="margin:.3em 0">460 miljoner till snabba bussar i stan – medan landsbygden står still</h4><p><strong>Vad sades:</strong> Regionstyrelsen beslutade att lägga230 miljoner statliga vägpengar på etapp2 av Citylinjen; Örebro kommun betalar lika mycket – totalt460 miljoner i2025 års prisnivå. Etapp1 (Brickebacken–Tegnérlunden) kostade cirka310 miljoner och hela systemet ska tas i bruk2030. Upphandlingen på första delsträckan överklagades och bygget försenades.</p><p><strong>Vad hände:</strong> Staden bygger busskörfält och5-minuters turtäthet för hundratals miljoner – samtidigt som landsbygdens linjer lades ner för att spara50 miljoner.</p><p style="color:#5b7180"><em>Snabba bussar i stan går före – landsbygden får gå.</em></p><p style="font-size:.85rem"><small><a href="https://www.sverigesradio.se/artikel/motstandarna-sa-ja-nu-ser-de-fram-emot-citylinjen" rel="noopener" target="_blank">källa 1</a> · <a href="https://www.bussmagasinet.se/2025/12/snabbussutbyggnad-i-orebro-forsenas/" rel="noopener" target="_blank">källa 2</a> · <a href="https://citylinjen.regionorebrolan.se/sv/sa-har-bygger-vi/" rel="noopener" target="_blank">källa 3</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">27 maj 2025</small><h4 style="margin:.3em 0">82 miljoner ska effektiviseras – och två år till utöver det</h4><p><strong>Vad sades:</strong> Budget2026 innehåller riktade besparingskrav på82 miljoner kronor under2026. I den övergripande strategin (ÖSB) fastslog kommunfullmäktige dessutom att kommunstyrelsen ska ta fram effektiviseringar på upp till82 miljoner även för2027 och2028 – samtidigt som utrymmet för kostnadsökningar framåt sänks.</p><p><strong>Vad hände:</strong> Återkommande sparkrav gör att varje år börjar med en lucka som någon måste fylla – oftast i verksamheter som inte kan värva sig själva.</p><p style="color:#5b7180"><em>82 här,82 där – till slut är det folk det handlar om.</em></p><p style="font-size:.85rem"><small><a href="https://www.na.se/2025-05-27/presstraff-om-orebros-budget/" rel="noopener" target="_blank">källa 1</a> · <a href="https://www.orebro.se/" rel="noopener" target="_blank">källa 2</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">15 dec 2024</small><h4 style="margin:.3em 0">Ingen buss når längre Hampetorp – linje822 lades ner</h4><p><strong>Vad sades:</strong> Länstrafiken lade ned linje822 Odensbacken–Hampetorp i linjeändringen15 december2024. I december2024 utgick sju landsbygdslinjer i Örebro län som en del av en besparingsrunda som sparte50 miljoner kronor. Resterande linjer utgick i december2025.</p><p><strong>Vad hände:</strong> Hampetorp – ett utvecklingsområde enligt kommunen – är nu utan kollektivtrafik. Att bygga ut linjer i Örebro stad ansåg regionen gå före.</p><p style="color:#5b7180"><em>Bussen bytte landsbygden mot stan.</em></p><p style="font-size:.85rem"><small><a href="https://www.bussmagasinet.se/2024/10/orebro-lan-nya-stadsbusslinjer-sju-landsbygdslinjer-forsvinner/" rel="noopener" target="_blank">källa 1</a> · <a href="https://www.svt.se/nyheter/lokalt/orebro/rasar-mot-indragna-bussar-i-hampetorp-blir-isolerade" rel="noopener" target="_blank">källa 2</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">7 dec 2023</small><h4 style="margin:.3em 0">15 busslinjer utgår – landsbygden avskars från kollektivtrafiken</h4><p><strong>Vad sades:</strong> Kollektivtrafiknämnden i Region Örebro län beslutade7 december2023 att ta bort15 busslinjer – varav sju landsbygdslinjer, bland annat linje822 Odensbacken–Hampetorp. Beslutet togs för att spara drygt50 miljoner kronor i en region med underskott på drygt en miljard. Av de nedlagda linjerna hade resenärerna i snitt fyra–fem per tur.</p><p><strong>Vad hände:</strong> När kassan är tom skärs det där folk bor tunnast – och sedan undrar man varför landsbygden dör.</p><p style="color:#5b7180"><em>De räknade resenärer – inte de som inte har bil.</em></p><p style="font-size:.85rem"><small><a href="https://www.svt.se/nyheter/lokalt/orebro/trots-protester-beslut-taget-om-att-lagga-ned-busslinjer-i-orebro-lan--a0m4bh" rel="noopener" target="_blank">källa 1</a> · <a href="https://www.regionorebrolan.se/sv/resor-och-kollektivtrafik/forandringar-inom-buss--och-tagtrafiken-2024-2025/" rel="noopener" target="_blank">källa 2</a></small></p></div><div class="notice" style="border-left:4px solid #c0392b;background:#fff;margin-top:12px"><small style="color:#8aa0ad">29 apr 2020</small><h4 style="margin:.3em 0">Kilsmo skola läggs ner –14 av15 röstade ja</h4><p><strong>Vad sades:</strong> Örebro kommun beslutade29 april2020 att lägga ner Kilsmo skola (F–3, nio elever). Av15 ledamöter röstade14 för nedläggningen – endast Sverigedemokraterna emot. Eleverna pekades ut till Odensskolan i Odensbacken.2025 återföreslog SD att öppna skolan igen; förslaget anses besvarad utan åtgärd.</p><p><strong>Vad hände:</strong> Landsbygdens små skolor är första offret – och när de väl är stängda öppnas de inte igen, trots att elevunderlaget enligt motionärerna ska öka.</p><p style="color:#5b7180"><em>För barnens bästa – säger de som aldrig frågade barnen.</em></p><p style="font-size:.85rem"><small><a href="https://www.svt.se/nyheter/lokalt/orebro/beslut-kilsmo-skola-laggs-ner" rel="noopener" target="_blank">källa 1</a> · <a href="https://sverigesradio.se/artikel/7461437" rel="noopener" target="_blank">källa 2</a> · <a href="https://www.orebro.se/" rel="noopener" target="_blank">källa 3</a></small></p></div>
-    <p style="font-size:.85rem;color:#8aa0ad">Uppdaterad: 26 dec 2026</p>
+    <p style="font-size:.85rem;color:#8aa0ad">Uppdaterad: 1 jan 2027</p>
 
     <h2>Det här vill vi ha satsningar på</h2>
     <ul>
@@ -478,6 +492,64 @@ footer a:hover{color:#fff;text-decoration:underline}
 </footer>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
+  var stickyHeader=document.querySelector('.site-header');
+  function updateStickyOffset(){
+    if(!stickyHeader)return;
+    var height=Math.ceil(stickyHeader.getBoundingClientRect().height+12);
+    document.documentElement.style.setProperty('--sticky-header-offset',height+'px');
+  }
+  updateStickyOffset();
+  window.addEventListener('resize',updateStickyOffset,{passive:true});
+  var headerScrollPending=false;
+  window.addEventListener('scroll',function(){
+    if(headerScrollPending)return;
+    headerScrollPending=true;
+    window.requestAnimationFrame(function(){
+      if(stickyHeader)stickyHeader.classList.toggle('is-compact',window.scrollY>48);
+      updateStickyOffset();headerScrollPending=false;
+    });
+  },{passive:true});
+
+  var maintenanceLocked=false,maintenanceChecking=false;
+  function showMaintenance(state){
+    var overlay=document.createElement('div');
+    overlay.className='maintenance-overlay';
+    overlay.setAttribute('role','alertdialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-labelledby','maintenance-title');
+    overlay.setAttribute('aria-describedby','maintenance-message');
+    overlay.tabIndex=-1;
+    var card=document.createElement('div');card.className='maintenance-card';
+    var spinner=document.createElement('div');spinner.className='maintenance-spinner';
+    spinner.setAttribute('aria-hidden','true');
+    var title=document.createElement('h1');title.id='maintenance-title';
+    title.textContent='Sidan uppdateras';
+    var message=document.createElement('p');message.id='maintenance-message';
+    message.textContent=typeof state.message==='string'&&state.message.trim()?state.message:'Försök igen om en liten stund.';
+    card.appendChild(spinner);card.appendChild(title);card.appendChild(message);overlay.appendChild(card);
+    Array.prototype.forEach.call(document.body.children,function(node){
+      if(node!==overlay){node.setAttribute('aria-hidden','true');node.inert=true;}
+    });
+    document.body.setAttribute('aria-busy','true');
+    document.body.appendChild(overlay);overlay.focus();
+  }
+  function updateMaintenance(){
+    if(maintenanceChecking)return;
+    maintenanceChecking=true;
+    var maintenanceUrl=new URL('maintenance.json',document.baseURI);
+    maintenanceUrl.searchParams.set('check',Date.now().toString());
+    fetch(maintenanceUrl.href,{cache:'no-store'}).then(function(response){
+      if(!response.ok)throw new Error('maintenance status unavailable');
+      return response.json();
+    }).then(function(state){
+      if(state&&state.enabled===true){
+        if(!maintenanceLocked){maintenanceLocked=true;showMaintenance(state);}
+      }else if(maintenanceLocked){window.location.reload();}
+    }).catch(function(){}).then(function(){maintenanceChecking=false;});
+  }
+  updateMaintenance();
+  window.setInterval(updateMaintenance,12000);
+
   var b=document.querySelector('.burger'),n=document.querySelector('.main-nav');
   if(b&&n){b.addEventListener('click',function(){var open=n.classList.toggle('open');b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'Stäng menyn':'Öppna menyn');});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){n.classList.remove('open');b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Öppna menyn');b.focus();}});}
   var f=document.getElementById('skicka-form');
@@ -500,6 +572,60 @@ document.addEventListener('DOMContentLoaded',function(){
       function done(ok){document.getElementById('ev-preview-status').textContent=ok?'Utkast kopierat. Skicka det till arrangören via kontaktuppgifterna.':'Markera och kopiera utkastet manuellt.';}
       if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
       else{var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}document.body.removeChild(box);done(ok);}
+    });
+  }
+  var requestForm=document.getElementById('forfragan-form');
+  if(requestForm){
+    var requestType=document.getElementById('typ'),requestSource=document.getElementById('source-url');
+    var requestHelp=document.getElementById('request-help'),requestTextLabel=document.getElementById('request-text-label');
+    var requestName=document.getElementById('namn'),requestEmail=document.getElementById('epost');
+    var personalRows=requestForm.querySelectorAll('.request-personal-row');
+    var requestPreview=document.getElementById('request-preview'),requestPreviewText=document.getElementById('request-preview-text');
+    var preset=new URLSearchParams(location.search).get('typ');
+    if(preset==='faktarattelse')requestType.value='faktarattelse';
+    function configureRequestType(){
+      var correction=requestType.value==='faktarattelse';
+      requestName.required=!correction;requestEmail.required=!correction;requestSource.required=correction;
+      personalRows.forEach(function(row){row.hidden=correction;});
+      if(correction){requestName.value='';requestEmail.value='';document.getElementById('tel').value='';document.getElementById('ort').value='';}
+      requestTextLabel.textContent=correction?'Uppgift på sidan och föreslagen rättelse':'Beskrivning';
+      document.getElementById('text').placeholder=correction?'Ange sidans uppgift, vad som bör ändras och varför.':'Vad gäller förfrågan och vad vill du att mottagaren ska veta?';
+      requestSource.placeholder=correction?'Länk till officiell eller annan tillförlitlig källa':'https://…';
+      requestHelp.textContent=correction?
+        'Ange en källa som styrker förslaget. Alla rättelser granskas; inget ändras automatiskt.':
+        'Utkastet skapas lokalt och måste kopieras och skickas manuellt.';
+    }
+    requestType.addEventListener('change',configureRequestType);
+    configureRequestType();
+    requestForm.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!requestForm.reportValidity())return;
+      var get=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
+      var label=requestType.options[requestType.selectedIndex].text;
+      var lines=['HAMPETORP – '+(requestType.value==='faktarattelse'?'RÄTTELSEFÖRSLAG':'FÖRFRÅGAN'),'Typ: '+label];
+      var fields=requestType.value==='faktarattelse'?
+        [['Beskrivning','text'],['Källa','source-url']]:
+        [['Namn','namn'],['E-post','epost'],['Telefon','tel'],['Ort','ort'],['Beskrivning','text']];
+      fields.forEach(function(item){
+        var v=get(item[1]);if(v)lines.push(item[0]+': '+v);
+      });
+      requestPreviewText.textContent=lines.join('\n');
+      requestPreview.hidden=false;
+      document.getElementById('request-status').textContent='Utkastet finns bara här i webbläsaren. Inget har skickats, sparats eller publicerats.';
+      requestPreview.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    document.getElementById('request-copy').addEventListener('click',function(){
+      var text=requestPreviewText.textContent;
+      function done(ok){document.getElementById('request-status').textContent=ok?
+        'Utkast kopierat. Klistra in det i ärendehanteraren ovan; ärendet blir offentligt. Rättelser granskas före ändring.':
+        'Kopieringen misslyckades. Markera texten ovan och kopiera manuellt.';}
+      if(navigator.clipboard&&window.isSecureContext){
+        navigator.clipboard.writeText(text).then(function(){done(true);}).catch(function(){done(false);});
+      }else{
+        var box=document.createElement('textarea');box.value=text;box.style.position='fixed';box.style.opacity='0';
+        document.body.appendChild(box);box.select();var ok=false;try{ok=document.execCommand('copy');}catch(err){}
+        document.body.removeChild(box);done(ok);
+      }
     });
   }
   var eventTable=document.getElementById('evenemang-tabell');
